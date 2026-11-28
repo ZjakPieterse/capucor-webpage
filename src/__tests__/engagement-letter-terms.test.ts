@@ -236,16 +236,17 @@ describe('terms 2026.2: SAICA guide points', () => {
   });
 });
 
-// AI assistants as sub-processors (Zjak, 2026-11-05): POPIA openness, terms 2026.3.
-describe('terms 2026.3: AI assistants as sub-processors', () => {
-  it('is version 2026.3', () => {
-    expect(TERMS_VERSION).toBe('2026.3');
+// AI assistants as sub-processors (Zjak, 2026-11-05): POPIA openness, terms 2026.3;
+// OpenAI (ChatGPT) added (Zjak, 2026-11-28), terms 2026.4.
+describe('terms 2026.4: AI assistants as sub-processors (Claude, ChatGPT)', () => {
+  it('is version 2026.4', () => {
+    expect(TERMS_VERSION).toBe('2026.4');
   });
 
-  it('names AI assistants such as Claude as sub-processors, stored outside South Africa', () => {
+  it('names AI assistants such as Claude and ChatGPT as sub-processors, stored outside South Africa', () => {
     const t = block('confidentiality');
-    expect(t).toContain('AI assistants such as Claude');
-    expect(t).toContain('Xero, Google and Anthropic (Claude), store data on servers outside South Africa');
+    expect(t).toContain('AI assistants such as Claude and ChatGPT');
+    expect(t).toContain('Xero, Google, Anthropic (Claude) and OpenAI (ChatGPT), store data on servers outside South Africa');
     expect(t).toContain('under the same confidentiality terms');
   });
 });
