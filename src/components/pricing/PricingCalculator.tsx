@@ -462,7 +462,8 @@ function PricingCalculatorInner({ data, testimonials = [], seed }: PricingCalcul
   );
 }
 
-// Wrap in Suspense for useSearchParams
+// Wrapped in Suspense (kept from when the calculator read useSearchParams;
+// ?plan= is now read from window.location on mount, so the page stays ISR).
 export function PricingCalculator({ data, testimonials, seed }: PricingCalculatorProps) {
   return (
     <Suspense
