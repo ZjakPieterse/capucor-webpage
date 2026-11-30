@@ -64,7 +64,7 @@ describe('internal routes on any other host → 404', () => {
     });
     it(`API on "${host}" 404s, even with a valid Access token`, async () => {
       const res = await guardInternalApi(apiReq(host || 'x', goodToken));
-      expect(res?.status).toBe(404);
+      expect((res as Response).status).toBe(404);
     });
   }
 });
@@ -73,7 +73,7 @@ describe('internal host without a valid Access JWT → 403', () => {
   it('missing token → page 403, API 403', async () => {
     headerStore.set('host', INTERNAL_HOST);
     await expect(requireInternalPage()).rejects.toThrow(/;403/);
-    expect((await guardInternalApi(apiReq(INTERNAL_HOST)))?.status).toBe(403);
+    expect(((await guardInternalApi(apiReq(INTERNAL_HOST))) as Response).status).toBe(403);
   });
 
   it('forged token → page 403, API 403', async () => {
@@ -82,7 +82,7 @@ describe('internal host without a valid Access JWT → 403', () => {
     headerStore.set('host', INTERNAL_HOST);
     headerStore.set('cf-access-jwt-assertion', bad);
     await expect(requireInternalPage()).rejects.toThrow(/;403/);
-    expect((await guardInternalApi(apiReq(INTERNAL_HOST, bad)))?.status).toBe(403);
+    expect(((await guardInternalApi(apiReq(INTERNAL_HOST, bad))) as Response).status).toBe(403);
   });
 
   it('a capucor.com visitor who spoofs the host (X-Forwarded-Host) still gets 403 without a valid JWT', async () => {
@@ -109,7 +109,7 @@ describe('internal host with a valid Access JWT', () => {
     headerStore.set('host', INTERNAL_HOST);
     headerStore.set('cf-access-jwt-assertion', goodToken);
     await expect(requireInternalPage()).resolves.toEqual({ email: 'zjak@capucor.com' });
-    expect(await guardInternalApi(apiReq(INTERNAL_HOST, goodToken))).toBeNull();
+    expect(await guardInternalApi(apiReq(INTERNAL_HOST, goodToken))).toEqual({ email: 'zjak@capucor.com' });
   });
 });
 

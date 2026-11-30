@@ -1,14 +1,14 @@
 /**
- * POST /api/proposals/sign  —  Step A of email-bound signing
+ * POST /api/proposals/sign  —  one-step signing
  *
  * The signer types/draws/uploads a signature at /proposal/<token>; the client
- * normalises it to a PNG data URL and posts it here. We do NOT commit the
- * signature on this request. Instead we stash it as a *pending* signature, mint
- * a `sign_confirm_token`, and email a "Confirm & sign" link to the
- * proposal's own address. Only someone with access to that inbox can finalise
- * (Step B = POST /api/proposals/sign/confirm), which binds the legally-binding
- * act of signing to the real recipient — a forwarded /proposal/<token> link is
- * no longer enough to sign.
+ * normalises it to a PNG data URL and posts it here, and THIS request commits
+ * it (proposal-journey PR 1, decision 2026-11-30): there is no confirm email
+ * and no verification at signing. Identity and business details are checked at
+ * onboarding, where staff mark the plan verified on internal.capucor.com. The
+ * safeguards that replace the confirm email: the "Didn't sign this? Reply to
+ * this email and we'll cancel it" line on the signed email, verified_at, and
+ * the Void action on internal.
  *
  * Flow:
  *   1. Rate-limit per IP (its own, roomier bucket — see RATE_LIMIT_KEY below).
@@ -16,12 +16,10 @@
  *   3. Validate body with SignProposalSchema + a decoded byte-size check.
  *   4. Look up the proposal by its opaque token (service-role admin client; no
  *      anon RLS). Guard on status — only `sent`/`viewed` can be signed.
- *   5. Stash the pending signature and reuse any still-valid confirmation
- *      cycle (otherwise mint a 30-minute token); status stays `viewed`.
- *   6. Email the confirm link to the proposal address (or log it in dev).
- *
- * The actual commit (record signature → archive PDF → "signed" emails) lives in
- * /lib/portal/finalizeSign.ts, run by the confirm route.
+ *   5. sign_proposal (migration 008) commits the stored package, the signature
+ *      and the fulfilment row in one transaction.
+ *   6. The signed PDF and the two "signed" emails (lib/portal/fulfilment.ts),
+ *      resumable by the retry runner.
  */
 
 import { NextRequest, NextResponse } from 'next/server';
@@ -30,16 +28,11 @@ import { readJsonBody } from '@/lib/readJsonBody';
 import { checkRateLimit } from '@/lib/rate-limit';
 import { getClientIp } from '@/lib/getClientIp';
 import { createSupabaseAdminClient } from '@/lib/supabase/admin';
-import { generateOpaqueToken } from '@/lib/token';
-import { renderSignConfirmEmail } from '@/lib/portal/signEmails';
-import { maskEmail } from '@/lib/maskEmail';
-import { siteConfig } from '@/config/site';
-import { sendEmail } from '@/lib/email/sendEmail';
 import { boundPartyName } from '@/lib/proposal/boundPartyName';
+import { addonSlugsFromStored } from '@/lib/portal/proposalJson';
+import { signProposal, type SignRefusal } from '@/lib/portal/signProposal';
 import { TERMS_VERSION } from '@/config/proposalTerms';
-
-// Minutes a "Confirm & sign" link stays valid.
-const CONFIRM_TTL_MINUTES = 30;
+import type { Json } from '@/types/db';
 
 // Signing is the money path and must be the most generous bucket, not the most
 // contended one. Several signers behind a single office NAT share one IP, and a
@@ -58,15 +51,33 @@ const MAX_BODY_BYTES = 1024 * 1024;
 
 interface ProposalSignRow {
   id: string;
+  token: string;
   ref_number: string | null;
   first_name: string;
+  last_name: string;
   business_name: string;
   email: string;
   status: string;
   expires_at: string | null;
-  sign_confirm_token: string | null;
-  sign_confirm_expires_at: string | null;
+  tier_slug: string;
+  addons: Json;
 }
+
+// What the signer reads when sign_proposal refuses. Nothing was written.
+const REFUSAL_RESPONSES: Record<SignRefusal, { status: number; error: string }> = {
+  not_found: { status: 404, error: 'Proposal not found.' },
+  already_signed: { status: 409, error: 'This proposal has already been signed.' },
+  not_signable: { status: 409, error: 'This proposal can no longer be signed.' },
+  expired: { status: 410, error: 'This proposal has expired. Please request a fresh one.' },
+  invalid_choice: {
+    status: 409,
+    error: 'This proposal has changed since you opened it. Please refresh the page and sign again.',
+  },
+  plan_not_in_force: {
+    status: 409,
+    error: 'The plan this proposal replaces has already changed. Reply to your proposal email and we’ll sort it out.',
+  },
+};
 
 // Decoded byte length of a base64 data URL, computed from the string length so
 // we never materialise the whole binary. (length * 3 / 4) minus padding bytes.
@@ -101,7 +112,7 @@ export async function POST(req: NextRequest) {
 
   // 3. Honeypot — silently succeed for bots, do not persist
   if (body && typeof body === 'object' && 'website' in body && (body as Record<string, unknown>).website) {
-    return NextResponse.json({ ok: true, pendingConfirmation: true });
+    return NextResponse.json({ ok: true });
   }
 
   // 4. Zod validation
@@ -124,9 +135,7 @@ export async function POST(req: NextRequest) {
   try {
     const { data, error } = await admin
       .from('proposals')
-      .select(
-        'id, ref_number, first_name, business_name, email, status, expires_at, sign_confirm_token, sign_confirm_expires_at',
-      )
+      .select('id, token, ref_number, first_name, last_name, business_name, email, status, expires_at, tier_slug, addons')
       .eq('token', input.token)
       .maybeSingle();
 
@@ -140,108 +149,58 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Could not load this proposal. Please try again.' }, { status: 500 });
   }
 
-  // 7. Status guards.
+  // 7. Status guards, for a clear message before the RPC (which repeats them
+  //    under a row lock).
   const expired = row.status === 'expired' || (!!row.expires_at && new Date(row.expires_at).getTime() < Date.now());
   if (expired) {
-    return NextResponse.json({ error: 'This proposal has expired. Please request a fresh one.' }, { status: 410 });
+    return NextResponse.json({ error: REFUSAL_RESPONSES.expired.error }, { status: 410 });
   }
   if (row.status === 'signed' || row.status === 'paid' || row.status === 'active') {
-    return NextResponse.json({ error: 'This proposal has already been signed.' }, { status: 409 });
+    return NextResponse.json({ error: REFUSAL_RESPONSES.already_signed.error }, { status: 409 });
   }
   if (row.status !== 'sent' && row.status !== 'viewed') {
-    return NextResponse.json({ error: 'This proposal can no longer be signed.' }, { status: 409 });
+    return NextResponse.json({ error: REFUSAL_RESPONSES.not_signable.error }, { status: 409 });
   }
 
-  // 8. Stash the pending signature + a fresh one-time confirm token. The status
-  //    filter repeats the guard so we never overwrite a proposal that was signed
-  //    between the read and this write. Status stays `viewed` — nothing is
-  //    committed until the recipient confirms from their inbox.
-  const reuseConfirmation =
-    !!row.sign_confirm_token &&
-    !!row.sign_confirm_expires_at &&
-    new Date(row.sign_confirm_expires_at).getTime() > Date.now();
-  const confirmToken = reuseConfirmation ? row.sign_confirm_token! : generateOpaqueToken();
-  const confirmExpiresAt = reuseConfirmation
-    ? row.sign_confirm_expires_at!
-    : new Date(Date.now() + CONFIRM_TTL_MINUTES * 60 * 1000).toISOString();
-  try {
-    let update = admin
-      .from('proposals')
-      .update({
-        pending_signature_name: input.signatureName,
-        pending_signature_method: input.method,
-        pending_signature_image: input.imageDataUrl,
-        pending_signature_ip: ip === 'unknown' ? null : ip,
-        // Who signs for whom, on which terms (migration 005). Written with the
-        // pending signature; a re-submit overwrites them, and once the client
-        // confirms the status guard above freezes them as the record.
-        // The business named in the proposal is the party bound (Zjak,
-        // 2026-11-07); the form no longer asks for the registered name or
-        // number, and onboarding checks them against CIPC.
-        client_legal_name: boundPartyName(row.business_name, input.signatureName),
-        client_registration_number: null,
-        // No longer asked (2026-11-06, migration 006); null clears a value
-        // left by an earlier submit on this proposal.
-        client_registered_address: null,
-        signer_authority_confirmed: true,
-        terms_version: TERMS_VERSION,
-        ...(reuseConfirmation
-          ? {}
-          : {
-              sign_confirm_token: confirmToken,
-              sign_confirm_expires_at: confirmExpiresAt,
-            }),
-      })
-      .eq('id', row.id)
-      .in('status', ['sent', 'viewed']);
-
-    update = row.sign_confirm_token
-      ? update.eq('sign_confirm_token', row.sign_confirm_token)
-      : update.is('sign_confirm_token', null);
-
-    const { data: updated, error } = await update.select('id');
-
-    if (error) throw error;
-    if (!updated || updated.length === 0) {
-      return NextResponse.json({ error: 'This proposal has already been signed.' }, { status: 409 });
-    }
-  } catch (err) {
-    console.error('[PROPOSALS/SIGN] pending-signature write error:', err);
-    return NextResponse.json({ error: 'Could not start the signing confirmation. Please try again.' }, { status: 500 });
-  }
-
-  // 9. Email the confirm link to the proposal's OWN address only (never anything
-  //    the submitter supplies). Clicking it is what finalises the signature.
-  //    Non-fatal: the pending signature is already saved; in dev we log the URL.
-  const confirmUrl = `${siteConfig.marketingUrl}/proposal/confirm/${confirmToken}`;
-  const delivery = await sendEmail({
-    sourceType: 'proposal',
-    sourceId: row.id,
-    eventType: 'proposal.sign_confirmation_client',
-    idempotencyKey: `capucor_web_sign_confirm_client_${row.id}_${new Date(confirmExpiresAt).getTime()}`,
-    adminClient: admin,
-    message: {
-      from: siteConfig.email.sender,
-      replyTo: siteConfig.email.replyTo,
-      to: row.email,
-      subject: 'Confirm your Capucor signature',
-      html: renderSignConfirmEmail({
-        firstName: row.first_name,
-        businessName: row.business_name,
-        refNumber: row.ref_number,
-        confirmUrl,
-      }),
+  // 8. Commit. Until options proposals (PR 3) the choice is the stored package.
+  //    Who signs for whom, on which terms (005): the business named in the
+  //    proposal is the party bound (Zjak, 2026-11-07); onboarding checks the
+  //    registered name and number against CIPC.
+  const result = await signProposal(
+    admin,
+    {
+      id: row.id,
+      token: row.token,
+      ref_number: row.ref_number,
+      email: row.email,
+      first_name: row.first_name,
+      last_name: row.last_name,
+      business_name: row.business_name,
     },
-  });
-  // Local dev only: the log would put personal information in Workers Logs.
-  if (delivery.errorCode === 'missing_api_key' && process.env.NODE_ENV !== 'production') {
-    console.log(`[PROPOSAL SIGN CONFIRM] email=${row.email} confirmUrl=${confirmUrl}`);
+    {
+      token: input.token,
+      tierSlug: row.tier_slug,
+      addons: addonSlugsFromStored(row.addons, row.id),
+      signatureName: input.signatureName,
+      method: input.method,
+      imageDataUrl: input.imageDataUrl,
+      ip: ip === 'unknown' ? '' : ip,
+      clientLegalName: boundPartyName(row.business_name, input.signatureName),
+      termsVersion: TERMS_VERSION,
+    },
+  );
+
+  if (!result.ok) {
+    if (result.outcome === 'error') {
+      return NextResponse.json({ error: 'Could not record your signature. Please try again.' }, { status: 500 });
+    }
+    const refusal = REFUSAL_RESPONSES[result.outcome];
+    return NextResponse.json({ error: refusal.error }, { status: refusal.status });
   }
 
   return NextResponse.json({
     ok: true,
-    pendingConfirmation: true,
-    maskedEmail: maskEmail(row.email),
-    deliveryStatus: delivery.deliveryStatus,
+    signedAt: result.signedAt,
+    deliveryStatus: result.deliveryStatus,
   });
 }

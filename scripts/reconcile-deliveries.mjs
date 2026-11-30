@@ -43,7 +43,6 @@ import {
   renderDataRequestConfirmedOwnerText,
   renderDataRequestPendingOwnerText,
   buildLeadOwnerEmail,
-  renderSignConfirmEmail,
   signedClientIdempotencyKey,
   signedOwnerIdempotencyKey,
 } from '../src/lib/email/messages.mjs';
@@ -76,6 +75,22 @@ const DATA_REQUEST_SLA_DAYS = 30;
 // the legacy portal (`request_email`, `approval`) until os-sunset; those rows
 // are not ours and are never claimed, rebuilt or failed here.
 export const FUNNEL_SOURCES = ['lead', 'data_request', 'proposal'];
+
+// Events this code no longer sends. A row still queued for one is closed as
+// done ('retired'), never retried and never counted or listed as a failure.
+// proposal.sign_confirmation_client: the 30-minute "Confirm your signature"
+// email, retired with the confirm step (proposal-journey PR 1, 2026-11-30);
+// signing now commits in one request.
+// email_deliveries has no "cancelled" status, so a retired row is stored as
+// permanently_failed with this code, and the summary skips that code.
+export const RETIRED_EVENT_CODE = 'event_retired';
+// A "signed" email for a proposal staff voided (status 'void', migration 008)
+// while it was still retrying: closed without sending, like a retired event.
+// "Didn't sign this? Reply and we'll cancel it" must not be followed by
+// another "That's signed".
+export const VOIDED_SOURCE_CODE = 'source_voided';
+const CLOSED_CODES = new Set([RETIRED_EVENT_CODE, VOIDED_SOURCE_CODE]);
+export const RETIRED_EVENTS = new Set(['proposal.sign_confirmation_client']);
 
 const AMBIGUOUS_CODES = new Set([
   'timeout',
@@ -748,7 +763,7 @@ async function buildProposalMessage(row, db, marketingUrl, options = {}) {
   const proposal = await db.one(
     'proposals',
     row.source_id,
-    'id,token,ref_number,first_name,last_name,business_name,email,status,services,brackets,tier_slug,addons,total_charge_zar,monthly_total_zar,sent_at,signed_at,sign_confirm_token,sign_confirm_expires_at,proposal_pdf_drive_id',
+    'id,token,ref_number,first_name,last_name,business_name,email,status,services,brackets,tier_slug,addons,total_charge_zar,monthly_total_zar,sent_at,signed_at,proposal_pdf_drive_id',
   );
   const proposalUrl = `${marketingUrl}/proposal/${proposal.token}`;
   const refSuffix = proposal.ref_number ? ` (${proposal.ref_number})` : '';
@@ -801,34 +816,6 @@ async function buildProposalMessage(row, db, marketingUrl, options = {}) {
     };
   }
 
-  if (row.event_type === 'proposal.sign_confirmation_client') {
-    if (!proposal.sign_confirm_token || !proposal.sign_confirm_expires_at) {
-      throw new PermanentDeliveryError(
-        'source_token_missing',
-        'The signing confirmation cycle is no longer active.',
-      );
-    }
-    const expectedKey = `capucor_web_sign_confirm_client_${proposal.id}_${new Date(proposal.sign_confirm_expires_at).getTime()}`;
-    if (row.idempotency_key !== expectedKey) {
-      throw new PermanentDeliveryError(
-        'source_cycle_replaced',
-        'A newer signing confirmation cycle replaced this event.',
-      );
-    }
-    return {
-      from: EMAIL_SENDER,
-      replyTo: EMAIL_REPLY_TO,
-      to: row.recipient,
-      subject: 'Confirm your Capucor signature',
-      html: renderSignConfirmEmail({
-        firstName: proposal.first_name,
-        businessName: proposal.business_name,
-        refNumber: proposal.ref_number,
-        confirmUrl: `${marketingUrl}/proposal/confirm/${proposal.sign_confirm_token}`,
-      }),
-    };
-  }
-
   if (
     row.event_type === SIGNED_CLIENT_EVENT ||
     row.event_type === SIGNED_OWNER_EVENT
@@ -837,6 +824,12 @@ async function buildProposalMessage(row, db, marketingUrl, options = {}) {
       throw new PermanentDeliveryError(
         'source_state_invalid',
         'The proposal has no signed timestamp.',
+      );
+    }
+    if (proposal.status === 'void') {
+      throw new PermanentDeliveryError(
+        VOIDED_SOURCE_CODE,
+        'Staff voided this proposal; the signed email is not sent.',
       );
     }
     // The same builders as the Worker's first attempt (lib/portal/fulfilment.ts).
@@ -993,6 +986,16 @@ async function syncFulfilment(db, row) {
 }
 
 export async function reconcileOne(db, row, config, dueAt) {
+  if (RETIRED_EVENTS.has(row.event_type)) {
+    const closed = await permanentlyFail(
+      db,
+      row,
+      RETIRED_EVENT_CODE,
+      'This email is no longer sent; the row was closed without sending.',
+      dueAt,
+    );
+    return closed ? 'retired' : 'lost_claim';
+  }
   if (row.attempt_count >= MAX_ATTEMPTS) {
     const failed = await permanentlyFail(
       db,
@@ -1037,7 +1040,8 @@ export async function reconcileOne(db, row, config, dueAt) {
       lease_expires_at: null,
     });
     if (rows.length === 1) await syncFulfilment(db, claimed.row);
-    return rows.length === 1 ? 'permanently_failed' : 'lost_claim';
+    if (rows.length !== 1) return 'lost_claim';
+    return CLOSED_CODES.has(code) ? 'retired' : 'permanently_failed';
   }
 
   let provider = await sendToResend(
@@ -1157,6 +1161,7 @@ export async function runOnce(db, config, log = console.log) {
     retry_scheduled: 0,
     permanently_failed: 0,
     lost_claim: 0,
+    retired: 0,
   };
   for (const row of deliveries) {
     const outcome = await reconcileOne(db, row, config, nowIso);
@@ -1203,6 +1208,8 @@ async function main() {
       select: 'id,event_type,attempt_count,last_error_code',
       source_type: `in.(${FUNNEL_SOURCES.join(',')})`,
       status: 'eq.permanently_failed',
+      // Retired events were closed on purpose, not failed (RETIRED_EVENTS).
+      or: `(last_error_code.is.null,last_error_code.not.in.(${[...CLOSED_CODES].join(',')}))`,
       order: 'failed_at.asc',
       limit: 100,
     }),
@@ -1227,7 +1234,7 @@ async function main() {
   }
 
   console.log(
-    `Reconciliation complete: fulfilments_due=${run.fulfilmentsDue} fulfilment_stage_outcomes=${run.fulfilmentOutcomes.length} emails_due=${run.deliveriesDue} accepted=${run.counts.accepted} retry_scheduled=${run.counts.retry_scheduled} permanently_failed=${run.counts.permanently_failed} lost_claim=${run.counts.lost_claim}.`,
+    `Reconciliation complete: fulfilments_due=${run.fulfilmentsDue} fulfilment_stage_outcomes=${run.fulfilmentOutcomes.length} emails_due=${run.deliveriesDue} accepted=${run.counts.accepted} retry_scheduled=${run.counts.retry_scheduled} permanently_failed=${run.counts.permanently_failed} lost_claim=${run.counts.lost_claim} retired=${run.counts.retired}.`,
   );
   if (process.env.GITHUB_STEP_SUMMARY) {
     const lines = [
@@ -1239,6 +1246,7 @@ async function main() {
       `- Accepted: ${run.counts.accepted}`,
       `- Retry scheduled: ${run.counts.retry_scheduled}`,
       `- Lost claims: ${run.counts.lost_claim}`,
+      `- Retired (closed without sending): ${run.counts.retired}`,
       `- Permanently failed this run: ${run.newPermanent}`,
       `- Permanently failed on record: ${oldDeliveries.length} email(s), ${oldFulfilments.length} fulfilment(s)`,
     ];

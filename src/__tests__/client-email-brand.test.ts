@@ -3,7 +3,6 @@
 import { describe, expect, it } from 'vitest';
 import {
   renderCreatedProposalClientEmail,
-  renderSignConfirmEmail,
   renderSignedClientEmail,
 } from '@/lib/email/messages.mjs';
 
@@ -12,9 +11,6 @@ const emails = {
     firstName: 'Thandi', businessName: 'Example (Pty) Ltd', tierName: 'Pro', refNumber: 'FT-1',
     lineItems: [{ name: 'Pro package', price: 5750 }], totalChargeZAR: 5750,
     proposalUrl: 'https://capucor.com/proposal/x', firstDebitFrom: '2026-10-17T00:00:00Z',
-  }),
-  confirm: renderSignConfirmEmail({
-    firstName: 'Thandi', businessName: 'Example (Pty) Ltd', refNumber: 'FT-1', confirmUrl: 'https://capucor.com/c',
   }),
   signed: renderSignedClientEmail({ firstName: 'Thandi', businessName: 'Example (Pty) Ltd', signedAt: '2026-10-17T08:00:00Z' }),
 };

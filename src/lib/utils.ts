@@ -52,7 +52,7 @@ const SAST_OFFSET_MS = 2 * 60 * 60 * 1000;
  * "now" (the day they would sign). The fee starts on the 1st of the month after
  * the signing day; a plan with an effective_from (a plan review) starts then,
  * unless it is signed on or after that date, when it rolls to the next 1st.
- * This is commit_proposal_signature's rule (migration 004), so the page, the
+ * This is sign_proposal's rule (migration 008; first in 004), so the page, the
  * signed PDF and the stored effective_from agree. Midnight UTC on the 1st;
  * format it with timeZone 'UTC'. The email copy is in lib/email/messages.mjs.
  */

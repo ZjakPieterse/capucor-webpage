@@ -39,7 +39,6 @@ import { POST as dataRequestPost } from '@/app/api/data-request/route';
 import { GET as dataRequestConfirmGet } from '@/app/api/data-request/confirm/route';
 import { POST as proposalsPost } from '@/app/api/proposals/route';
 import { POST as signPost } from '@/app/api/proposals/sign/route';
-import { POST as signConfirmPost } from '@/app/api/proposals/sign/confirm/route';
 
 /** Runs a route and returns the options object it handed the limiter. */
 async function keyUsedBy(run: () => Promise<unknown>) {
@@ -77,11 +76,6 @@ const ROUTES: Array<{ name: string; run: () => Promise<unknown> }> = [
     name: '/api/proposals/sign',
     run: () => signPost(makeJsonRequest('http://test/api/proposals/sign', {})),
   },
-  {
-    name: '/api/proposals/sign/confirm',
-    run: () =>
-      signConfirmPost(makeJsonRequest('http://test/api/proposals/sign/confirm', {})),
-  },
 ];
 
 describe('rate-limit namespaces', () => {
@@ -116,7 +110,6 @@ describe('rate-limit namespaces', () => {
       ((await keyUsedBy(run))?.limit as number | undefined) ?? 10;
 
     const signLimit = await limitFor(ROUTES[4].run); // /api/proposals/sign
-    const signConfirmLimit = await limitFor(ROUTES[5].run); // .../sign/confirm
     const leadsLimit = await limitFor(ROUTES[0].run);
     const proposalCreateLimit = await limitFor(ROUTES[3].run);
 
@@ -124,8 +117,6 @@ describe('rate-limit namespaces', () => {
     // run out. A regression that tightens it below a marketing form is exactly
     // the failure this suite exists to catch.
     expect(signLimit).toBeGreaterThan(leadsLimit);
-    expect(signConfirmLimit).toBeGreaterThan(leadsLimit);
     expect(signLimit).toBeGreaterThanOrEqual(proposalCreateLimit);
-    expect(signConfirmLimit).toBeGreaterThanOrEqual(proposalCreateLimit);
   });
 });

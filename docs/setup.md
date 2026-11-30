@@ -64,7 +64,8 @@ src/
 ├── components/
 │   ├── landing/      # Homepage sections (Hero, ProblemCards, etc.)
 │   ├── pricing/      # Multi-step pricing calculator
-│   ├── proposal/     # Signing document (sign form, confirm button)
+│   ├── proposal/     # Signing document (sign form, signed moment)
+│   ├── internal/     # internal.capucor.com client pieces (Verify / Void)
 │   ├── ui/           # shadcn + custom UI primitives
 │   ├── layout/       # Navbar, Footer
 │   └── services/     # Service page components
@@ -76,8 +77,8 @@ src/
 │   │                 #   stable dotted id you can query on in the Cloudflare
 │   │                 #   dashboard.
 │   ├── portal/       # ⚠️ NAME IS HISTORICAL — this is the SIGNING half, not a portal:
-│   │                 #   finalizeSign, fulfilment, proposalPdf (+ proposalPdfPayload),
-│   │                 #   proposalJson, signEmails, reconciliationAuth (the retry
+│   │                 #   signProposal, fulfilment, proposalPdf (+ proposalPdfPayload),
+│   │                 #   proposalJson, reconciliationAuth (the retry
 │   │                 #   runner's PDF bridge).
 │   └── proposal/     # Proposal document rendering (HTML → PDF, inlined logo)
 └── types/            # TypeScript interfaces

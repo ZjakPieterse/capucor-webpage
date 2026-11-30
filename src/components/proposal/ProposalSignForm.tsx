@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -56,9 +57,7 @@ export function ProposalSignForm({
   const [formError, setFormError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [done, setDone] = useState(false);
-  // The masked address we emailed the "Confirm & sign" link to, e.g. j***@acme.com.
-  const [sentTo, setSentTo] = useState<string | null>(null);
-  const [deliveryStatus, setDeliveryStatus] = useState<'accepted' | 'pending'>('pending');
+  const router = useRouter();
 
   // Drawn signature
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -237,9 +236,12 @@ export function ProposalSignForm({
       if (!res.ok) {
         throw new Error(data.error ?? 'We could not record your signature. Please try again.');
       }
-      setSentTo(typeof data.maskedEmail === 'string' ? data.maskedEmail : null);
-      setDeliveryStatus(data.deliveryStatus === 'accepted' ? 'accepted' : 'pending');
+      // Signed in this one request (no confirm email, decision 2026-11-30).
+      // Re-render the page from the server: a signed proposal shows the signed
+      // moment (the four next steps), the same view as any later visit.
       setDone(true);
+      window.scrollTo({ top: 0 });
+      router.refresh();
     } catch (err) {
       setFormError(err instanceof Error ? err.message : 'Something went wrong. Please try again.');
     } finally {
@@ -249,37 +251,12 @@ export function ProposalSignForm({
 
   if (done) {
     return (
-      <div className="rounded-2xl border border-primary/30 bg-primary/[0.04] p-6 text-center">
+      <div role="status" className="rounded-2xl border border-primary/30 bg-primary/[0.04] p-6 text-center">
         <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-primary/10 text-primary">
           <Check className="h-6 w-6" />
         </div>
-        <p className="text-base font-semibold">
-          {deliveryStatus === 'accepted' ? 'Check your email to finish' : 'Email delivery needs another try'}
-        </p>
-        <p className="mt-1.5 text-sm text-muted-foreground">
-          {deliveryStatus === 'accepted' ? (
-            <>
-              The email provider accepted a confirmation link for{' '}
-              {sentTo ? (
-                <span className="font-medium text-foreground">{sentTo}</span>
-              ) : (
-                'the email address this proposal was sent to'
-              )}
-              . Open it and confirm to finalise your signature. That&rsquo;s how we check the signature came from you.
-              The link works once and expires in 30 minutes.
-            </>
-          ) : (
-            <>
-              Your signature is saved, but the email provider did not accept the confirmation message. Try sending it
-              again; nothing is legally signed until you open the email and confirm.
-            </>
-          )}
-        </p>
-        {deliveryStatus === 'pending' && (
-          <Button type="button" variant="outline" className="mt-4" onClick={() => setDone(false)}>
-            Try sending again
-          </Button>
-        )}
+        <p className="text-base font-semibold">That&rsquo;s signed</p>
+        <p className="mt-1.5 text-sm text-muted-foreground">Loading your next steps&hellip;</p>
       </div>
     );
   }
@@ -462,12 +439,17 @@ export function ProposalSignForm({
           </p>
         )}
 
+        {/* What happens next, with when (proposal-journey §5). */}
+        <p className="text-sm leading-relaxed text-muted-foreground">
+          After you sign, your copy comes by email and we&rsquo;ll be in touch within 2 business days.
+        </p>
+
         <Button type="submit" size="lg" disabled={submitting} className="gradient-cta w-full gap-2">
           <span className="relative z-[2] inline-flex items-center gap-2">
             {submitting ? (
               <>
                 <Loader2 className="h-4 w-4 animate-spin" />
-                Sending confirmation...
+                Signing...
               </>
             ) : (
               <>

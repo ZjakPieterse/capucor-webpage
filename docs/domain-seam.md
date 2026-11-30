@@ -30,7 +30,8 @@ staff area is internal.capucor.com (decision 2026-10-15, plan-review-tool), belo
   ⛔ **No `proxy.ts`/`middleware.ts`**: OpenNext 1.20 marks Node proxy on Cloudflare experimental,
   and it would sit in front of every public page.
 - **Gate, in every route:** pages and layouts `await requireInternalPage()`; handlers under
-  `app/api/internal-tools/` start with `await guardInternalApi(req)`
+  `app/api/internal-tools/` start with `const gate = await guardInternalApi(req)` and return
+  it when it is a `Response` (otherwise it carries the Access email for audit columns)
   (`src/lib/internal/guard.ts`). Any other host → **404**; missing or invalid
   `Cf-Access-Jwt-Assertion` (RS256 against the team JWKS, issuer and AUD from env) → **403**;
   Access env unset → 403 (fails closed). `internal-routes-guarded.test.ts` fails if a route
@@ -68,15 +69,19 @@ Navbar's Client Portal link was removed 2026-10-08) (see `redirects.test.ts` and
 - **`siteConfig.url` does not exist.** Use `siteConfig.marketingUrl` (`src/config/site.ts`,
   overridable via `NEXT_PUBLIC_MARKETING_URL`). `siteConfig.appUrl` is unused since the Navbar's
   Client Portal link was removed (2026-10-08); the redirect table carries its own `APP_ORIGIN`.
-  No email, signing page or API route links capucor.app — signed clients are told we will be in
-  touch. Do not add a consumer.
+  No email, signing page or API route links capucor.app — signed clients get four numbered next
+  steps. Do not add a consumer.
 - **Links to capucor.app must be absolute.** It is a different Worker; a relative route can never
   reach it.
 - **Never add an `/api/*` host redirect.** A 301 on a POST downgrades it to GET and drops the body.
   This repo's API is single-host, so there is nothing to route — but the trap is still there
   for anyone who adds a rule later.
-- **The funnel stays here in full**, including `/proposal/*`, `/api/proposals/sign*`, the signed
+- **The funnel stays here in full**, including `/proposal/*`, `/api/proposals/sign`, the signed
   PDF and the retry runner.
+- **Signing is one step** (proposal-journey PR 1, 2026-11-30): `/api/proposals/sign` commits
+  through the `sign_proposal` RPC (migration 008). There is no confirm email and no identity
+  check at signing; onboarding verifies, and staff Verify or Void a plan on internal.capucor.com.
+  `/proposal/confirm/[ctoken]` only sends old confirm links back to the proposal.
 
 `wrangler dev` **does not run on the Windows dev box** (wrangler 4.84 dies with
 `std::terminate()` on a bundle that deploys fine), so the old local host-faking recipe is
