@@ -1,13 +1,16 @@
 import { describe, it, expect } from 'vitest';
 import {
   FIRST_STEP,
+  FIRST_STEP_OF,
+  answersForPlan,
   canProceed,
   deriveServices,
   effectiveAddons,
   isPayrollOnly,
   nextStep,
+  parsePlan,
+  planOf,
   pricedTier,
-  stepPosition,
   prevStep,
   progressFraction,
   revertStepFields,
@@ -22,8 +25,7 @@ const answers = (over: Partial<CalculatorAnswers> = {}): CalculatorAnswers => ({
   ...over,
 });
 
-// Walks Continue from the first screen to the last (review, or the "let's
-// talk" screen), as a visitor would.
+// Walks Continue from the first screen to review, as a visitor would.
 function walk(a: CalculatorAnswers): CalculatorStep[] {
   const path: CalculatorStep[] = [FIRST_STEP];
   for (;;) {
@@ -34,10 +36,10 @@ function walk(a: CalculatorAnswers): CalculatorStep[] {
 }
 
 describe('calculator-v2 navigation', () => {
-  it('opens on the accounting question; Yes is the package flow, unchanged', () => {
-    expect(FIRST_STEP).toBe('accounting');
+  it('opens on the plan cards; Monthly accounting is the package flow', () => {
+    expect(FIRST_STEP).toBe('plan');
     expect(walk(answers({ needsPayroll: true }))).toEqual([
-      'accounting', 'revenue', 'transactions', 'vat', 'payroll', 'employees', 'package', 'addons', 'review',
+      'plan', 'revenue', 'transactions', 'vat', 'payroll', 'employees', 'package', 'addons', 'review',
     ]);
   });
 
@@ -190,35 +192,34 @@ describe('a revenue band above R50m follows the normal path', () => {
   });
 });
 
-// Payroll on its own (Zjak, 2026-10-18): "Do you need monthly accounting
-// services?" No goes straight to payroll, the headcount and a payroll-only
-// review, with no package or add-ons. No to both ends on a "let's talk" screen.
+// Two calculators (proposal-journey §1, Zjak 2026-11-30): /pricing opens on
+// "Monthly accounting" and "Payroll only" cards. Payroll only walks the
+// headcount and a payroll-only review, with no package or add-ons; choosing
+// the card is the payroll Yes. There is no "No to both" screen any more.
 describe('payroll-only path', () => {
   const only = answers({ needsAccounting: false, needsPayroll: true });
 
-  it('accounting No walks payroll, headcount, review and nothing else', () => {
-    expect(walk(only)).toEqual(['accounting', 'payroll', 'employees', 'review']);
+  it('the Payroll only card walks headcount, review and nothing else', () => {
+    expect(walk(only)).toEqual(['plan', 'employees', 'review']);
+    expect(answersForPlan('payroll', answers({ needsAccounting: null }))).toMatchObject({
+      needsAccounting: false,
+      needsPayroll: true,
+    });
   });
 
-  it('No to both ends on the contact screen, which Back leaves for the payroll question', () => {
-    const neither = answers({ needsAccounting: false, needsPayroll: false });
-    expect(walk(neither)).toEqual(['accounting', 'payroll', 'contact']);
-    expect(prevStep('contact', { answers: neither })).toBe('payroll');
-    expect(canProceed('contact', { selectedBrackets: {}, answers: neither, selectedTier: null })).toBe(false);
-    expect(stepPosition('contact', { answers: neither })).toEqual({ index: 3, total: 3 });
-    expect(progressFraction('contact', { answers: neither })).toBeLessThan(1);
-  });
-
-  it('Back retraces the payroll-only path screen by screen', () => {
+  it('Back retraces the payroll-only path screen by screen, to the cards', () => {
     const path = walk(only);
     for (let i = path.length - 1; i > 0; i--) {
       expect(prevStep(path[i]!, { answers: only })).toBe(path[i - 1]);
     }
+    expect(prevStep('employees', { answers: only })).toBe('plan');
   });
 
-  it('an unanswered accounting question counts the package path', () => {
-    expect(walk(answers({ needsAccounting: null, needsPayroll: false }))).toContain('package');
-    expect(canProceed('accounting', { selectedBrackets: {}, answers: answers({ needsAccounting: null }), selectedTier: null })).toBe(false);
+  it('before a card is chosen the path is the cards alone', () => {
+    const none = answers({ needsAccounting: null });
+    expect(walk(none)).toEqual(['plan']);
+    expect(canProceed('plan', { selectedBrackets: {}, answers: none, selectedTier: null })).toBe(false);
+    expect(planOf(none)).toBeNull();
   });
 
   it('prices payroll alone on the payroll-only package, whatever was chosen on the package path', () => {
@@ -241,20 +242,41 @@ describe('payroll-only path', () => {
     });
     expect(scopeComplete(s(only, 1005))).toBe(true);
     expect(scopeComplete(s(only))).toBe(false);
-    expect(scopeComplete(s(answers({ needsAccounting: false, needsPayroll: false }), 1005))).toBe(false);
     expect(scopeComplete(s(answers({ needsAccounting: null, needsPayroll: true }), 1005))).toBe(false);
   });
 
-  it('Back from the accounting question drops an unconfirmed answer', () => {
+  it('Back from the cards drops an unconfirmed plan', () => {
     const base = {
-      step: 'accounting' as const,
+      step: 'plan' as const,
       selectedServices: new Set<string>(),
       selectedBrackets: {} as Record<string, number>,
       answers: answers({ needsAccounting: null }),
       selectedTier: null,
       selectedAddons: [] as string[],
     };
-    const out = revertStepFields({ ...base, answers: only }, base, 'accounting');
+    const out = revertStepFields({ ...base, answers: only }, base, 'plan');
     expect(out.answers.needsAccounting).toBeNull();
+    expect(out.answers.needsPayroll).toBeNull();
+  });
+});
+
+describe('choosing and switching plans', () => {
+  it('reads only ?plan=accounting or ?plan=payroll', () => {
+    expect(parsePlan('accounting')).toBe('accounting');
+    expect(parsePlan('payroll')).toBe('payroll');
+    for (const v of ['Payroll', 'premium', '', null, undefined]) expect(parsePlan(v)).toBeNull();
+  });
+
+  it('each plan opens on its own first screen', () => {
+    expect(FIRST_STEP_OF).toEqual({ accounting: 'revenue', payroll: 'employees' });
+    expect(nextStep('plan', { answers: answersForPlan('accounting', answers({ needsAccounting: null })) })).toBe('revenue');
+    expect(nextStep('plan', { answers: answersForPlan('payroll', answers({ needsAccounting: null })) })).toBe('employees');
+  });
+
+  it('switching from Payroll only to accounting drops the implied payroll Yes, so it is asked', () => {
+    const fromPayroll = answersForPlan('accounting', answers({ needsAccounting: false, needsPayroll: true }));
+    expect(fromPayroll).toMatchObject({ needsAccounting: true, needsPayroll: null });
+    // An answer given on the accounting path is kept.
+    expect(answersForPlan('accounting', answers({ needsPayroll: false })).needsPayroll).toBe(false);
   });
 });

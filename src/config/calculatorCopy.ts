@@ -1,7 +1,7 @@
 // Copy for the calculator-v2 wizard (Phase 1). Kept apart from config/tiers.ts,
 // which holds the package definitions.
 
-import type { CalculatorStep } from '@/types';
+import type { CalculatorPlan, CalculatorStep } from '@/types';
 
 // One plain question per screen, with one line on why it matters to the price
 // (calculator journey, 2026-10-25, reversing "no subtexts" of 2026-10-06).
@@ -10,12 +10,32 @@ export interface QuestionCopy {
   why: string;
 }
 
+// /pricing opens on two cards, not a question (proposal-journey §1, Zjak
+// 2026-11-30). The card lines are Zjak's; a line under both replaces the old
+// "No to both" screen.
+export const PLAN_CHOICE_COPY = {
+  title: 'What do you need?',
+  why: 'Choose one. A few questions follow, then your price.',
+  plans: {
+    accounting: {
+      title: 'Monthly accounting',
+      body: 'Accounting, bookkeeping and tax, with payroll if you need it.',
+    },
+    payroll: {
+      title: 'Payroll only',
+      body: 'Payslips and your monthly PAYE, UIF and COIDA, nothing else.',
+    },
+  } satisfies Record<CalculatorPlan, { title: string; body: string }>,
+  other: { lead: 'Need something else?', action: 'Let’s talk', href: '/contact' },
+} as const;
+
+// The first screen of each plan links to the other one (proposal-journey §1).
+export const PLAN_SWITCH_COPY: Record<CalculatorPlan, { lead: string; action: string }> = {
+  accounting: { lead: 'Only need payroll?', action: 'Switch to Payroll only' },
+  payroll: { lead: 'Need accounting too?', action: 'Switch to Monthly accounting' },
+};
+
 export const QUESTION_COPY = {
-  // First, so a payroll-only client is not asked for revenue (Zjak, 2026-10-18).
-  accounting: {
-    title: 'Do you need monthly accounting services?',
-    why: 'Your books, tax and compliance, done every month. Choose No if you only need payroll.',
-  },
   revenue: {
     title: 'What is your annual revenue?',
     why: 'Your turnover sets the size of your compliance and reporting work, and so your fee.',
@@ -133,14 +153,6 @@ export const REVIEW_PRIOR_MONTHS_INCLUDED = 'Work for the 3 months before you ac
 export function reviewInclusionsHeading(packageName: string): string {
   return `What your ${packageName} subscription includes`;
 }
-
-// No to accounting and No to payroll: nothing the calculator prices, so it
-// offers a conversation instead (Zjak, 2026-10-18).
-export const NOTHING_TO_PRICE_COPY = {
-  title: "Let's talk about what you need",
-  body: 'This calculator prices monthly accounting and payroll. Tell us what your business needs and we will come back to you.',
-  action: 'Contact us',
-} as const;
 
 // The review step's "what happens next" note (funnel review F14, 2026-10-08).
 // ⚠️ "No timelines" is reversed (proposal-journey §5, Zjak 2026-11-30): every

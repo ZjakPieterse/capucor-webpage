@@ -30,7 +30,7 @@ export function ServiceHero({
         <p className="text-lg text-muted-foreground leading-relaxed mb-8 max-w-2xl mx-auto">
           {children}
         </p>
-        <ServiceCtaPair centered />
+        <ServiceCtaPair centered plan={service.slug === "payroll" ? "payroll" : "accounting"} />
       </div>
     </section>
   );

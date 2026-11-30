@@ -3,11 +3,21 @@
 
 import { CORE_SERVICE_SLUGS, parseAddonToken } from '@/lib/pricing';
 import { PAYROLL_ONLY_TIER } from '@/config/tiers';
-import type { BracketValue, CalculatorAnswers, CalculatorStep } from '@/types';
+import type { BracketValue, CalculatorAnswers, CalculatorPlan, CalculatorStep } from '@/types';
 
-// "Do you need monthly accounting services?" comes first (2026-10-18): Yes is
-// the package flow, No is payroll on its own (payroll, headcount, review).
-export const FIRST_STEP: CalculatorStep = 'accounting';
+// /pricing opens on a choice of two calculators, not a question
+// (proposal-journey §1, Zjak 2026-11-30; amends the 2026-10-18 payroll-only
+// decision #1 and #6): "Monthly accounting" runs revenue → transactions → VAT
+// → payroll? → employees → package → add-ons → review; "Payroll only" runs
+// employees → review (choosing the card is the payroll Yes). There is no
+// "No to both" screen: a line under the cards links to /contact.
+export const FIRST_STEP: CalculatorStep = 'plan';
+
+/** The first screen of each plan's path, after the cards. */
+export const FIRST_STEP_OF: Record<CalculatorPlan, CalculatorStep> = {
+  accounting: 'revenue',
+  payroll: 'employees',
+};
 
 interface FlowState {
   selectedBrackets: Record<string, BracketValue>;
@@ -15,7 +25,32 @@ interface FlowState {
   selectedTier: string | null;
 }
 
-/** True on the payroll-only path: the visitor answered No to monthly accounting. */
+/** The plan a selection is on, or null before a card is chosen. */
+export function planOf(answers: Pick<CalculatorAnswers, 'needsAccounting'>): CalculatorPlan | null {
+  if (answers.needsAccounting === null) return null;
+  return answers.needsAccounting ? 'accounting' : 'payroll';
+}
+
+/** Reads ?plan=accounting|payroll; anything else is no plan. */
+export function parsePlan(value: string | null | undefined): CalculatorPlan | null {
+  return value === 'accounting' || value === 'payroll' ? value : null;
+}
+
+/**
+ * The answers once a plan card is chosen. Payroll only is the payroll Yes.
+ * Accounting keeps an earlier payroll answer only if it was given on the
+ * accounting path (on Payroll only the Yes was implied, never asked).
+ */
+export function answersForPlan(plan: CalculatorPlan, answers: CalculatorAnswers): CalculatorAnswers {
+  if (plan === 'payroll') return { ...answers, needsAccounting: false, needsPayroll: true };
+  return {
+    ...answers,
+    needsAccounting: true,
+    needsPayroll: answers.needsAccounting === true ? answers.needsPayroll : null,
+  };
+}
+
+/** True on the payroll-only path: the visitor chose the Payroll only card. */
 export function isPayrollOnly(answers: Pick<CalculatorAnswers, 'needsAccounting'>): boolean {
   return answers.needsAccounting === false;
 }
@@ -30,9 +65,9 @@ export function pricedTier(s: Pick<FlowState, 'answers' | 'selectedTier'>): stri
 
 /**
  * The services a selection prices. Core (accounting, bookkeeping) is in once
- * its bracket is chosen, unless the visitor said No to monthly accounting;
- * payroll only on a "Yes" with a headcount. A "No" drops either even when an
- * earlier band is still remembered.
+ * its bracket is chosen, unless the visitor is on Payroll only; payroll only
+ * on a "Yes" with a headcount. A "No" drops either even when an earlier band
+ * is still remembered.
  */
 export function deriveServices(
   selectedBrackets: Record<string, BracketValue>,
@@ -53,7 +88,7 @@ export function deriveServices(
 /** True when the current screen has an answer and Continue may advance. */
 export function canProceed(step: CalculatorStep, s: FlowState): boolean {
   switch (step) {
-    case 'accounting':
+    case 'plan':
       return s.answers.needsAccounting !== null;
     case 'revenue':
       return typeof s.selectedBrackets.accounting === 'number';
@@ -70,7 +105,6 @@ export function canProceed(step: CalculatorStep, s: FlowState): boolean {
     case 'addons':
       return s.selectedTier !== null;
     case 'review':
-    case 'contact':
       return false;
   }
 }
@@ -78,13 +112,13 @@ export function canProceed(step: CalculatorStep, s: FlowState): boolean {
 /**
  * The screen after `step`. A payroll "No" skips the headcount. On the
  * payroll-only path the headcount goes straight to review (no package or
- * add-ons), and a payroll "No" there leaves nothing to price.
+ * add-ons).
  */
 export function nextStep(step: CalculatorStep, s: Pick<FlowState, 'answers'>): CalculatorStep {
-  const payrollOnly = isPayrollOnly(s.answers);
+  const plan = planOf(s.answers);
   switch (step) {
-    case 'accounting':
-      return payrollOnly ? 'payroll' : 'revenue';
+    case 'plan':
+      return plan ? FIRST_STEP_OF[plan] : 'plan';
     case 'revenue':
       return 'transactions';
     case 'transactions':
@@ -92,17 +126,14 @@ export function nextStep(step: CalculatorStep, s: Pick<FlowState, 'answers'>): C
     case 'vat':
       return 'payroll';
     case 'payroll':
-      if (s.answers.needsPayroll) return 'employees';
-      return payrollOnly ? 'contact' : 'package';
+      return s.answers.needsPayroll ? 'employees' : 'package';
     case 'employees':
-      return payrollOnly ? 'review' : 'package';
+      return plan === 'payroll' ? 'review' : 'package';
     case 'package':
       return 'addons';
     case 'addons':
     case 'review':
       return 'review';
-    case 'contact':
-      return 'contact';
   }
 }
 
@@ -110,25 +141,23 @@ export function nextStep(step: CalculatorStep, s: Pick<FlowState, 'answers'>): C
 export function prevStep(step: CalculatorStep, s: Pick<FlowState, 'answers'>): CalculatorStep {
   const payrollOnly = isPayrollOnly(s.answers);
   switch (step) {
-    case 'accounting':
+    case 'plan':
     case 'revenue':
-      return 'accounting';
+      return 'plan';
     case 'transactions':
       return 'revenue';
     case 'vat':
       return 'transactions';
     case 'payroll':
-      return payrollOnly ? 'accounting' : 'vat';
+      return 'vat';
     case 'employees':
-      return 'payroll';
+      return payrollOnly ? 'plan' : 'payroll';
     case 'package':
       return s.answers.needsPayroll ? 'employees' : 'payroll';
     case 'addons':
       return 'package';
     case 'review':
       return payrollOnly ? 'employees' : 'addons';
-    case 'contact':
-      return 'payroll';
   }
 }
 
@@ -149,13 +178,16 @@ export function progressFraction(
   return at < 0 ? 0 : (at + 1) / (path.length + 1);
 }
 
-// The screens along the visitor's own path, up to review (or the "let's talk"
-// screen, which also ends a path).
+// The screens along the visitor's own path, up to review. Before a card is
+// chosen it counts the longer Monthly accounting path, so the bar does not
+// jump back once a plan is picked.
 function visitorPath(s: Pick<FlowState, 'answers'>): CalculatorStep[] {
+  const projected =
+    s.answers.needsAccounting === null ? { answers: { ...s.answers, needsAccounting: true } } : s;
   const path: CalculatorStep[] = [FIRST_STEP];
   for (;;) {
     const at = path[path.length - 1]!;
-    const next = nextStep(at, s);
+    const next = nextStep(at, projected);
     if (next === at) return path;
     path.push(next);
   }
@@ -195,8 +227,17 @@ export function revertStepFields<S extends SelectionState>(current: S, entry: S,
     else selectedBrackets[bracketSlug] = was;
     return { ...current, selectedBrackets, selectedServices: deriveServices(selectedBrackets, current.answers) };
   }
-  if (step === 'accounting' || step === 'vat' || step === 'payroll') {
-    const key = step === 'accounting' ? 'needsAccounting' : step === 'vat' ? 'vatRegistered' : 'needsPayroll';
+  if (step === 'plan') {
+    // A card sets the plan and, for Payroll only, the payroll Yes.
+    const answers = {
+      ...current.answers,
+      needsAccounting: entry.answers.needsAccounting,
+      needsPayroll: entry.answers.needsPayroll,
+    };
+    return { ...current, answers, selectedServices: deriveServices(current.selectedBrackets, answers) };
+  }
+  if (step === 'vat' || step === 'payroll') {
+    const key = step === 'vat' ? 'vatRegistered' : 'needsPayroll';
     const answers = { ...current.answers, [key]: entry.answers[key] };
     return { ...current, answers, selectedServices: deriveServices(current.selectedBrackets, answers) };
   }
@@ -208,8 +249,7 @@ export function revertStepFields<S extends SelectionState>(current: S, entry: S,
 /**
  * True when every screen up to the package step (on the payroll-only path, up
  * to review) is answered. Guards the package, add-ons and review screens
- * against an incomplete selection. A payroll-only No is never complete: there
- * is nothing to price.
+ * against an incomplete selection.
  */
 export function scopeComplete(s: FlowState): boolean {
   if (s.answers.needsAccounting === null) return false;

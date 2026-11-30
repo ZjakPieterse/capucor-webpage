@@ -58,7 +58,8 @@ export interface PricingData {
 // One screen per value (calculator-v2 wizard); the order is in
 // lib/calculatorFlow.ts.
 export type CalculatorStep =
-  | 'accounting'
+  // The choice of two calculators (proposal-journey §1, 2026-11-30).
+  | 'plan'
   | 'revenue'
   | 'transactions'
   | 'vat'
@@ -66,12 +67,14 @@ export type CalculatorStep =
   | 'employees'
   | 'package'
   | 'addons'
-  | 'review'
-  // No accounting and no payroll: nothing to price, so a "let's talk" screen.
-  | 'contact';
+  | 'review';
 
-// Answers that change no price. Accounting chooses between a package and the
-// payroll-only path (2026-10-18); VAT hides VAT201 from the schedule; payroll
+// The two calculators /pricing opens on (proposal-journey §1). Stored as
+// answers.needsAccounting (true = accounting), which the server already reads.
+export type CalculatorPlan = 'accounting' | 'payroll';
+
+// Answers that change no price. needsAccounting records the plan card chosen
+// (true = Monthly accounting, false = Payroll only; 2026-11-30); VAT hides VAT201 from the schedule; payroll
 // decides whether the headcount is asked. They travel to /api/proposals and
 // are stored in leads.config for Capucor's reference.
 export interface CalculatorAnswers {
