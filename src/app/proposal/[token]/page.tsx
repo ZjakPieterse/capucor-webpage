@@ -64,6 +64,7 @@ interface ProposalRow {
   signature_method: string | null;
   signature_image: string | null;
   effective_from: string | null;
+  signed_email_sent_at: string | null;
 }
 
 const SIGNED_STATUSES = new Set(['signed', 'paid', 'active']);
@@ -85,7 +86,7 @@ async function loadProposal(token: string): Promise<LoadResult> {
   const { data, error } = await admin
     .from('proposals')
     .select(
-      'id, ref_number, version, first_name, last_name, business_name, email, services, brackets, tier_slug, addons, monthly_total_zar, vat_zar, total_charge_zar, status, sent_at, expires_at, signed_at, signature_name, signature_method, signature_image, effective_from',
+      'id, ref_number, version, first_name, last_name, business_name, email, services, brackets, tier_slug, addons, monthly_total_zar, vat_zar, total_charge_zar, status, sent_at, expires_at, signed_at, signature_name, signature_method, signature_image, effective_from, signed_email_sent_at',
     )
     .eq('token', token)
     .maybeSingle();
@@ -356,6 +357,7 @@ function SignedConfirmation({ row }: { row: ProposalRow }) {
           ? `Signed${row.signature_name ? ` by ${row.signature_name}` : ''} on ${signedOn}`
           : null
       }
+      deliveryPending={!row.signed_email_sent_at}
     />
   );
 }

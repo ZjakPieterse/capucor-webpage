@@ -359,7 +359,8 @@ describe('after signing (full-site audit A02/A03, 2026-10-13)', () => {
   it('the signed moment shows the four next steps, shared with the signed email', () => {
     expect(src('app/proposal/[token]/page.tsx')).toContain('<SignedMoment');
     const moment = src('components/proposal/SignedMoment.tsx');
-    expect(moment).toMatch(/SIGNED_NEXT_STEPS\.map/);
+    expect(moment).toMatch(/SIGNED_NEXT_STEPS\)\.map/);
+    expect(moment).toMatch(/deliveryPending \? \[SIGNED_COPY_ON_ITS_WAY/);
     expect(moment).not.toMatch(/HANDING_OVER_CARD/);
     expect(moment).not.toMatch(/variant="outline"/);
     const messages = src('lib/email/messages.mjs');

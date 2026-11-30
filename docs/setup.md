@@ -77,8 +77,8 @@ src/
 │   │                 #   stable dotted id you can query on in the Cloudflare
 │   │                 #   dashboard.
 │   ├── portal/       # ⚠️ NAME IS HISTORICAL — this is the SIGNING half, not a portal:
-│   │                 #   finalizeSign, fulfilment, proposalPdf (+ proposalPdfPayload),
-│   │                 #   proposalJson, signEmails, reconciliationAuth (the retry
+│   │                 #   signProposal, fulfilment, proposalPdf (+ proposalPdfPayload),
+│   │                 #   proposalJson, reconciliationAuth (the retry
 │   │                 #   runner's PDF bridge).
 │   └── proposal/     # Proposal document rendering (HTML → PDF, inlined logo)
 └── types/            # TypeScript interfaces

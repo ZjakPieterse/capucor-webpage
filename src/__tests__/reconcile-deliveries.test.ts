@@ -410,6 +410,23 @@ describe('retired events (one-step signing, proposal-journey PR 1)', () => {
     );
   });
 
+  it('never sends a "signed" email for a proposal staff voided; closes it as retired', async () => {
+    const db = fakeDb({
+      one: vi.fn(async (table: string) =>
+        table === 'proposals' ? { ...proposalRow, status: 'void' } : { client_email_delivery_id: null },
+      ),
+    });
+    const signedDue = { ...queuedConfirm, event_type: 'proposal.signed_client', idempotency_key: `capucor_web_proposal_signed_client_${PROPOSAL_ID}` };
+    const outcome = await reconcileOne(db, signedDue, config, new Date().toISOString());
+    expect(outcome).toBe('retired');
+    expect(fetchMock.mock.calls.filter(([url]) => url === RESEND_URL)).toHaveLength(0);
+    expect(db.finishDelivery).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.any(String),
+      expect.objectContaining({ status: 'permanently_failed', last_error_code: 'source_voided' }),
+    );
+  });
+
   it('closes even an exhausted row as retired, and never fails the run for it', async () => {
     const db = fakeDb({
       deliveries: vi.fn(async (params: Row) =>

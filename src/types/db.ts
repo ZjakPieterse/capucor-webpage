@@ -3969,7 +3969,6 @@ export type Database = {
         Args: { p_delivery_id: string }
         Returns: boolean
       }
-      work_event_detail_is_valid: { Args: { p_detail: Json }; Returns: boolean }
       void_proposal: {
         Args: {
           p_proposal_id: string
@@ -3983,6 +3982,7 @@ export type Database = {
           reinstated_id: string
         }[]
       }
+      work_event_detail_is_valid: { Args: { p_detail: Json }; Returns: boolean }
     }
     Enums: {
       [_ in never]: never

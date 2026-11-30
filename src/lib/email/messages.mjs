@@ -310,6 +310,9 @@ export const SIGNED_NEXT_STEPS = [
   'We send your first invoice, payable by EFT.',
 ];
 
+// Step 1 on the signed page until the signed email is accepted.
+export const SIGNED_COPY_ON_ITS_WAY = 'Your signed copy is on its way to your inbox.';
+
 // The safeguard that replaces the confirm email (Zjak, 2026-11-30): anyone who
 // did not sign can say so, and staff void it on internal.capucor.com.
 export const SIGNED_NOT_YOU_EMAIL = 'Didn’t sign this? Reply to this email and we’ll cancel it.';

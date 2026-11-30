@@ -4,7 +4,7 @@
  * WHY THIS EXISTS. `await req.json()` reads whatever it is sent. Measured on a
  * local production build (PH-08b, 2026-08-05): a **25 MB** body was fully read
  * and JSON-parsed by /api/leads, /api/data-request and /api/proposals/sign/confirm
- * before Zod refused it — 422/400, never 413, with the read-and-parse adding
+ * (since retired) before Zod refused it — 422/400, never 413, with the read-and-parse adding
  * ~200ms of work over a 1 KB body. Next bounds Server Actions at 1 MB by default
  * (`action-handler.js` hard-codes it and answers 413) but applies **no such cap
  * to Route Handlers**, and this app's middleware does not match `/api/*`, so

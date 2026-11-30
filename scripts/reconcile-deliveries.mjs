@@ -84,6 +84,12 @@ export const FUNNEL_SOURCES = ['lead', 'data_request', 'proposal'];
 // email_deliveries has no "cancelled" status, so a retired row is stored as
 // permanently_failed with this code, and the summary skips that code.
 export const RETIRED_EVENT_CODE = 'event_retired';
+// A "signed" email for a proposal staff voided (status 'void', migration 008)
+// while it was still retrying: closed without sending, like a retired event.
+// "Didn't sign this? Reply and we'll cancel it" must not be followed by
+// another "That's signed".
+export const VOIDED_SOURCE_CODE = 'source_voided';
+const CLOSED_CODES = new Set([RETIRED_EVENT_CODE, VOIDED_SOURCE_CODE]);
 export const RETIRED_EVENTS = new Set(['proposal.sign_confirmation_client']);
 
 const AMBIGUOUS_CODES = new Set([
@@ -820,6 +826,12 @@ async function buildProposalMessage(row, db, marketingUrl, options = {}) {
         'The proposal has no signed timestamp.',
       );
     }
+    if (proposal.status === 'void') {
+      throw new PermanentDeliveryError(
+        VOIDED_SOURCE_CODE,
+        'Staff voided this proposal; the signed email is not sent.',
+      );
+    }
     // The same builders as the Worker's first attempt (lib/portal/fulfilment.ts).
     if (row.event_type.endsWith('_client')) {
       // The same archived PDF the Worker attaches; a miss sends without it.
@@ -1028,7 +1040,8 @@ export async function reconcileOne(db, row, config, dueAt) {
       lease_expires_at: null,
     });
     if (rows.length === 1) await syncFulfilment(db, claimed.row);
-    return rows.length === 1 ? 'permanently_failed' : 'lost_claim';
+    if (rows.length !== 1) return 'lost_claim';
+    return CLOSED_CODES.has(code) ? 'retired' : 'permanently_failed';
   }
 
   let provider = await sendToResend(
@@ -1196,7 +1209,7 @@ async function main() {
       source_type: `in.(${FUNNEL_SOURCES.join(',')})`,
       status: 'eq.permanently_failed',
       // Retired events were closed on purpose, not failed (RETIRED_EVENTS).
-      or: `(last_error_code.is.null,last_error_code.neq.${RETIRED_EVENT_CODE})`,
+      or: `(last_error_code.is.null,last_error_code.not.in.(${[...CLOSED_CODES].join(',')}))`,
       order: 'failed_at.asc',
       limit: 100,
     }),

@@ -44,6 +44,7 @@ export interface BuiltEmail {
 export const ONBOARDING_CHECKLIST_URL: string;
 export const SIGNED_NEXT_STEPS: readonly string[];
 export const SIGNED_NOT_YOU_EMAIL: string;
+export const SIGNED_COPY_ON_ITS_WAY: string;
 export const SIGNED_NOT_YOU_PAGE: string;
 export function signedProposalPdfFilename(refNumber: string | null): string;
 export function buildSignedClientMessage(

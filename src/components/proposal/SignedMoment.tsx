@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { Check } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { SIGNED_NEXT_STEPS, SIGNED_NOT_YOU_PAGE } from '@/lib/email/messages.mjs';
+import { SIGNED_COPY_ON_ITS_WAY, SIGNED_NEXT_STEPS, SIGNED_NOT_YOU_PAGE } from '@/lib/email/messages.mjs';
 
 // The signed moment: what the client sees on the signed proposal link
 // (proposal/[token]), including right after signing (ProposalSignForm
@@ -29,7 +29,7 @@ export function SignedMoment({
   title: string;
   /** "Signed by … on …", when known. */
   detail?: string | null;
-  /** The follow-up email could not be confirmed yet. */
+  /** The signed email has not been accepted yet (signed_email_sent_at is null). */
   deliveryPending?: boolean;
 }) {
   return (
@@ -44,7 +44,8 @@ export function SignedMoment({
 
       <h2 className="mt-6 text-base font-semibold">What happens next</h2>
       <ol className="mt-3 space-y-3">
-        {SIGNED_NEXT_STEPS.map((step, i) => (
+        {/* Step 1 says "in your inbox" only once the signed email was accepted. */}
+        {(deliveryPending ? [SIGNED_COPY_ON_ITS_WAY, ...SIGNED_NEXT_STEPS.slice(1)] : SIGNED_NEXT_STEPS).map((step, i) => (
           <li key={step} className="flex gap-3 text-base leading-relaxed">
             <span
               aria-hidden
@@ -56,11 +57,6 @@ export function SignedMoment({
           </li>
         ))}
       </ol>
-      {deliveryPending && (
-        <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-          We could not confirm delivery of your signed copy yet, but your signature is safely recorded.
-        </p>
-      )}
 
       <Button
         nativeButton={false}
