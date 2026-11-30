@@ -85,6 +85,9 @@
 -- verified_at (unverified plans stay out of the renewal round) and Void.
 -- Zjak confirmed all three on 2026-11-30.
 --
+-- APPLIED 2026-11-30 by Zjak (verify 1, 2 and 4 checked; statuses: declined 1,
+-- expired 32, signed 1, superseded 1).
+--
 -- ORDER. Apply BEFORE the code that calls sign_proposal (web PR 1) deploys. The
 -- live Worker is unaffected: it still calls commit_proposal_signature (kept),
 -- never writes the new columns, and every new row gets plan_root_id from the
