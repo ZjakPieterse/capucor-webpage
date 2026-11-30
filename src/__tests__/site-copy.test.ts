@@ -94,7 +94,6 @@ describe('calculator journey (design review C2, Zjak 2026-10-25)', () => {
 
   it('gives every question one approved "why we ask" line', () => {
     expect(Object.fromEntries(Object.entries(QUESTION_COPY).map(([k, v]) => [k, v.why]))).toEqual({
-      accounting: 'Your books, tax and compliance, done every month. Choose No if you only need payroll.',
       revenue: 'Your turnover sets the size of your compliance and reporting work, and so your fee.',
       transactions: 'Count every bank line, invoice, supplier bill and journal. This sets your monthly processing allowance.',
       vat: 'If you are, your VAT returns are included. Your answer does not change the price.',

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
   FIRST_STEP,
+  answersForPlan,
   canProceed,
   deriveServices,
   isPayrollOnly,
@@ -13,7 +14,7 @@ import {
 } from '@/lib/calculatorFlow';
 import { addonToken, parseAddonToken } from '@/lib/pricing';
 import { PAYROLL_ONLY_TIER } from '@/config/tiers';
-import type { BracketValue, CalculatorAnswers, CalculatorStep, PricingState } from '@/types';
+import type { BracketValue, CalculatorAnswers, CalculatorPlan, CalculatorStep, PricingState } from '@/types';
 
 // Drafts were kept in browser storage until tweaks round 1 (2026-10-06): the
 // calculator now remembers nothing across a refresh, Back to another page or a
@@ -190,6 +191,23 @@ export function usePricingState(seed?: PricingSeed) {
     [update]
   );
 
+  // A plan card (or ?plan=, or the switch link on a path's first screen):
+  // sets the plan and opens that plan's first screen, confirmed, so Back from
+  // there returns to the cards with the plan kept.
+  const choosePlan = useCallback((plan: CalculatorPlan) => {
+    setCompleted(false);
+    setBox((b) => {
+      const answers = answersForPlan(plan, b.current.answers);
+      const chosen = {
+        ...b.current,
+        answers,
+        selectedServices: deriveServices(b.current.selectedBrackets, answers),
+      };
+      const at = { ...chosen, step: nextStep('plan', chosen) };
+      return { current: at, entry: at };
+    });
+  }, []);
+
   const setStep = useCallback((step: CalculatorStep) => {
     setBox((b) => {
       const at = { ...b.current, step };
@@ -204,6 +222,7 @@ export function usePricingState(seed?: PricingSeed) {
     goNext,
     goBack,
     setStep,
+    choosePlan,
     setBracket,
     setAnswer,
     setTier,

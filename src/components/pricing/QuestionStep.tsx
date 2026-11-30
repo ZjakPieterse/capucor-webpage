@@ -2,7 +2,7 @@
 
 import { useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, Check, Minus } from 'lucide-react';
-import { Button, buttonVariants } from '@/components/ui/button';
+import { Button } from '@/components/ui/button';
 import {
   Select,
   SelectContent,
@@ -25,6 +25,8 @@ interface ShellProps {
   onNext: () => void;
   /** Omitted on the first screen. */
   onBack?: () => void;
+  /** A quiet line under the buttons (the plan switch on each path's first screen). */
+  footer?: React.ReactNode;
   children: React.ReactNode;
 }
 
@@ -33,6 +35,7 @@ function QuestionShell({
   canProceed,
   onNext,
   onBack,
+  footer,
   children,
 }: ShellProps) {
   return (
@@ -63,6 +66,8 @@ function QuestionShell({
           Continue <ArrowRight aria-hidden />
         </Button>
       </div>
+
+      {footer}
 
       {/* No fit-call line here: the page's own "Book a fit call" section
           follows the question (tweaks round 3). */}
@@ -132,35 +137,6 @@ export function BracketQuestion({
         </Select>
       </div>
     </QuestionShell>
-  );
-}
-
-interface NothingToPriceProps {
-  copy: { title: string; body: string; action: string };
-  href: string;
-  onBack: () => void;
-}
-
-// No accounting and no payroll: nothing to price, so the calculator offers a
-// conversation instead (Zjak, 2026-10-18). Back returns to the payroll question.
-export function NothingToPrice({ copy, href, onBack }: NothingToPriceProps) {
-  return (
-    <div className="mx-auto max-w-2xl space-y-6">
-      <div className="space-y-2">
-        <h2 tabIndex={-1} data-step-heading className="text-xl sm:text-2xl font-semibold text-balance outline-none">
-          {copy.title}
-        </h2>
-        <p className="text-sm text-muted-foreground leading-relaxed">{copy.body}</p>
-      </div>
-      <div className="flex items-center justify-between gap-3 pt-2">
-        <Button variant="outline" size="lg" onClick={onBack}>
-          <ArrowLeft aria-hidden /> Back
-        </Button>
-        <a href={href} className={cn(buttonVariants({ size: 'lg' }), 'gap-2 cta-armed')}>
-          {copy.action} <ArrowRight aria-hidden />
-        </a>
-      </div>
-    </div>
   );
 }
 

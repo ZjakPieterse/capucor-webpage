@@ -122,8 +122,8 @@ describe('the calculator wires focus and the live region', () => {
 describe('stepPosition and the announcement', () => {
   const at = (step: CalculatorStep, a = answers()) => stepPosition(step, { answers: a });
 
-  it('counts the steps along the visitor path, from the accounting question', () => {
-    expect(at('accounting')).toEqual({ index: 1, total: 8 });
+  it('counts the steps along the visitor path, from the plan cards', () => {
+    expect(at('plan')).toEqual({ index: 1, total: 8 });
     expect(at('revenue')).toEqual({ index: 2, total: 8 });
     expect(at('vat')).toEqual({ index: 4, total: 8 });
     expect(at('review')).toEqual({ index: 8, total: 8 });
@@ -137,9 +137,9 @@ describe('stepPosition and the announcement', () => {
     expect(at('review', yes)).toEqual({ index: 9, total: 9 });
   });
 
-  it('payroll only is four screens: accounting, payroll, headcount, review', () => {
+  it('payroll only is three screens: the cards, headcount, review', () => {
     const only = answers({ needsAccounting: false, needsPayroll: true });
-    expect(at('payroll', only)).toEqual({ index: 2, total: 4 });
-    expect(at('review', only)).toEqual({ index: 4, total: 4 });
+    expect(at('employees', only)).toEqual({ index: 2, total: 3 });
+    expect(at('review', only)).toEqual({ index: 3, total: 3 });
   });
 });

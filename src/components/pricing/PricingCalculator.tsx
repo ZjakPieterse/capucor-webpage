@@ -1,14 +1,17 @@
 'use client';
 
-import { Suspense, useCallback, useRef, useState } from 'react';
+import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence, MotionConfig } from 'motion/react';
 import { ArrowRight, BadgeCheck } from 'lucide-react';
 import { usePricingState, type PricingSeed } from '@/hooks/usePricingState';
 import {
   ANSWER_ADDON_SLUGS,
   FIRST_STEP,
+  FIRST_STEP_OF,
   effectiveAddons,
   isPayrollOnly,
+  parsePlan,
+  planOf,
   pricedTier,
   progressFraction,
   scopeComplete,
@@ -19,7 +22,7 @@ import { focusStepHeading } from '@/lib/stepFocus';
 import { jumpToTop } from '@/lib/pageScroll';
 import { reviewInclusions } from '@/lib/schedule';
 import {
-  NOTHING_TO_PRICE_COPY,
+  PLAN_SWITCH_COPY,
   PRICING_PAGE_HEADING,
   PRICING_PAGE_INTRO,
   PRICING_TRUST_ITEMS,
@@ -30,14 +33,15 @@ import { cn } from '@/lib/utils';
 import { siteConfig } from '@/config/site';
 import { SectionDivider } from '@/components/ui/SectionDivider';
 import { CalculatorProgress } from './CalculatorProgress';
-import { BracketQuestion, NothingToPrice, YesNoQuestion } from './QuestionStep';
+import { BracketQuestion, YesNoQuestion } from './QuestionStep';
+import { PlanChoice } from './PlanChoice';
 import { Step2Tiers } from './Step2Tiers';
 import { AddonsStep } from './AddonsStep';
 import { ReviewStep, type ProposalAction } from './ReviewStep';
 import { ActivateProposalModal } from './ActivateProposalModal';
 import { MobileTotalBar } from './MobileTotalBar';
 import { StickyConfigChip } from './StickyConfigChip';
-import type { CalculatorStep, PricingData, Testimonial } from '@/types';
+import type { CalculatorPlan, CalculatorStep, PricingData, Testimonial } from '@/types';
 
 // Amend mode was removed on 2026-08-02, and there are no staff proposal tools
 // anywhere since 2026-10-07 (web-standalone). This calculator is public-only,
@@ -100,6 +104,7 @@ function PricingCalculatorInner({ data, testimonials = [], seed }: PricingCalcul
     goNext,
     goBack,
     setStep,
+    choosePlan,
     setBracket,
     setAnswer,
     setTier,
@@ -140,7 +145,27 @@ function PricingCalculatorInner({ data, testimonials = [], seed }: PricingCalcul
   // Through Lenis, so a step opened mid-scroll lands at the top (pageScroll.ts).
   const scrollToTop = jumpToTop;
 
-  const isQuestion = (s: CalculatorStep) => !['package', 'addons', 'review', 'contact'].includes(s);
+  const isQuestion = (s: CalculatorStep) => !['package', 'addons', 'review'].includes(s);
+
+  // Deep links /pricing?plan=accounting|payroll (proposal-journey §1) open
+  // that plan's first screen. Read once on mount from the URL, not through
+  // useSearchParams, so the page stays statically rendered (ISR) with the
+  // cards in its HTML.
+  const planFromUrl = useRef(false);
+  useEffect(() => {
+    if (planFromUrl.current || seed) return;
+    planFromUrl.current = true;
+    const plan = parsePlan(new URLSearchParams(window.location.search).get('plan'));
+    if (plan) choosePlan(plan);
+  }, [choosePlan, seed]);
+
+  // A plan card, or the switch link on a path's first screen.
+  const pickPlan = (plan: CalculatorPlan) => {
+    setReturnToPackages(false);
+    choosePlan(plan);
+    markMoved();
+    scrollToTop();
+  };
   const advance = () => {
     goNext(returnToPackages && isQuestion(state.step) ? 'package' : undefined);
     markMoved();
@@ -168,7 +193,7 @@ function PricingCalculatorInner({ data, testimonials = [], seed }: PricingCalcul
   // Every question moves straight on once answered (package simplification,
   // 2026-10-06): a Yes / No tap or a pick from a dropdown. Continue stays for
   // a screen revisited with its answer already set.
-  const answerAndNext = (key: 'needsAccounting' | 'vatRegistered' | 'needsPayroll', value: boolean) => {
+  const answerAndNext = (key: 'vatRegistered' | 'needsPayroll', value: boolean) => {
     setAnswer(key, value);
     advance();
   };
@@ -209,6 +234,24 @@ function PricingCalculatorInner({ data, testimonials = [], seed }: PricingCalcul
   const firstScreen = step === FIRST_STEP;
   const packageAddons = pricedAddons.filter((t) => ANSWER_ADDON_SLUGS.has(parseAddonToken(t).slug));
 
+  // The first screen of each plan links to the other plan (proposal-journey §1).
+  const currentPlan = planOf(answers);
+  const otherPlan: CalculatorPlan | null =
+    currentPlan === 'accounting' ? 'payroll' : currentPlan === 'payroll' ? 'accounting' : null;
+  const planSwitch =
+    currentPlan && otherPlan && step === FIRST_STEP_OF[currentPlan] ? (
+      <p className="text-center text-sm text-muted-foreground">
+        {PLAN_SWITCH_COPY[currentPlan].lead}{' '}
+        <button
+          type="button"
+          onClick={() => pickPlan(otherPlan)}
+          className="font-medium text-primary underline underline-offset-2"
+        >
+          {PLAN_SWITCH_COPY[currentPlan].action}
+        </button>
+      </p>
+    ) : null;
+
   const bracketValue = (slug: string) => {
     const v = selectedBrackets[slug];
     return typeof v === 'number' ? v : undefined;
@@ -232,25 +275,25 @@ function PricingCalculatorInner({ data, testimonials = [], seed }: PricingCalcul
             // Payroll starts at a headcount: a payroll Yes with no employees is a
             // fit call, so the "Dormant" band is not offered here (F18).
             excludeLabels={step === 'employees' ? ['Dormant'] : undefined}
+            footer={planSwitch}
           />
         );
       }
-      case 'accounting':
+      case 'plan':
+        return <PlanChoice value={currentPlan} onChoose={pickPlan} />;
       case 'vat':
       case 'payroll': {
-        const key = step === 'accounting' ? 'needsAccounting' : step === 'vat' ? 'vatRegistered' : 'needsPayroll';
+        const key = step === 'vat' ? 'vatRegistered' : 'needsPayroll';
         return (
           <YesNoQuestion
             copy={QUESTION_COPY[step]}
             value={answers[key]}
             onAnswer={(v) => answerAndNext(key, v)}
             onNext={next}
-            onBack={step === 'accounting' ? undefined : back}
+            onBack={back}
           />
         );
       }
-      case 'contact':
-        return <NothingToPrice copy={NOTHING_TO_PRICE_COPY} href={siteConfig.links.fitCall} onBack={back} />;
       case 'package':
         return (
           <Step2Tiers
@@ -372,16 +415,21 @@ function PricingCalculatorInner({ data, testimonials = [], seed }: PricingCalcul
 
       {showTotal && (
         <>
-          <MobileTotalBar
-            selectedServices={state.selectedServices}
-            selectedBrackets={selectedBrackets}
-            selectedTierSlug={selectedTier}
-            selectedAddons={pricedAddons}
-            tiers={tiers}
-            brackets={brackets}
-            summaryAnchorId="pricing-summary"
-            action={step === 'addons' ? { label: 'Review', onClick: next } : undefined}
-          />
+          {/* Not on the review step: there the bar had no button and sat over
+              "Accept and sign" on a phone (PR 0 baseline, finding 3); the
+              review card shows its own total. */}
+          {step === 'addons' && (
+            <MobileTotalBar
+              selectedServices={state.selectedServices}
+              selectedBrackets={selectedBrackets}
+              selectedTierSlug={selectedTier}
+              selectedAddons={pricedAddons}
+              tiers={tiers}
+              brackets={brackets}
+              summaryAnchorId="pricing-summary"
+              action={{ label: 'Review', onClick: next }}
+            />
+          )}
 
           <StickyConfigChip
             selectedServices={state.selectedServices}

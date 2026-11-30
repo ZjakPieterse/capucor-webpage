@@ -56,7 +56,7 @@ export default function PayrollPage() {
           <p className="text-muted-foreground mb-8">
             Fixed monthly fee. Build your exact subscription in minutes.
           </p>
-          <ServiceCtaPair centered />
+          <ServiceCtaPair centered plan="payroll" />
         </div>
       </section>
 

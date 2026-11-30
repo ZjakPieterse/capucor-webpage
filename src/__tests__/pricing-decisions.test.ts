@@ -470,9 +470,15 @@ describe('payroll-only package (2026-10-18)', () => {
     });
   });
 
-  it('the calculator asks about accounting first', () => {
-    expect(calculatorFlow.FIRST_STEP).toBe('accounting');
-    expect(calculatorCopy.QUESTION_COPY.accounting.title).toBe('Do you need monthly accounting services?');
+  // Amended by proposal-journey §1 (Zjak, 2026-11-30): the first question
+  // became a choice of two cards, and the "No to both" screen a /contact line.
+  it('the calculator opens on two plans: Monthly accounting and Payroll only', () => {
+    expect(calculatorFlow.FIRST_STEP).toBe('plan');
+    expect(calculatorCopy.PLAN_CHOICE_COPY.plans.accounting.title).toBe('Monthly accounting');
+    expect(calculatorCopy.PLAN_CHOICE_COPY.plans.payroll.title).toBe('Payroll only');
+    expect(calculatorCopy.PLAN_CHOICE_COPY.other.href).toBe('/contact');
+    expect(calculatorFlow.FIRST_STEP_OF).toEqual({ accounting: 'revenue', payroll: 'employees' });
+    expect(calculatorFlow.parsePlan('payroll')).toBe('payroll');
   });
 
   it('the signed proposal speaks of payroll, not books, reports or Xero, and keeps the shared service standards', () => {
