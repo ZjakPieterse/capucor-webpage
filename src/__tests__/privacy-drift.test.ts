@@ -102,8 +102,8 @@ describe('privacy drift guard', () => {
     expect(page).not.toMatch(/new Date\(/);
     expect(page).toContain('PRIVACY_POLICY_UPDATED');
     expect({ CONSENT_VERSION, PRIVACY_POLICY_UPDATED }).toEqual({
-      CONSENT_VERSION: 'v5',
-      PRIVACY_POLICY_UPDATED: '7 November 2026',
+      CONSENT_VERSION: 'v6',
+      PRIVACY_POLICY_UPDATED: '30 November 2026',
     });
   });
 });

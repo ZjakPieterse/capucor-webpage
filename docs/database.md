@@ -14,7 +14,7 @@
 | Kind | Objects |
 |---|---|
 | Tables | `leads`, `proposals`, `brackets`, `services`, `tiers`, `testimonials`, `data_requests`, `proposal_fulfilment`, `email_deliveries`, `proposal_ref_counters`, `plan_reviews` (004) |
-| Functions | `commit_proposal_signature`, `claim_proposal_fulfilment_stage`, `finish_proposal_fulfilment_stage`, `sync_proposal_fulfilment_email`, `next_proposal_ref`, `proposals_set_ref` |
+| Functions | `sign_proposal` and `void_proposal` (008), `proposals_set_plan_root` (trigger, 008), `commit_proposal_signature` (unused from PR 1; dropped in M3), `claim_proposal_fulfilment_stage`, `finish_proposal_fulfilment_stage`, `sync_proposal_fulfilment_email`, `next_proposal_ref`, `proposals_set_ref` |
 | Plus | their triggers, CHECKs, indexes, RLS policies and grants |
 
 The starting state is recorded in
@@ -33,6 +33,7 @@ numbered migrations:
 | `005_engagement_letter_capture.sql` | Engagement letter (PR B): `proposals` gains `client_legal_name`, `client_registration_number`, `client_registered_address`, `signer_authority_confirmed` and `terms_version`, written by the sign form with the pending signature and shown on the signed PDF. `commit_proposal_signature` unchanged. Drops nothing. | Applied 2026-10-26 |
 | `006_sign_without_registered_address.sql` | Sign form stops asking for the registered address (Zjak, 2026-11-06): `proposals_signer_authority_complete_check` no longer requires `client_registered_address`. Column and its format check stay; old rows keep their address. ⚠️ Apply **before** deploying the code that stops sending it. | Applied 2026-11-06 (by Zjak, before #197 deployed) |
 | `007_annual_proposal_ref.sql` | Proposal references become `FT-YYYYMMNNNN` (Zjak, 2026-11-07): year and month in SA time, then a 4-digit count that runs for the whole **year** (restarts 1 January; never truncated past 9 999). New `proposal_ref_for(timestamptz)`; `next_proposal_ref()` calls it; yearly `'YYYY'` rows in `proposal_ref_counters`, seeded from this year's monthly counters. Old refs unchanged; nothing dropped. No code depends on it. | Applied 2026-11-07 (by Zjak; 2026 seeded at 40) |
+| `008_one_step_signing.sql` | One-step signing (proposal-journey M1, 2026-11-30): new `sign_proposal` RPC commits the signature in one transaction found by the proposal token (validates the choice against `options`, or the stored package when `options` is null; roll-forward, supersede, carries `verified_at` and `plan_root_id`; creates the fulfilment row). New `void_proposal` RPC (status `void`, re-instates a superseded plan). `proposals` gains `options`, `recommended_tier`, `issued_by`, `personal_note`, `verified_at`/`verified_by`, `plan_root_id` (backfilled; trigger on insert) and `voided_at`/`voided_by`/`void_reason`; `proposals_status_check` re-created with `void`. Keeps `commit_proposal_signature` and the confirm columns for the live Worker (dropped in M3). ⚠️ Apply **before** web PR 1 deploys, then `npm run db:types`. | **Not applied** (awaiting Zjak) |
 
 ⚠️ Since 004, deleting a proposal needs care (only the daily retention prune does, and it keeps every proposal a `plan_reviews` row points at; see `src/lib/retention.ts`): delete its `plan_reviews` rows
 first, and a client's review proposals before the plan they supersede. See 004's header.

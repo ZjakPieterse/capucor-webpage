@@ -143,7 +143,10 @@ export const NOTHING_TO_PRICE_COPY = {
 } as const;
 
 // The review step's "what happens next" note (funnel review F14, 2026-10-08).
-// Facts only, no timelines: the proposal is emailed on both paths, signing is
+// ⚠️ "No timelines" is reversed (proposal-journey §5, Zjak 2026-11-30): every
+// screen now says what happens next AND when. The proposal page and signed
+// page already do (PR 1); this list gets its "Signing takes 2 minutes" line
+// with the options proposals (PR 3). Originally facts only, no timelines: the proposal is emailed on both paths, signing is
 // online, and we set up billing and onboarding by hand
 // after the owner email (docs/payments.md; payments are by EFT until Paysoft
 // Flow is switched on, Zjak 2026-10-26). Worded for both buttons: Accept

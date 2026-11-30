@@ -66,7 +66,6 @@ import { POST as leadsPost } from '@/app/api/leads/route';
 import { POST as dataRequestPost } from '@/app/api/data-request/route';
 import { POST as proposalsPost } from '@/app/api/proposals/route';
 import { POST as signPost } from '@/app/api/proposals/sign/route';
-import { POST as signConfirmPost } from '@/app/api/proposals/sign/confirm/route';
 import { POST as pdfPost } from '@/app/api/internal/proposal-fulfilment/pdf/route';
 
 /**
@@ -112,11 +111,6 @@ const ROUTES: Array<{ name: string; run: (req: NextRequest) => Promise<Response>
   { name: '/api/data-request', run: dataRequestPost, url: 'http://test/api/data-request' },
   { name: '/api/proposals', run: proposalsPost, url: 'http://test/api/proposals' },
   { name: '/api/proposals/sign', run: signPost, url: 'http://test/api/proposals/sign' },
-  {
-    name: '/api/proposals/sign/confirm',
-    run: signConfirmPost,
-    url: 'http://test/api/proposals/sign/confirm',
-  },
   {
     name: '/api/internal/proposal-fulfilment/pdf',
     run: pdfPost,

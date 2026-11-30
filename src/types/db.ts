@@ -2177,18 +2177,23 @@ export type Database = {
           first_name: string
           id: string
           ip_address: string | null
+          issued_by: string | null
           kind: string
           last_name: string
           lead_id: string | null
           monthly_total_zar: number
+          options: Json | null
           payment_provider: string | null
           payment_ref: string | null
           pending_signature_image: string | null
           pending_signature_ip: string | null
           pending_signature_method: string | null
           pending_signature_name: string | null
+          personal_note: string | null
+          plan_root_id: string | null
           previous_monthly_zar: number | null
           proposal_pdf_drive_id: string | null
+          recommended_tier: string | null
           ref_number: string | null
           replaces_legacy_ref: string | null
           sent_at: string
@@ -2211,8 +2216,13 @@ export type Database = {
           total_charge_zar: number
           user_agent: string | null
           vat_zar: number
+          verified_at: string | null
+          verified_by: string | null
           version: number
           viewed_at: string | null
+          void_reason: string | null
+          voided_at: string | null
+          voided_by: string | null
         }
         Insert: {
           addons?: Json
@@ -2233,18 +2243,23 @@ export type Database = {
           first_name: string
           id?: string
           ip_address?: string | null
+          issued_by?: string | null
           kind?: string
           last_name: string
           lead_id?: string | null
           monthly_total_zar: number
+          options?: Json | null
           payment_provider?: string | null
           payment_ref?: string | null
           pending_signature_image?: string | null
           pending_signature_ip?: string | null
           pending_signature_method?: string | null
           pending_signature_name?: string | null
+          personal_note?: string | null
+          plan_root_id?: string | null
           previous_monthly_zar?: number | null
           proposal_pdf_drive_id?: string | null
+          recommended_tier?: string | null
           ref_number?: string | null
           replaces_legacy_ref?: string | null
           sent_at?: string
@@ -2267,8 +2282,13 @@ export type Database = {
           total_charge_zar: number
           user_agent?: string | null
           vat_zar: number
+          verified_at?: string | null
+          verified_by?: string | null
           version?: number
           viewed_at?: string | null
+          void_reason?: string | null
+          voided_at?: string | null
+          voided_by?: string | null
         }
         Update: {
           addons?: Json
@@ -2289,18 +2309,23 @@ export type Database = {
           first_name?: string
           id?: string
           ip_address?: string | null
+          issued_by?: string | null
           kind?: string
           last_name?: string
           lead_id?: string | null
           monthly_total_zar?: number
+          options?: Json | null
           payment_provider?: string | null
           payment_ref?: string | null
           pending_signature_image?: string | null
           pending_signature_ip?: string | null
           pending_signature_method?: string | null
           pending_signature_name?: string | null
+          personal_note?: string | null
+          plan_root_id?: string | null
           previous_monthly_zar?: number | null
           proposal_pdf_drive_id?: string | null
+          recommended_tier?: string | null
           ref_number?: string | null
           replaces_legacy_ref?: string | null
           sent_at?: string
@@ -2323,8 +2348,13 @@ export type Database = {
           total_charge_zar?: number
           user_agent?: string | null
           vat_zar?: number
+          verified_at?: string | null
+          verified_by?: string | null
           version?: number
           viewed_at?: string | null
+          void_reason?: string | null
+          voided_at?: string | null
+          voided_by?: string | null
         }
         Relationships: [
           {
@@ -2339,6 +2369,13 @@ export type Database = {
             columns: ["lead_id"]
             isOneToOne: false
             referencedRelation: "leads"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "proposals_plan_root_id_fkey"
+            columns: ["plan_root_id"]
+            isOneToOne: false
+            referencedRelation: "proposals"
             referencedColumns: ["id"]
           },
           {
@@ -3910,11 +3947,42 @@ export type Database = {
           work_item_version: number
         }[]
       }
+      sign_proposal: {
+        Args: {
+          p_addons: Json
+          p_client_legal_name: string
+          p_signature_image: string
+          p_signature_ip: string
+          p_signature_method: string
+          p_signature_name: string
+          p_signed_at: string
+          p_terms_version: string
+          p_tier_slug: string
+          p_token: string
+        }
+        Returns: {
+          outcome: string
+          proposal_id: string
+        }[]
+      }
       sync_proposal_fulfilment_email: {
         Args: { p_delivery_id: string }
         Returns: boolean
       }
       work_event_detail_is_valid: { Args: { p_detail: Json }; Returns: boolean }
+      void_proposal: {
+        Args: {
+          p_proposal_id: string
+          p_reason: string
+          p_voided_at: string
+          p_voided_by: string
+        }
+        Returns: {
+          outcome: string
+          proposal_id: string
+          reinstated_id: string
+        }[]
+      }
     }
     Enums: {
       [_ in never]: never

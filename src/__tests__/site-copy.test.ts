@@ -143,7 +143,6 @@ describe('funnel copy (F13, F14, F25)', () => {
       'components/pricing/PricingCalculator.tsx',
       'components/pricing/PricingErrorBoundary.tsx',
       'components/proposal/ProposalSignForm.tsx',
-      'components/proposal/ConfirmSignButton.tsx',
       'app/proposal/[token]/page.tsx',
       'app/proposal/confirm/[ctoken]/page.tsx',
       'app/not-found.tsx',
@@ -352,36 +351,37 @@ describe('after signing (full-site audit A02/A03, 2026-10-13)', () => {
     const moment = src('components/proposal/SignedMoment.tsx');
     expect(moment).toMatch(/href="\/resources\/onboarding-checklist"/);
     expect(moment).toMatch(/Start gathering what we&rsquo;ll need/);
-    expect(moment).toMatch(/Start gathering now and your first month goes\s+faster\./);
   });
 
-  // The signed moment (D11 preview): both signed views end on the same
-  // confirmation and the homepage's "Handing over" card.
-  it('right after confirming and on the signed link, the signed moment shows the Handing over card', () => {
-    expect(src('components/proposal/ConfirmSignButton.tsx')).toContain('<SignedMoment');
+  // One-step signing (proposal-journey PR 1, Zjak 2026-11-30): the signed page
+  // ends on four numbered steps and one filled button; the Handing over card
+  // came off. Page and email share the steps.
+  it('the signed moment shows the four next steps, shared with the signed email', () => {
     expect(src('app/proposal/[token]/page.tsx')).toContain('<SignedMoment');
     const moment = src('components/proposal/SignedMoment.tsx');
-    expect(moment).toContain('const card = HANDING_OVER_CARD');
-    expect(moment).toMatch(/card\.items\.map/);
-    expect(src('components/landing/FirstNinetyDays.tsx')).toMatch(/HANDING_OVER_CARD = CARDS\[0\]/);
-    expect(src('components/landing/FirstNinetyDays.tsx')).toMatch(/title: "Handing over"/);
+    expect(moment).toMatch(/SIGNED_NEXT_STEPS\.map/);
+    expect(moment).not.toMatch(/HANDING_OVER_CARD/);
+    expect(moment).not.toMatch(/variant="outline"/);
+    const messages = src('lib/email/messages.mjs');
+    expect(messages).toMatch(/Within 2 business days we email you from team@capucor\.com/);
+    expect(messages).toMatch(/We send your first invoice, payable by EFT\./);
+    expect(messages).toMatch(/Didn\u2019t sign this\? Reply to this email and we\u2019ll cancel it\./);
   });
 
   // Paper like the proposal, and one icon only, the tick (design review G2,
   // Zjak 2026-10-26; "too many icons", 2026-10-18).
-  it('the confirm step and the signed moment are on paper with one icon', () => {
+  it('the signed moment is on paper with one icon, the tick', () => {
     const moment = src('components/proposal/SignedMoment.tsx');
-    const button = src('components/proposal/ConfirmSignButton.tsx');
     expect(moment).toContain('document-paper');
-    expect(button).toContain('document-paper');
     expect(moment).toMatch(/import \{ Check \} from 'lucide-react'/);
-    expect(button).toMatch(/import \{ Loader2 \} from 'lucide-react'/);
     expect(src('app/proposal/confirm/[ctoken]/page.tsx')).not.toMatch(/lucide-react/);
   });
 
-  // The signed link is server-rendered: final at first paint, no entrance.
-  it('animates the signed moment only right after confirming', () => {
-    expect(src('components/proposal/ConfirmSignButton.tsx')).toMatch(/<SignedMoment[\s\S]*?animateIn/);
-    expect(src('app/proposal/[token]/page.tsx')).not.toMatch(/animateIn/);
+  // No confirm email: nothing in the journey asks the signer to check their inbox.
+  it('signing no longer sends the signer to their inbox to confirm', () => {
+    const form = src('components/proposal/ProposalSignForm.tsx');
+    expect(form).not.toMatch(/Check your email to finish|maskedEmail|confirmation link/);
+    expect(src('lib/email/messages.mjs')).not.toMatch(/renderSignConfirmEmail|Confirm &amp; sign/);
+    expect(src('app/proposal/confirm/[ctoken]/page.tsx')).toMatch(/No confirmation needed any more/);
   });
 });

@@ -53,8 +53,12 @@ export async function requireInternalPage(): Promise<{ email: string | null }> {
   return { email: check.email };
 }
 
-/** For /api/internal-tools/* route handlers. A Response means stop and return it. */
-export async function guardInternalApi(req: Request): Promise<Response | null> {
+/**
+ * For /api/internal-tools/* route handlers. A Response means stop and return
+ * it; otherwise the caller is through, with the Access email (null for a
+ * service token) for the audit trail (verified_by, voided_by).
+ */
+export async function guardInternalApi(req: Request): Promise<Response | { email: string | null }> {
   const check = await checkInternalRequest(
     req.headers.get('host'),
     req.headers.get(ACCESS_JWT_HEADER),
@@ -65,5 +69,5 @@ export async function guardInternalApi(req: Request): Promise<Response | null> {
   if (check.outcome === 'forbidden') {
     return Response.json({ error: 'Forbidden' }, { status: 403 });
   }
-  return null;
+  return { email: check.email };
 }

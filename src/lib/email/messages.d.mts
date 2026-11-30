@@ -16,7 +16,6 @@ export function renderDataRequestPendingOwnerText(data: object): string;
 export function renderDataRequestConfirmedOwnerText(data: object): string;
 export function renderCreatedProposalClientEmail(data: object): string;
 export function renderCreatedProposalOwnerText(data: object): string;
-export function renderSignConfirmEmail(data: object): string;
 export function renderSignedClientEmail(data: object): string;
 export function renderSignedOwnerEmail(data: object): string;
 export const SIGNED_CLIENT_EVENT: 'proposal.signed_client';
@@ -43,6 +42,9 @@ export interface BuiltEmail {
   attachments?: { content: string; filename: string }[];
 }
 export const ONBOARDING_CHECKLIST_URL: string;
+export const SIGNED_NEXT_STEPS: readonly string[];
+export const SIGNED_NOT_YOU_EMAIL: string;
+export const SIGNED_NOT_YOU_PAGE: string;
 export function signedProposalPdfFilename(refNumber: string | null): string;
 export function buildSignedClientMessage(
   p: SignedProposalSource,

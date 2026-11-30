@@ -64,7 +64,8 @@ src/
 ├── components/
 │   ├── landing/      # Homepage sections (Hero, ProblemCards, etc.)
 │   ├── pricing/      # Multi-step pricing calculator
-│   ├── proposal/     # Signing document (sign form, confirm button)
+│   ├── proposal/     # Signing document (sign form, signed moment)
+│   ├── internal/     # internal.capucor.com client pieces (Verify / Void)
 │   ├── ui/           # shadcn + custom UI primitives
 │   ├── layout/       # Navbar, Footer
 │   └── services/     # Service page components

@@ -70,7 +70,9 @@ const SIGNED_STATUSES = new Set(['signed', 'paid', 'active']);
 
 type LoadResult =
   | { ok: true; row: ProposalRow }
-  | { ok: false; reason: 'invalid' | 'expired' | 'error' | 'ratelimited' };
+  | { ok: false; reason: UnavailableReason };
+
+type UnavailableReason = 'invalid' | 'expired' | 'void' | 'error' | 'ratelimited';
 
 // Token-gated lookup + freshness check + Ignition-style "viewed" tracking. Kept
 // out of the component body so its time/side-effect calls don't trip the
@@ -118,6 +120,9 @@ async function loadProposal(token: string): Promise<LoadResult> {
 
   // A superseded proposal has been replaced by a newer revision.
   if (row.status === 'superseded') return { ok: false, reason: 'expired' };
+  // Voided by staff (a spam or mistaken signature, migration 008): never show
+  // the sign form or the signed moment again.
+  if (row.status === 'void') return { ok: false, reason: 'void' };
 
   // First open: flag the proposal as viewed.
   if (row.status === 'sent') {
@@ -341,11 +346,11 @@ function SignedConfirmation({ row }: { row: ProposalRow }) {
       })
     : null;
 
-  // The signed moment (audit D11 preview): the same view as right after
-  // confirming, with the checklist link (A03) and the "Handing over" card.
+  // The signed moment: the same view as right after signing (the four next
+  // steps and the checklist button).
   return (
     <SignedMoment
-      title="Proposal accepted"
+      title="You’re signed up"
       detail={
         signedOn
           ? `Signed${row.signature_name ? ` by ${row.signature_name}` : ''} on ${signedOn}`
@@ -358,7 +363,7 @@ function SignedConfirmation({ row }: { row: ProposalRow }) {
 function ProposalUnavailable({
   reason,
 }: {
-  reason: 'invalid' | 'expired' | 'error' | 'ratelimited';
+  reason: UnavailableReason;
 }) {
   const copy: Record<typeof reason, { title: string; body: string }> = {
     invalid: {
@@ -368,6 +373,10 @@ function ProposalUnavailable({
     expired: {
       title: 'Proposal expired',
       body: 'Proposals stay open for a limited time, and this one has closed. Build your subscription again on our pricing page and we’ll email you a fresh proposal.',
+    },
+    void: {
+      title: 'This proposal was cancelled',
+      body: 'We cancelled this proposal, so it can no longer be signed. If that’s unexpected, email us and we’ll help.',
     },
     ratelimited: {
       title: 'Please try again shortly',

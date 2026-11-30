@@ -299,30 +299,42 @@ export function renderCreatedProposalOwnerText(d) {
   ].join('\n');
 }
 
-export function renderSignConfirmEmail(d) {
-  return clientShell(`${brand()}
-      ${reference(d.refNumber)}
-      <h1 style="margin:0 0 12px;font-size:20px;line-height:1.3;color:#111827;">One more step to sign, ${escapeHtml(d.firstName)}</h1>
-      <p style="margin:0 0 16px;font-size:14px;line-height:1.6;color:#4b5563;">We received a signature for the Capucor proposal for <strong>${escapeHtml(d.businessName)}</strong>. To finalise it, confirm from this email. That&rsquo;s how we check the signature came from you.</p>
-      ${button(d.confirmUrl, 'Confirm &amp; sign')}
-      <p style="margin:0 0 16px;font-size:13px;line-height:1.6;color:#6b7280;text-align:center;">This link works once and expires in 30 minutes.</p>
-      <p style="margin:0;font-size:13px;line-height:1.6;color:#6b7280;">If you didn&rsquo;t request this, ignore this email. Nothing is signed until you confirm.</p>
-      ${signOff()}`);
-}
+// The four "what happens next" steps after signing, worded by Zjak
+// (proposal-journey §5, 2026-11-30). Shared by the signed page (SignedMoment)
+// and the signed email, so the two never disagree. Payment is by EFT until
+// debit orders are rolled out (Zjak, 2026-11-30).
+export const SIGNED_NEXT_STEPS = [
+  'Your signed copy is in your inbox.',
+  'Within 2 business days we email you from team@capucor.com to welcome you and book a short onboarding call.',
+  'Before that call, gather what’s on the onboarding checklist.',
+  'We send your first invoice, payable by EFT.',
+];
 
-function signedAlertBlock(businessName, signedAt) {
-  return `<p style="margin:0 0 16px;font-size:13px;line-height:1.6;color:#6b7280;border-top:1px solid #e5e7eb;padding-top:16px;">This proposal for <strong>${escapeHtml(businessName)}</strong> was signed on ${escapeHtml(formatSast(signedAt))} (SAST). If this wasn&rsquo;t you, reply to this email right away.</p>`;
-}
+// The safeguard that replaces the confirm email (Zjak, 2026-11-30): anyone who
+// did not sign can say so, and staff void it on internal.capucor.com.
+export const SIGNED_NOT_YOU_EMAIL = 'Didn’t sign this? Reply to this email and we’ll cancel it.';
+export const SIGNED_NOT_YOU_PAGE = 'Didn’t sign this? Reply to the signed email and we’ll cancel it.';
 
 export function renderSignedClientEmail(d) {
+  // Step 1 says where the copy is: attached here, or on request when the
+  // archived PDF could not be read for this send.
+  const steps = [
+    d.pdfAttached
+      ? 'Your signed copy is attached to this email.'
+      : 'Reply to this email and we’ll send you your signed copy.',
+    ...SIGNED_NEXT_STEPS.slice(1),
+  ];
   return clientShell(`${brand()}
       <h1 style="margin:0 0 12px;font-size:20px;line-height:1.3;color:#111827;">That&rsquo;s signed, ${escapeHtml(d.firstName)}</h1>
-      <p style="margin:0 0 16px;font-size:14px;line-height:1.6;color:#4b5563;">We&rsquo;ve recorded your acceptance of the Capucor proposal for <strong>${escapeHtml(d.businessName)}</strong>.</p>
-      <p style="margin:0 0 16px;font-size:14px;line-height:1.6;color:#4b5563;">We’ll be in touch shortly to set up your onboarding and get your first month underway. Questions in the meantime? Just reply to this email.</p>
-      <p style="margin:0 0 16px;font-size:14px;line-height:1.6;color:#4b5563;">Most of this you already have somewhere. Start gathering now and your first month goes faster.</p>
-      <p style="margin:0 0 16px;font-size:14px;line-height:1.6;"><a href="${ONBOARDING_CHECKLIST_URL}" style="color:${BRAND_NAVY};font-weight:600;">Start gathering what we&rsquo;ll need</a></p>
+      <p style="margin:0 0 16px;font-size:14px;line-height:1.6;color:#4b5563;">We&rsquo;ve recorded your acceptance of the Capucor proposal for <strong>${escapeHtml(d.businessName)}</strong> on ${escapeHtml(formatSast(d.signedAt))} (SAST).</p>
+      <p style="margin:0 0 8px;font-size:14px;line-height:1.6;color:#111827;font-weight:600;">What happens next</p>
+      <ol style="margin:0 0 20px;padding-left:20px;font-size:14px;line-height:1.7;color:#4b5563;">
+        ${steps.map((step) => `<li style="margin:0 0 6px;">${escapeHtml(step)}</li>`).join('')}
+      </ol>
+      ${button(ONBOARDING_CHECKLIST_URL, 'Start gathering what we&rsquo;ll need')}
+      <p style="margin:0 0 16px;font-size:14px;line-height:1.6;color:#4b5563;">Questions in the meantime? Just reply to this email.</p>
       <p style="margin:0 0 16px;font-size:14px;line-height:1.6;color:#4b5563;">Kind regards,<br /><strong style="color:${BRAND_NAVY};">Capucor Team</strong></p>
-      ${signedAlertBlock(d.businessName, d.signedAt)}`);
+      <p style="margin:0;font-size:13px;line-height:1.6;color:#6b7280;border-top:1px solid #e5e7eb;padding-top:16px;">${escapeHtml(SIGNED_NOT_YOU_EMAIL)}</p>`);
 }
 
 function ownerShell(content) {
@@ -354,7 +366,8 @@ export function renderSignedOwnerEmail(d) {
       <p style="margin:0 0 16px;font-size:14px;line-height:1.6;color:#4b5563;">${escapeHtml(d.businessName)} has signed. The signature is recorded and the proposal is marked signed. To start billing:</p>
       <ol style="margin:0 0 20px;padding-left:18px;font-size:14px;line-height:1.7;color:#1f2937;">
         <li>Create the Xero contact for ${escapeHtml(d.businessName)} and set up the recurring invoice.</li>
-        <li>Load the client&rsquo;s bank details into Paysoft Flow so the debit order can collect.</li>
+        <li>Send the first invoice, payable by EFT.</li>
+        <li>After onboarding has checked CIPC and the signer&rsquo;s identity, mark the plan verified on internal.capucor.com. If the client says they didn&rsquo;t sign, void it there.</li>
       </ol>
       ${ownerDetails(d)}
       ${
@@ -411,6 +424,7 @@ export function buildSignedClientMessage(p, pdfBase64 = null) {
       firstName: p.first_name,
       businessName: p.business_name,
       signedAt: p.signed_at,
+      pdfAttached: Boolean(pdfBase64),
     }),
   };
   if (pdfBase64) {

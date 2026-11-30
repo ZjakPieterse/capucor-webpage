@@ -384,6 +384,45 @@ describe('email retries', () => {
   });
 });
 
+describe('retired events (one-step signing, proposal-journey PR 1)', () => {
+  const queuedConfirm = {
+    id: DELIVERY_ID,
+    source_type: 'proposal',
+    source_id: PROPOSAL_ID,
+    event_type: 'proposal.sign_confirmation_client',
+    recipient: 'pat@example.com',
+    idempotency_key: `capucor_web_sign_confirm_client_${PROPOSAL_ID}_1`,
+    status: 'retry_scheduled',
+    attempt_count: 1,
+    created_at: new Date().toISOString(),
+  };
+
+  it('closes a queued "Confirm your signature" email as retired, without sending it', async () => {
+    const db = fakeDb();
+    const outcome = await reconcileOne(db, queuedConfirm, config, new Date().toISOString());
+    expect(outcome).toBe('retired');
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(db.one).not.toHaveBeenCalled();
+    expect(db.patchDelivery).toHaveBeenCalledWith(
+      queuedConfirm,
+      expect.objectContaining({ status: 'permanently_failed', last_error_code: 'event_retired' }),
+      expect.any(String),
+    );
+  });
+
+  it('closes even an exhausted row as retired, and never fails the run for it', async () => {
+    const db = fakeDb({
+      deliveries: vi.fn(async (params: Row) =>
+        params.status === 'in.(pending,retry_scheduled)' ? [{ ...queuedConfirm, attempt_count: 6 }] : [],
+      ),
+    });
+    const run = await runOnce(db, config, () => {});
+    expect(run.counts.retired).toBe(1);
+    expect(run.counts.permanently_failed).toBe(0);
+    expect(run.newPermanent).toBe(0);
+  });
+});
+
 describe('PostgREST errors', () => {
   it('carry the status and code, never the response detail', async () => {
     fetchMock.mockResolvedValueOnce(
