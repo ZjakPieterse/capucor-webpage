@@ -66,6 +66,9 @@ interface ProposalSignRow {
   addons: Json;
   options: Json;
   total_charge_zar: number;
+  kind: string | null;
+  effective_from: string | null;
+  previous_monthly_zar: number | null;
 }
 
 // What the signer reads when sign_proposal refuses. Nothing was written.

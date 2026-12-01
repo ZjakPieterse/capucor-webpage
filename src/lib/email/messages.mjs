@@ -565,6 +565,10 @@ export function renewalSignedSteps(monthlyZAR, effectiveFrom) {
   ];
 }
 
+// After a renewal's steps, in place of the checklist button (PR 6 N1, Zjak
+// 2026-12-01): an existing client has nothing left to do.
+export const RENEWAL_SIGNED_CLOSING = 'There’s nothing else you need to do.';
+
 function isRenewalRow(p) {
   return p.kind === 'review';
 }
@@ -601,7 +605,11 @@ export function renderSignedClientEmail(d) {
       <ol style="margin:0 0 20px;padding-left:20px;font-size:14px;line-height:1.7;color:#4b5563;">
         ${steps.map((step) => `<li style="margin:0 0 6px;">${escapeHtml(step)}</li>`).join('')}
       </ol>
-      ${d.renewalSteps ? '' : button(ONBOARDING_CHECKLIST_URL, 'Start gathering what we&rsquo;ll need')}
+      ${
+        d.renewalSteps
+          ? `<p style="margin:0 0 16px;font-size:14px;line-height:1.6;color:#111827;font-weight:600;">${escapeHtml(RENEWAL_SIGNED_CLOSING)}</p>`
+          : button(ONBOARDING_CHECKLIST_URL, 'Start gathering what we&rsquo;ll need')
+      }
       <p style="margin:0 0 16px;font-size:14px;line-height:1.6;color:#4b5563;">Questions in the meantime? Just reply to this email.</p>
       <p style="margin:0 0 16px;font-size:14px;line-height:1.6;color:#4b5563;">Kind regards,<br /><strong style="color:${BRAND_NAVY};">Capucor Team</strong></p>
       <p style="margin:0;font-size:13px;line-height:1.6;color:#6b7280;border-top:1px solid #e5e7eb;padding-top:16px;">${escapeHtml(SIGNED_NOT_YOU_EMAIL)}</p>`);

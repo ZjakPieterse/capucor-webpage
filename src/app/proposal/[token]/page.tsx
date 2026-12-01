@@ -334,7 +334,7 @@ function SignedConfirmation({ row }: { row: ProposalRow }) {
   // steps and the checklist button).
   return (
     <SignedMoment
-      title="You’re signed up"
+      title={isRenewal(row) ? 'Your updated plan is signed' : 'You’re signed up'}
       detail={
         signedOn
           ? `Signed${row.signature_name ? ` by ${row.signature_name}` : ''} on ${signedOn}`

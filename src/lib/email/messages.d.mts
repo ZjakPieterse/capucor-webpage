@@ -57,6 +57,7 @@ export interface SignedProposalSource {
   signature_name?: string | null;
 }
 export function renewalSignedSteps(monthlyZAR: number | string | null | undefined, effectiveFrom: string | null | undefined): string[];
+export const RENEWAL_SIGNED_CLOSING: string;
 export function signedClientSubject(refNumber: string | null, renewal?: boolean): string;
 export interface BuiltEmail {
   from: string;

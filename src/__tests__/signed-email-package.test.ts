@@ -82,3 +82,33 @@ describe('signed renewal emails', () => {
     expect(buildSignedOwnerMessage(row, 'o@x').subject).toBe('Signed: Pat Trading Co (FT-2026-12-0001), set up billing');
   });
 });
+
+// PR 6 N1/N2 and the verifier's note on signProposal's re-read (Zjak 2026-12-01).
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+const srcFile = (p: string) => readFileSync(join(process.cwd(), 'src', p), 'utf8');
+
+describe('signed renewal: closing line, page title, signing wait', () => {
+  it('the renewal email ends with "There’s nothing else you need to do."', () => {
+    const html = buildSignedClientMessage({ ...row, kind: 'review', effective_from: '2027-03-01' }).html;
+    expect(html).toContain('There’s nothing else you need to do.');
+    expect(buildSignedClientMessage(row).html).not.toContain('nothing else you need to do');
+  });
+  it('the page titles a signed renewal "Your updated plan is signed" and shows the closing line', () => {
+    expect(srcFile('app/proposal/[token]/page.tsx')).toMatch(/isRenewal\(row\) \? 'Your updated plan is signed' : 'You’re signed up'/);
+    expect(srcFile('components/proposal/SignedMoment.tsx')).toMatch(/renewalSteps && <p[^>]*>\{RENEWAL_SIGNED_CLOSING\}/);
+  });
+  it('the sign button says how long signing takes, and the form no longer jumps to the top', () => {
+    const form = srcFile('components/proposal/ProposalSignForm.tsx');
+    expect(form).toContain('This takes up to 20 seconds. Please keep this page open.');
+    expect(form).not.toMatch(/window\.scrollTo/);
+    expect(srcFile('components/proposal/SignedMoment.tsx')).toContain('<ScrollToTopOnMount />');
+  });
+  it("signProposal's post-RPC re-read carries every field the signed emails read", () => {
+    const m = srcFile('lib/portal/signProposal.ts').match(/\.select\('([^']+)'\)/);
+    const cols = (m?.[1] ?? '').split(',').map((c) => c.trim());
+    for (const c of ['tier_slug', 'addons', 'total_charge_zar', 'signature_name', 'kind', 'effective_from', 'previous_monthly_zar']) {
+      expect(cols).toContain(c);
+    }
+  });
+});

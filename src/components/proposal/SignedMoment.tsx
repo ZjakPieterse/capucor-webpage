@@ -1,7 +1,13 @@
 import Link from 'next/link';
 import { Check } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { SIGNED_COPY_ON_ITS_WAY, SIGNED_NEXT_STEPS, SIGNED_NOT_YOU_PAGE } from '@/lib/email/messages.mjs';
+import {
+  RENEWAL_SIGNED_CLOSING,
+  SIGNED_COPY_ON_ITS_WAY,
+  SIGNED_NEXT_STEPS,
+  SIGNED_NOT_YOU_PAGE,
+} from '@/lib/email/messages.mjs';
+import { ScrollToTopOnMount } from '@/components/proposal/ScrollToTopOnMount';
 
 // The signed moment: what the client sees on the signed proposal link
 // (proposal/[token]), including right after signing (ProposalSignForm
@@ -40,6 +46,7 @@ export function SignedMoment({
     <div
       className="document-paper mx-auto max-w-2xl overflow-hidden rounded-2xl border border-border p-6 sm:p-8 lg:p-10"
     >
+      <ScrollToTopOnMount />
       <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-full bg-primary/10 text-primary">
         <Check className="h-6 w-6" aria-hidden />
       </div>
@@ -62,6 +69,8 @@ export function SignedMoment({
         ))}
       </ol>
 
+      {/* A renewal has nothing left to do (PR 6 N1, Zjak 2026-12-01). */}
+      {renewalSteps && <p className="mt-6 text-base font-medium">{RENEWAL_SIGNED_CLOSING}</p>}
       {!renewalSteps && (
         <Button
           nativeButton={false}
