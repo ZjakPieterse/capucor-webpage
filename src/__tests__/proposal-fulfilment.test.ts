@@ -195,6 +195,31 @@ describe('processProposalFulfilment', () => {
     }
   });
 
+  // PR 6 F3/F5/F6 on the Worker path (verifier): a signed renewal gets renewal copy.
+  it('a signed renewal: renewal subjects, steps and fee change, and the name signed', async () => {
+    const admin = makeAdmin([{ stage: 'pdf' }, { stage: 'client_email' }, { stage: 'owner_email' }]);
+    await processProposalFulfilment(
+      admin.client,
+      {
+        ...proposal(),
+        kind: 'review',
+        tier_slug: 'pro',
+        total_charge_zar: 4025,
+        previous_monthly_zar: 2500,
+        effective_from: '2027-03-01',
+        signature_name: 'Sam Signer',
+      },
+      SIGNED_AT,
+    );
+    const [client, owner] = vi.mocked(sendEmail).mock.calls.map((c) => c[0]);
+    expect(client.message.subject).toBe('Your updated Capucor plan is signed (FT-2026-08-0001)');
+    expect(client.message.html).toContain('starts on 1 March 2027');
+    expect(client.message.html).not.toContain('Start gathering');
+    expect(owner.message.subject).toBe('Renewal signed: Pat Trading Co (FT-2026-08-0001), update billing');
+    expect(owner.message.html).toContain('Update the recurring invoice in Xero from');
+    expect(owner.message.html).toMatch(/Signed by<\/td><td[^>]*>Sam Signer<\/td>/);
+  });
+
   it('attaches the archived PDF to the client email and links the checklist', async () => {
     const admin = makeAdmin([{ stage: 'pdf' }, { stage: 'client_email' }]);
     await processProposalFulfilment(admin.client, proposal(), SIGNED_AT);
