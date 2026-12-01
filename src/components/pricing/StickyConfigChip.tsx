@@ -6,7 +6,6 @@ import { motion, AnimatePresence } from 'motion/react';
 import { cn } from '@/lib/utils';
 import { AnimatedPrice } from '@/components/ui/AnimatedPrice';
 import { addonTotal, monthlyTotal } from '@/lib/pricing';
-import { TIERS_BY_APPLICATION } from '@/config/tiers';
 import { glideTo } from '@/lib/pageScroll';
 import type { Bracket, BracketValue, Tier } from '@/types';
 
@@ -80,7 +79,7 @@ export function StickyConfigChip({
         >
           <div className="flex flex-col leading-tight">
             <span className="text-[11px] text-muted-foreground font-medium">
-              {tier.name} package{TIERS_BY_APPLICATION.includes(tier.slug) ? ', from' : ''}
+              {tier.name} package
             </span>
             <AnimatePresence mode="wait">
               <motion.span

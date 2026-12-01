@@ -13,13 +13,15 @@
 //   v6 (2026-11-30): one-step signing (proposal-journey PR 1): the signed
 //   proposal also records the onboarding identity check (verified) and any
 //   cancellation (void), with when, who and why.
+//   v7 (2026-12-01): options proposals (PR 3): signing records the package and
+//   extras the signer chose.
 // The e-signature consent on /proposal/<token> is separate and unchanged.
 //
 // Add a new language code here when localised copy ships.
 
-export const CONSENT_VERSION = 'v6';
+export const CONSENT_VERSION = 'v7';
 // Shown as "Last updated" on /privacy. A fixed date, never new Date().
-export const PRIVACY_POLICY_UPDATED = '30 November 2026';
+export const PRIVACY_POLICY_UPDATED = '1 December 2026';
 export const CONSENT_LANGUAGE = 'en-ZA';
 
 // POPIA P4: maximum number of days within which we will respond to a verified

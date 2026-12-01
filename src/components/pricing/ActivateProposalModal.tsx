@@ -3,17 +3,17 @@
 import { useEffect, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Loader2, ArrowRight, Check, ChevronDown, MailCheck, FileSignature } from 'lucide-react';
+import { Loader2, ArrowRight, Check, ChevronDown, MailCheck } from 'lucide-react';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { PrivacyNotice } from '@/components/ui/PrivacyNotice';
 import { ProposalSummary } from './ProposalSummary';
-import type { ProposalAction } from './ReviewStep';
 import { z } from 'zod';
 import { ProposalRequestSchema } from '@/lib/validations';
-import { PREMIUM_REQUEST_COPY } from '@/config/calculatorCopy';
+import { PROPOSAL_FORM_COPY } from '@/config/calculatorCopy';
+import { siteConfig } from '@/config/site';
 import { tierDisplayName } from '@/config/tiers';
 import { addonTotal, addonsForTier, monthlyTotal } from '@/lib/pricing';
 import { formatZAR } from '@/lib/utils';
@@ -30,19 +30,13 @@ const FormSchema = z.object({
 type FormValues = z.infer<typeof FormSchema>;
 type ProposalDelivery = {
   email: string;
-  proposalUrl: string;
+  /** "8 December 2026", from the proposal's expiry. */
+  validUntil: string | null;
   deliveryStatus: 'accepted' | 'pending';
 };
 
 interface ActivateProposalModalProps {
   open: boolean;
-  /**
-   * 'send' emails the proposal (valid 7 days) and shows a confirmation.
-   * 'accept' makes the same call, then opens the returned proposalUrl to sign.
-   * 'request' (Premium, sold by application) sends Capucor a request; no
-   * proposal is created and Capucor follows up.
-   */
-  mode: ProposalAction;
   onOpenChange: (open: boolean) => void;
   services: Service[];
   brackets: Bracket[];
@@ -59,7 +53,6 @@ interface ActivateProposalModalProps {
 
 export function ActivateProposalModal({
   open,
-  mode,
   onOpenChange,
   services,
   brackets,
@@ -71,12 +64,8 @@ export function ActivateProposalModal({
   answers,
   onSuccess,
 }: ActivateProposalModalProps) {
-  const isAccept = mode === 'accept';
-  const isRequest = mode === 'request';
   const [serverError, setServerError] = useState<string | null>(null);
-  const [requested, setRequested] = useState(false);
   const [delivery, setDelivery] = useState<ProposalDelivery | null>(null);
-  const [redirecting, setRedirecting] = useState(false);
 
   const activeServiceSlugs = [...selectedServices];
   const integerBrackets: Record<string, number> = {};
@@ -127,8 +116,6 @@ export function ActivateProposalModal({
   function handleOpenChange(next: boolean) {
     if (!next) {
       setDelivery(null);
-      setRequested(false);
-      setRedirecting(false);
       setServerError(null);
       reset();
     }
@@ -154,7 +141,8 @@ export function ActivateProposalModal({
         ...(answers.needsAccounting !== false &&
           answers.vatRegistered !== null && { vatRegistered: answers.vatRegistered }),
       },
-      intent: mode,
+      // One path since PR 3 (Zjak, 2026-12-01): the proposal is only emailed.
+      intent: 'send' as const,
       firstName: values.firstName,
       lastName: values.lastName,
       businessName: values.businessName,
@@ -178,20 +166,17 @@ export function ActivateProposalModal({
       if (!res.ok) throw new Error(data.error ?? 'Could not send your proposal. Please try again.');
 
       onSuccess();
-      if (isRequest) {
-        setRequested(true);
-        return;
-      }
-      if (isAccept && typeof data.proposalUrl === 'string') {
-        // Accept: open the proposal to sign now. The visitor leaves the page,
-        // so the modal stays on its submitting state rather than a success panel.
-        setRedirecting(true);
-        window.location.assign(data.proposalUrl);
-        return;
-      }
       setDelivery({
         email: values.email,
-        proposalUrl: data.proposalUrl,
+        validUntil:
+          typeof data.expiresAt === 'string'
+            ? new Date(data.expiresAt).toLocaleDateString('en-ZA', {
+                day: 'numeric',
+                month: 'long',
+                year: 'numeric',
+                timeZone: 'Africa/Johannesburg',
+              })
+            : null,
         deliveryStatus: data.deliveryStatus === 'accepted' ? 'accepted' : 'pending',
       });
     } catch (err) {
@@ -206,62 +191,45 @@ export function ActivateProposalModal({
         initialFocus={(type) => (type === 'touch' ? popupRef.current : true)}
         className="max-h-[88vh] overflow-y-auto sm:max-w-lg"
       >
-        {requested ? (
-          <div className="py-2 text-center">
-            <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-primary/10 text-primary">
-              <MailCheck className="h-7 w-7" />
-            </div>
-            <DialogHeader>
-              <DialogTitle className="text-center text-lg">{PREMIUM_REQUEST_COPY.doneTitle}</DialogTitle>
-              <DialogDescription className="text-center">{PREMIUM_REQUEST_COPY.doneBody}</DialogDescription>
-            </DialogHeader>
-            <Button className="mt-6 w-full" onClick={() => handleOpenChange(false)}>
-              Done
-            </Button>
-          </div>
-        ) : delivery ? (
+        {delivery ? (
           <div className="py-2 text-center">
             <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-primary/10 text-primary">
               <MailCheck className="h-7 w-7" />
             </div>
             <DialogHeader>
               <DialogTitle className="text-center text-lg">
-                {delivery.deliveryStatus === 'accepted' ? 'Your proposal is on its way' : 'Your proposal is ready'}
+                {delivery.deliveryStatus === 'accepted' ? PROPOSAL_FORM_COPY.sentTitle : PROPOSAL_FORM_COPY.pendingTitle}
               </DialogTitle>
               <DialogDescription className="text-center">
                 {delivery.deliveryStatus === 'accepted' ? (
                   <>
-                    We have emailed your proposal to{' '}
-                    <span className="font-medium text-foreground">{delivery.email}</span>. Open it to review the details
-                    and sign electronically. No payment needed yet.
+                    We&rsquo;ve sent your proposal to{' '}
+                    <span className="font-medium text-foreground">{delivery.email}</span>. Choose your package and sign
+                    from that email; it takes about 2 minutes.
+                    {delivery.validUntil && <> Valid until {delivery.validUntil}.</>}
                   </>
                 ) : (
                   <>
-                    Your proposal was created, but we could not confirm email delivery to{' '}
-                    <span className="font-medium text-foreground">{delivery.email}</span>. You can open it safely below
-                    while we follow up.
+                    We couldn&rsquo;t confirm delivery to{' '}
+                    <span className="font-medium text-foreground">{delivery.email}</span> yet and we&rsquo;ll keep
+                    trying.
                   </>
                 )}
               </DialogDescription>
             </DialogHeader>
-            <div className="mt-5 flex items-center justify-center gap-2 text-xs text-muted-foreground">
-              <FileSignature className="h-3.5 w-3.5 text-primary" />
-              {delivery.deliveryStatus === 'accepted'
-                ? 'Look out for “Your Capucor proposal” in your inbox'
-                : 'Your proposal link remains available now'}
-            </div>
-            {delivery.deliveryStatus === 'pending' && (
-              <Button nativeButton={false} className="mt-5 w-full" render={<a href={delivery.proposalUrl} />}>
-                Open your proposal
-              </Button>
-            )}
-            {/* One filled button (F17): when "Open your proposal" shows, it is
-                the primary action and Done steps back to an outline. */}
-            <Button
-              className="mt-6 w-full"
-              variant={delivery.deliveryStatus === 'pending' ? 'outline' : 'default'}
-              onClick={() => handleOpenChange(false)}
-            >
+            {/* No link to the proposal here: it only ever arrives by email. */}
+            <p className="mt-5 text-xs leading-relaxed text-muted-foreground">
+              {delivery.deliveryStatus === 'accepted' ? (
+                <>Not there in 5 minutes? Check your spam folder or email </>
+              ) : (
+                <>Not there in 10 minutes? Email </>
+              )}
+              <a href={`mailto:${siteConfig.email.contact}`} className="text-foreground underline underline-offset-2">
+                {siteConfig.email.contact}
+              </a>
+              {delivery.deliveryStatus === 'accepted' ? '.' : ' and we’ll send it.'}
+            </p>
+            <Button className="mt-6 w-full" onClick={() => handleOpenChange(false)}>
               Done
             </Button>
           </div>
@@ -269,14 +237,10 @@ export function ActivateProposalModal({
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-4 sm:space-y-5" noValidate>
             <DialogHeader>
               <DialogTitle className="text-lg">
-                {isRequest ? PREMIUM_REQUEST_COPY.modalTitle : isAccept ? 'Accept your proposal' : 'Get your proposal'}
+                {PROPOSAL_FORM_COPY.title}
               </DialogTitle>
               <DialogDescription>
-                {isRequest
-                  ? PREMIUM_REQUEST_COPY.modalBody
-                  : isAccept
-                  ? 'Add your details and we’ll open your proposal to sign now. A copy is emailed to you. No payment required to get started.'
-                  : 'Tell us where to send it. We’ll email you a proposal to review and sign within 7 days. No payment required to get started.'}
+                {PROPOSAL_FORM_COPY.body}
               </DialogDescription>
             </DialogHeader>
 
@@ -284,7 +248,6 @@ export function ActivateProposalModal({
               <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-xl px-4 py-3 text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50 [&::-webkit-details-marker]:hidden">
                 <span className="min-w-0 font-semibold">{summaryName} package</span>
                 <span className="flex shrink-0 items-center gap-2 whitespace-nowrap">
-                  {isRequest && <span className="text-xs text-muted-foreground">From</span>}
                   <span className="font-semibold tabular-nums">{formatZAR(summaryTotal)}</span>
                   <span className="text-xs text-muted-foreground">/month</span>
                   <ChevronDown
@@ -301,7 +264,6 @@ export function ActivateProposalModal({
                 selectedBrackets={selectedBrackets}
                 tierSlug={summaryTier}
                 selectedAddons={selectedAddons}
-                totalLabel={isRequest ? PREMIUM_REQUEST_COPY.priceLabel : undefined}
                 className="rounded-none rounded-b-xl border-0 border-t bg-transparent"
               />
             </details>
@@ -378,7 +340,7 @@ export function ActivateProposalModal({
               {...register('website')}
             />
 
-            <PrivacyNotice purpose={isRequest ? 'reply to your request' : 'prepare and send your proposal'} />
+            <PrivacyNotice purpose="prepare and send your proposal" />
 
             {serverError && (
               <p className="rounded-md border border-destructive/20 bg-destructive/10 p-3 text-sm text-destructive">
@@ -386,20 +348,16 @@ export function ActivateProposalModal({
               </p>
             )}
 
-            <Button type="submit" size="lg" disabled={isSubmitting || redirecting} className="gradient-cta w-full gap-2">
+            <Button type="submit" size="lg" disabled={isSubmitting} className="gradient-cta w-full gap-2">
               <span className="relative z-[2] inline-flex items-center gap-2">
-                {isSubmitting || redirecting ? (
+                {isSubmitting ? (
                   <>
                     <Loader2 className="h-4 w-4 animate-spin" />
-                    {isRequest
-                      ? PREMIUM_REQUEST_COPY.submitting
-                      : isAccept
-                        ? 'Preparing your proposal...'
-                        : 'Sending your proposal...'}
+                    {PROPOSAL_FORM_COPY.submitting}
                   </>
                 ) : (
                   <>
-                    {isRequest ? PREMIUM_REQUEST_COPY.submit : isAccept ? 'Accept and sign' : 'Email me the proposal'}
+                    {PROPOSAL_FORM_COPY.submit}
                     <ArrowRight className="h-4 w-4" />
                   </>
                 )}
@@ -408,11 +366,7 @@ export function ActivateProposalModal({
 
             <p className="flex items-center justify-center gap-1.5 text-center text-[11px] text-muted-foreground">
               <Check className="h-3 w-3 text-primary" />
-              {isRequest
-                ? 'No payment and no commitment'
-                : isAccept
-                ? 'You sign on the next page. No payment yet.'
-                : 'Review and sign at your own pace · cancel any time with 30 days’ notice'}
+              Review and sign at your own pace · cancel any time with 30 days&rsquo; notice
             </p>
           </form>
         )}

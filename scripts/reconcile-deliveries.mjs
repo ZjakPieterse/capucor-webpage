@@ -50,6 +50,7 @@ import {
 // files keep to relative imports and erasable TypeScript (see pricing.ts).
 import { addonsForTier, buildProposalLineItems } from '../src/lib/pricing.ts';
 import { tierDisplayName } from '../src/config/tiers.ts';
+import { createdEmailContent, parseOptions } from '../src/lib/proposalOptions.ts';
 
 export const MAX_ATTEMPTS = 6;
 export const LEASE_MS = 60_000;
@@ -769,7 +770,7 @@ async function buildProposalMessage(row, db, marketingUrl, options = {}) {
   const proposal = await db.one(
     'proposals',
     row.source_id,
-    'id,token,ref_number,first_name,last_name,business_name,email,status,services,brackets,tier_slug,addons,total_charge_zar,monthly_total_zar,sent_at,signed_at,proposal_pdf_drive_id',
+    'id,token,ref_number,first_name,last_name,business_name,email,status,services,brackets,tier_slug,addons,total_charge_zar,monthly_total_zar,sent_at,expires_at,signed_at,proposal_pdf_drive_id,options',
   );
   const proposalUrl = `${marketingUrl}/proposal/${proposal.token}`;
   const refSuffix = proposal.ref_number ? ` (${proposal.ref_number})` : '';
@@ -779,15 +780,25 @@ async function buildProposalMessage(row, db, marketingUrl, options = {}) {
     row.event_type === 'proposal.created_client' ||
     row.event_type === 'proposal.created_owner'
   ) {
-    const lineItems = await proposalLineItems(proposal, db);
-    const common = {
-      refNumber: proposal.ref_number,
-      businessName: proposal.business_name,
-      tierName: tierDisplayName(proposal.tier_slug),
-      lineItems,
-      totalChargeZAR: Number(proposal.total_charge_zar),
-      proposalUrl,
-    };
+    // An options proposal (PR 3) rebuilds from its frozen snapshot, exactly as
+    // the Worker's first send did, even after the row is signed; an older row
+    // re-prices its stored selection as before.
+    const snapshot = parseOptions(proposal.options);
+    const common = snapshot
+      ? {
+          ...createdEmailContent(snapshot),
+          refNumber: proposal.ref_number,
+          businessName: proposal.business_name,
+          proposalUrl,
+        }
+      : {
+          refNumber: proposal.ref_number,
+          businessName: proposal.business_name,
+          tierName: tierDisplayName(proposal.tier_slug),
+          lineItems: await proposalLineItems(proposal, db),
+          totalChargeZAR: Number(proposal.total_charge_zar),
+          proposalUrl,
+        };
     if (row.event_type === 'proposal.created_client') {
       return {
         from: EMAIL_SENDER,
@@ -800,6 +811,7 @@ async function buildProposalMessage(row, db, marketingUrl, options = {}) {
           ...common,
           firstName: proposal.first_name,
           firstDebitFrom: proposal.sent_at ?? row.created_at,
+          expiresAt: proposal.expires_at,
         }),
       };
     }

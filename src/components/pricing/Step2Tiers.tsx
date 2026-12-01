@@ -9,7 +9,7 @@ import { AnswerRecap } from './AnswerRecap';
 import { cn, formatZAR } from '@/lib/utils';
 import { addonTotal, bracketPrice, parseAddonToken } from '@/lib/pricing';
 import { ANSWER_ADDON_SLUGS } from '@/lib/calculatorFlow';
-import { TIER_BUYER_FIT, TIER_CARD_LEAD, TIERS_BY_APPLICATION, tierCardLines } from '@/config/tiers';
+import { TIER_BUYER_FIT, TIER_CARD_LEAD, tierCardLines } from '@/config/tiers';
 import { FEATURED_BADGE, FEATURED_TIER } from '@/config/calculatorCopy';
 import type {
   Bracket,
@@ -90,7 +90,6 @@ export function Step2Tiers({
       >
         {sortedTiers.map((tier) => {
           const isSelected = selectedTier === tier.slug;
-          const byApplication = TIERS_BY_APPLICATION.includes(tier.slug);
 
           const regularTotal = activeServices.reduce((sum, svc) => {
             const sel = selectedBrackets[svc.slug];
@@ -146,16 +145,9 @@ export function Step2Tiers({
                 )}
               </div>
 
-              {/* Row 2: Pricing (Price / Period); "from" for a package sold by application */}
+              {/* Row 2: Pricing (Price / Period). Every package is a firm price
+                  since Premium became signable (proposal-journey PR 3). */}
               <div className="pricing-card-price mb-4 lg:mb-5 flex flex-col">
-                {/* "From" sits on its own line so the price and /month never wrap
-                    apart; other cards reserve the line so prices stay aligned. */}
-                <span
-                  aria-hidden
-                  className={cn('text-xs text-muted-foreground', !byApplication && 'invisible')}
-                >
-                  From
-                </span>
                 <div aria-hidden className="flex items-baseline gap-1.5">
                   <AnimatedPrice amount={displayTotal} size="lg" />
                   <span className="text-xs text-muted-foreground whitespace-nowrap">/month</span>
@@ -164,7 +156,7 @@ export function Step2Tiers({
                     they get this plain-text price instead (the card's button
                     is described by it too). */}
                 <span id={`tier-price-${tier.slug}`} className="sr-only">
-                  {`${byApplication ? 'From ' : ''}${formatZAR(displayTotal)} a month`}
+                  {`${formatZAR(displayTotal)} a month`}
                 </span>
               </div>
 

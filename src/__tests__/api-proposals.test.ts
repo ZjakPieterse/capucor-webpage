@@ -1,6 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { makeJsonRequest } from './helpers/request';
-import { siteConfig } from '@/config/site';
 
 vi.mock('server-only', () => ({}));
 
@@ -160,13 +159,16 @@ beforeEach(() => {
 });
 
 describe('POST /api/proposals', () => {
-  it('1. happy path — persists lead + proposal, returns proposalUrl', async () => {
+  it('1. happy path — persists lead + proposal, returns no proposal link (email-only)', async () => {
     const res = await POST(makeJsonRequest('http://test/api/proposals', validBody));
     expect(res.status).toBe(200);
     const body = await res.json();
     expect(body.ok).toBe(true);
     expect(body.deliveryStatus).toBe('accepted');
-    expect(body.proposalUrl).toMatch(new RegExp(`^${siteConfig.marketingUrl}/proposal/.+`));
+    // The link only ever reaches the visitor by email (Zjak, 2026-12-01).
+    expect(body).not.toHaveProperty('proposalUrl');
+    expect(JSON.stringify(body)).not.toContain('/proposal/');
+    expect(Date.parse(body.expiresAt)).toBeGreaterThan(Date.now());
 
     // Lead captured
     const leadPayload = leadInsert.mock.calls[0]![0] as Record<string, unknown>;
@@ -453,40 +455,64 @@ describe('POST /api/proposals', () => {
 
   // ── calculator-v2 Phase 2: Premium by call, answer-driven add-ons, per-person add-ons ──
 
-  it('21. Premium is refused for self-serve with 422, nothing persisted', async () => {
-    for (const intent of [undefined, 'send', 'accept']) {
+  // Premium is signable since PR 3 (reversing 2026-10-15 #6), and every intent
+  // from a stale page creates the same emailed proposal.
+  it('21. Premium creates a signable proposal at a firm price, for any intent', async () => {
+    for (const intent of [undefined, 'send', 'accept', 'request']) {
+      vi.clearAllMocks();
+      mountAdmin();
       const res = await POST(makeJsonRequest('http://test/api/proposals', { ...validBody, tierSlug: 'premium', intent }));
-      expect(res.status).toBe(422);
-      expect((await res.json()).field).toBe('tierSlug');
+      expect(res.status).toBe(200);
+      expect(await res.json()).not.toHaveProperty('requested');
+      const leadPayload = leadInsert.mock.calls[0]![0] as Record<string, unknown>;
+      expect(leadPayload.source).toBe('proposal');
+      expect(leadPayload.config).not.toHaveProperty('estimatedMonthlyZAR');
+      // Premium prices: accounting 1525 + bookkeeping 0 + payroll 950.
+      expect(proposalInsert.mock.calls[0]![0]).toMatchObject({ tier_slug: 'premium', total_charge_zar: 2475 });
     }
-    expect(leadInsert).not.toHaveBeenCalled();
-    expect(proposalInsert).not.toHaveBeenCalled();
   });
 
-  it('21b. a Premium request stores a call lead with the estimate and tells Capucor, but creates no proposal', async () => {
+  it('21b. every package is priced and frozen; the visitor’s own is pre-selected (PR 3)', async () => {
     const res = await POST(
-      makeJsonRequest('http://test/api/proposals', { ...validBody, tierSlug: 'premium', intent: 'request' }),
+      makeJsonRequest('http://test/api/proposals', { ...validBody, addons: ['whatsapp-support', 'personal-tax:3'] }),
     );
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ ok: true, requested: true });
-    expect(proposalInsert).not.toHaveBeenCalled();
-    const leadPayload = leadInsert.mock.calls[0]![0] as Record<string, unknown>;
-    expect(leadPayload).toMatchObject({ source: 'call', business: 'Pat Trading Co' });
-    // Premium prices: accounting 1525 + bookkeeping 0 + payroll 950.
-    expect(leadPayload.config).toMatchObject({ tier: 'premium', intent: 'request', estimatedMonthlyZAR: 2475 });
-    expect(sendEmailMock).toHaveBeenCalledTimes(1);
-    const mail = sendEmailMock.mock.calls[0]![0];
-    expect(mail).toMatchObject({ sourceType: 'lead', sourceId: 'lead_1', eventType: 'lead.owner_notification' });
-    expect(mail.message.to).toBe('owner@capucor.com');
-    expect(mail.message.subject).toBe('Premium request: Pat Trading Co');
-    expect(mail.message.text).toContain('R\u00a02\u00a0475');
+    const p = proposalInsert.mock.calls[0]![0] as Record<string, unknown>;
+    const options = p.options as {
+      tier_slug: string;
+      base_monthly_zar: number;
+      addon_prices: Record<string, number>;
+      default_addons: string[];
+      line_items: { name: string; price_zar: number }[];
+      preselected?: boolean;
+    }[];
+    expect(options.map((o) => o.tier_slug)).toEqual(['basic', 'pro', 'premium']);
+    expect(options.map((o) => o.base_monthly_zar)).toEqual([1175, 1550, 2475]);
+    expect(options.filter((o) => o.preselected).map((o) => o.tier_slug)).toEqual(['pro']);
+    const [basic, pro, premium] = options;
+    // Add-ons priced per package; WhatsApp is included in Premium.
+    expect(pro!.addon_prices['whatsapp-support']).toBe(750);
+    expect(premium!.addon_prices['whatsapp-support']).toBe(0);
+    expect(basic!.addon_prices['personal-tax:10']).toBe(750);
+    expect(pro!.default_addons).toEqual(['whatsapp-support', 'personal-tax:3']);
+    // Service lines sum to the base; the columns hold the pre-selected option.
+    expect(pro!.line_items.reduce((s, l) => s + l.price_zar, 0)).toBe(1550);
+    expect(p).toMatchObject({ tier_slug: 'pro', addons: ['whatsapp-support', 'personal-tax:3'], total_charge_zar: 1550 + 750 + 225 });
   });
 
-  it('21c. a request for a self-serve package is refused with 422, nothing persisted', async () => {
-    const res = await POST(makeJsonRequest('http://test/api/proposals', { ...validBody, intent: 'request' }));
-    expect(res.status).toBe(422);
-    expect((await res.json()).field).toBe('intent');
-    expect(leadInsert).not.toHaveBeenCalled();
+  it('21c. the client email lists every package, its choice marked, then "Choose and sign" with the validity date', async () => {
+    const res = await POST(makeJsonRequest('http://test/api/proposals', validBody));
+    expect(res.status).toBe(200);
+    const html = sendEmailMock.mock.calls[0]![0].message.html as string;
+    expect(html).toMatch(/Basic<\/td>[\s\S]*R\u00a01\u00a0175 a month/);
+    expect(html).toMatch(/Pro<span[^>]*> \(your choice\)<\/span><\/td>[\s\S]*R\u00a01\u00a0550 a month/);
+    expect(html).toMatch(/Premium<\/td>[\s\S]*R\u00a02\u00a0475 a month/);
+    expect(html).toMatch(/Pick your package and sign online\. Valid until \d{1,2} [A-Z][a-z]+ \d{4}\./);
+    expect(html).toContain('>Choose and sign</a>');
+    expect(html).not.toMatch(/valid for 7 days|View &amp; sign/);
+    const owner = sendEmailMock.mock.calls[1]![0].message.text as string;
+    expect(owner).toContain('Package: Pro (their choice), R\u00a01\u00a0550 a month');
+    expect(owner).toContain('+2 other options: Basic R\u00a01\u00a0175, Premium R\u00a02\u00a0475');
   });
 
   it('22. the withdrawn Xero-invoicing answer adds nothing on Basic (decision 2026-10-06)', async () => {
@@ -557,12 +583,14 @@ describe('POST /api/proposals', () => {
   it('22e. the client and owner emails show one "Monthly accounting" line', async () => {
     const res = await POST(makeJsonRequest('http://test/api/proposals', validBody));
     expect(res.status).toBe(200);
-    const clientHtml = sendEmailMock.mock.calls[0]![0].message.html as string;
+    // The client email lists packages, not lines, since PR 3; the owner email
+    // and the frozen snapshot keep the one merged line.
     const ownerText = sendEmailMock.mock.calls[1]![0].message.text as string;
-    for (const body of [clientHtml, ownerText]) {
+    const snapshot = JSON.stringify((proposalInsert.mock.calls[0]![0] as Record<string, unknown>).options);
+    for (const body of [snapshot, ownerText]) {
       expect(body).toContain('Monthly accounting');
       expect(body).toContain('R0 to R1m');
-      expect(body).not.toMatch(/>Accounting<|>Bookkeeping<|· Accounting|· Bookkeeping/);
+      expect(body).not.toMatch(/"Accounting"|"Bookkeeping"|· Accounting|· Bookkeeping/);
     }
     expect(ownerText).toContain('Monthly accounting (R0 to R1m · no transactions): R\u00a0950');
   });
@@ -650,7 +678,10 @@ describe('POST /api/proposals', () => {
     expect(leadConfig.brackets).toEqual({ payroll: 1 });
     expect(leadConfig).not.toHaveProperty('answers');
     expect(res.status).toBe(200);
-    expect((await res.json()).proposalUrl).toMatch(/\/proposal\//);
+    expect(await res.json()).not.toHaveProperty('proposalUrl');
+    // Payroll only is always a single option (spec §2).
+    const only = (proposalInsert.mock.calls[0]![0] as { options: { tier_slug: string }[] }).options;
+    expect(only.map((o) => o.tier_slug)).toEqual(['payroll-only']);
     const propPayload = proposalInsert.mock.calls[0]![0] as Record<string, unknown>;
     expect(propPayload).toMatchObject({
       services: ['payroll'],
@@ -687,9 +718,9 @@ describe('POST /api/proposals', () => {
     expect(leadInsert).not.toHaveBeenCalled();
   });
 
-  it('28d. a payroll-only request is refused: it is self-serve, not by application', async () => {
+  it('28d. a payroll-only proposal from a stale "request" page is created as normal', async () => {
     const res = await POST(makeJsonRequest('http://test/api/proposals', { ...payrollOnlyBody, intent: 'request' }));
-    expect(res.status).toBe(422);
-    expect(leadInsert).not.toHaveBeenCalled();
+    expect(res.status).toBe(200);
+    expect(proposalInsert).toHaveBeenCalledTimes(1);
   });
 });

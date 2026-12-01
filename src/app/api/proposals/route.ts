@@ -10,19 +10,19 @@
  * Flow:
  *   1. Rate-limit per IP (its own bucket, not shared with /api/leads).
  *   2. Validate body with ProposalRequestSchema.
- *   3. Recompute pricing server-side from the live `brackets` table — the
- *      client payload is config only (services / brackets / tier); prices come
- *      from the DB so the client cannot tamper.
+ *   3. Price every package offered server-side from the live `brackets` table
+ *      (the client payload is config only, so it cannot tamper) and freeze it
+ *      in proposals.options: Basic, Pro and Premium with the visitor's own
+ *      pre-selected, or payroll only alone (proposal-journey PR 3).
  *   4. Insert a lead (contact captured & stored) and a proposals row carrying
  *      an opaque token. Both go through the service-role admin client.
  *   5. Email the proposal link to the client + a reference copy to the owner.
  *
- * A package sold by application (Premium) takes intent 'request' instead:
- * steps 1 to 4 run as above (pricing included, as an estimate for Capucor),
- * the lead is stored with source 'call', Capucor is told by email, and no
- * proposal row is created (tweaks round 1, 2026-10-06).
+ * Premium is signable like any package since PR 3 (reversing 2026-10-15 #6).
+ * The response carries no proposal link: it reaches the visitor only by email
+ * (Zjak, 2026-12-01), a light check that whoever signs can read that inbox.
  *
- * The client reviews and signs at /proposal/<token>. Signing is the engagement
+ * The client chooses a package, ticks extras and signs at /proposal/<token>. Signing is the engagement
  * letter and stops at `signed` + the signed PDF in Drive (web-standalone
  * phase 3) — there is no on-site payment step and no portal record; collection
  * is set up by hand (EFT until Paysoft Flow is switched on).
@@ -35,19 +35,18 @@ import { readJsonBody } from '@/lib/readJsonBody';
 import { checkRateLimit } from '@/lib/rate-limit';
 import { getClientIp } from '@/lib/getClientIp';
 import { createSupabaseAdminClient } from '@/lib/supabase/admin';
-import { priceProposalSelection } from '@/lib/proposalPricing';
+import { priceProposalOptions } from '@/lib/proposalPricing';
+import { createdEmailContent, optionMonthly } from '@/lib/proposalOptions';
 import { generateOpaqueToken } from '@/lib/token';
 import { CONSENT_VERSION, CONSENT_LANGUAGE } from '@/lib/consent';
 import { siteConfig } from '@/config/site';
-import { PAYROLL_ONLY_TIER, PROPOSAL_TIER_SLUGS, TIERS_BY_APPLICATION, tierDisplayName } from '@/config/tiers';
+import { PAYROLL_ONLY_TIER, PROPOSAL_TIER_SLUGS, TIER_ORDER } from '@/config/tiers';
 import { effectiveAddons } from '@/lib/calculatorFlow';
 import { coreServiceError, parseAddonToken, payrollOnlyError } from '@/lib/pricing';
-import { formatZAR } from '@/lib/utils';
 import { sendEmail } from '@/lib/email/sendEmail';
 import {
   renderCreatedProposalClientEmail,
   renderCreatedProposalOwnerText,
-  renderLeadOwnerText,
 } from '@/lib/email/messages.mjs';
 
 const PROPOSAL_TTL_DAYS = 7;
@@ -110,25 +109,10 @@ export async function POST(req: NextRequest) {
       }
     : parsed.data;
 
-  // Premium is sold by application (calculator-v2 Phase 0): the calculator
-  // sends a request, never a proposal, and Zjak handles it outside the system
-  // (web-standalone decision 5). A request is only for such a package.
-  const byApplication = TIERS_BY_APPLICATION.includes(input.tierSlug);
-  if (byApplication && input.intent !== 'request') {
-    return NextResponse.json(
-      {
-        error: `${tierDisplayName(input.tierSlug)} starts with a call. Please send a request and we will be in touch.`,
-        field: 'tierSlug',
-      },
-      { status: 422 },
-    );
-  }
-  if (!byApplication && input.intent === 'request') {
-    return NextResponse.json(
-      { error: 'This package can be accepted or emailed to you directly.', field: 'intent' },
-      { status: 422 },
-    );
-  }
+  // Every package, Premium included, is a signable proposal (proposal-journey
+  // PR 3, reversing 2026-10-15 #6: the fit check moves to onboarding). A stale
+  // page's 'accept' or 'request' intent is stored and treated as 'send': the
+  // proposal is only ever emailed (Zjak, 2026-12-01).
 
   // Monthly accounting (accounting plus bookkeeping) is in every package (F30),
   // except the payroll-only package, which is payroll and nothing else
@@ -157,17 +141,29 @@ export async function POST(req: NextRequest) {
 
   const admin = createSupabaseAdminClient();
 
-  // 5. Recompute pricing server-side from the live brackets (anti-tamper).
-  const priced = await priceProposalSelection(admin, {
+  // 5. Price every package offered from the live brackets (anti-tamper) and
+  //    freeze it (proposal-journey PR 3): Basic, Pro and Premium for the
+  //    accounting plan, the visitor's own pre-selected; payroll only is a
+  //    single option. The single-package columns hold the pre-selected option,
+  //    so every existing reader still works; signing overwrites them with the
+  //    chosen one inside sign_proposal.
+  const priced = await priceProposalOptions(admin, {
     services: input.services,
     brackets: input.brackets,
-    tierSlug: input.tierSlug,
+    tierSlugs: payrollOnly ? [PAYROLL_ONLY_TIER] : [...TIER_ORDER],
+    preselectedTier: input.tierSlug,
     addons,
   });
   if (!priced.ok) {
     return NextResponse.json({ error: priced.error }, { status: priced.status });
   }
-  const { addonSlugs, lineItems, monthlyTotalZAR, vatZAR, totalChargeZAR } = priced.data;
+  const { options, preselected } = priced;
+  const addonSlugs = preselected.default_addons;
+  const monthlyTotalZAR = optionMonthly(preselected, addonSlugs);
+  // Capucor is not VAT-registered: the configured price is the all-in price.
+  const vatZAR = 0;
+  const totalChargeZAR = monthlyTotalZAR;
+  const email = createdEmailContent(options);
 
   // 6. Persist — lead first (so the contact lands in the existing pipeline),
   //    then the proposal row linked to it.
@@ -179,7 +175,7 @@ export async function POST(req: NextRequest) {
     const { data: leadRow, error: leadErr } = await admin
       .from('leads')
       .insert({
-        source: byApplication ? 'call' : 'proposal',
+        source: 'proposal',
         name: fullName,
         business: input.businessName,
         email: input.email,
@@ -195,7 +191,6 @@ export async function POST(req: NextRequest) {
             answers: { vatRegistered: input.answers.vatRegistered },
           }),
           ...(input.intent && { intent: input.intent }),
-          ...(byApplication && { estimatedMonthlyZAR: monthlyTotalZAR }),
         },
         // Privacy notice v2: no consent asked; the version records the notice shown.
         consent_version: CONSENT_VERSION,
@@ -209,42 +204,6 @@ export async function POST(req: NextRequest) {
   } catch (err) {
     console.error('[PROPOSALS] lead insert error:', dbErrorSummary(err));
     return NextResponse.json({ error: 'Could not save your details. Please try again.' }, { status: 500 });
-  }
-
-  // A Premium request ends here: tell Capucor, create no proposal.
-  if (byApplication) {
-    const ownerEmail = process.env.OWNER_NOTIFICATION_EMAIL;
-    const fields = {
-      source: 'call',
-      name: fullName,
-      email: input.email,
-      business: input.businessName,
-      message: `${tierDisplayName(input.tierSlug)} request from the calculator. Estimated from ${formatZAR(monthlyTotalZAR)} a month.`,
-      config: { services: input.services, brackets: input.brackets, tier: input.tierSlug, addons: addonSlugs },
-    };
-    if (ownerEmail && leadId) {
-      const delivery = await sendEmail({
-        sourceType: 'lead',
-        sourceId: leadId,
-        eventType: 'lead.owner_notification',
-        idempotencyKey: `capucor_web_lead_owner_${leadId}`,
-        adminClient: admin,
-        message: {
-          from: siteConfig.email.senderWebsite,
-          to: ownerEmail,
-          subject: `${tierDisplayName(input.tierSlug)} request: ${input.businessName}`,
-          text: renderLeadOwnerText(fields),
-        },
-      });
-      // Local dev only: the log would put personal information in Workers Logs.
-      if (delivery.errorCode === 'missing_api_key' && process.env.NODE_ENV !== 'production') {
-        console.log(`[PREMIUM REQUEST] business=${input.businessName} email=${input.email}`);
-      }
-    } else {
-      // No owner address set: log no personal information.
-      console.warn(`[PREMIUM REQUEST] OWNER_NOTIFICATION_EMAIL not set; lead ${leadId ?? 'unknown'} saved without a notification`);
-    }
-    return NextResponse.json({ ok: true, requested: true });
   }
 
   const token = generateOpaqueToken();
@@ -266,8 +225,10 @@ export async function POST(req: NextRequest) {
         email: input.email,
         services: input.services,
         brackets: input.brackets,
-        tier_slug: input.tierSlug,
+        tier_slug: preselected.tier_slug,
         addons: addonSlugs,
+        // Frozen pricing for every package offered (008 header shape).
+        options,
         monthly_total_zar: monthlyTotalZAR,
         vat_zar: vatZAR,
         total_charge_zar: totalChargeZAR,
@@ -294,7 +255,6 @@ export async function POST(req: NextRequest) {
   // 7. Email the proposal link to the client + a reference copy to the owner.
   //    Non-fatal — the proposal row is already persisted.
   const proposalUrl = `${siteConfig.marketingUrl}/proposal/${token}`;
-  const tierName = tierDisplayName(input.tierSlug);
   const ownerEmail = process.env.OWNER_NOTIFICATION_EMAIL;
 
   const clientDelivery = await sendEmail({
@@ -309,14 +269,13 @@ export async function POST(req: NextRequest) {
       to: input.email,
       subject: refNumber ? `Your Capucor proposal (${refNumber}) is ready` : 'Your Capucor proposal is ready',
       html: renderCreatedProposalClientEmail({
+        ...email,
         firstName: input.firstName,
         businessName: input.businessName,
-        tierName,
         refNumber,
-        lineItems,
-        totalChargeZAR,
         proposalUrl,
         firstDebitFrom: nowIso,
+        expiresAt,
       }),
     },
   });
@@ -338,10 +297,10 @@ export async function POST(req: NextRequest) {
           fullName,
           businessName: input.businessName,
           email: input.email,
-          tierName,
           clientDeliveryStatus: deliveryStatus,
-          lineItems,
-          totalChargeZAR,
+          options: email.options,
+          lineItems: email.lineItems,
+          totalChargeZAR: email.totalChargeZAR,
           proposalUrl,
         }),
       },
@@ -353,5 +312,8 @@ export async function POST(req: NextRequest) {
     console.log(`[PROPOSAL] business=${input.businessName} email=${input.email} url=${proposalUrl}`);
   }
 
-  return NextResponse.json({ ok: true, proposalUrl, deliveryStatus });
+  // The proposal link is NOT returned (Zjak, 2026-12-01): it only ever reaches
+  // the visitor by email, so every signature comes from someone who can read
+  // that inbox. The confirmation screen shows the validity date.
+  return NextResponse.json({ ok: true, deliveryStatus, expiresAt });
 }

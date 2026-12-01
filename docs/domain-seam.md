@@ -82,6 +82,12 @@ Navbar's Client Portal link was removed 2026-10-08) (see `redirects.test.ts` and
   through the `sign_proposal` RPC (migration 008). There is no confirm email and no identity
   check at signing; onboarding verifies, and staff Verify or Void a plan on internal.capucor.com.
   `/proposal/confirm/[ctoken]` only sends old confirm links back to the proposal.
+- **Options proposals and the email-only link** (PR 3, 2026-12-01): `/api/proposals` freezes
+  every package offered in `proposals.options` and **never returns the proposal link** — it
+  reaches the visitor only by email (a light check that the signer reads that inbox). Do not
+  add it back to the response or the success panel. The page, sign route, signed PDF, Worker
+  emails and the retry runner all read the snapshot through `src/lib/proposalOptions.ts`, never
+  live brackets (rows with `options` null keep the old re-pricing path).
 
 `wrangler dev` **does not run on the Windows dev box** (wrangler 4.84 dies with
 `std::terminate()` on a bundle that deploys fine), so the old local host-faking recipe is

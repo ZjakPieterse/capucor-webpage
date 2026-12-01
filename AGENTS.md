@@ -72,8 +72,8 @@ The only things still pointing at capucor.app (the legacy portal) are the `APP_P
   `contracts/web-contract.json`, checked by `npm test`.
 - **Scheduled workflows** — retention prune (leads, unsigned proposals, data requests, email records; `src/lib/retention.ts`) and proposal expiry (daily), retries (every ten minutes in
   weekday business hours, hourly otherwise) via `cron-reconcile-deliveries.yml`, which rebuilds
-  emails from `src/lib/email/messages.mjs` (proposal lines from `src/lib/pricing.ts` and
-  `src/config/tiers.ts`) and runs from `master`: deploy soon after merging a change to any of
+  emails from `src/lib/email/messages.mjs` (proposal lines from the frozen options snapshot,
+  `src/lib/proposalOptions.ts`, with `src/lib/pricing.ts` and `src/config/tiers.ts`) and runs from `master`: deploy soon after merging a change to any of
   them. On weekdays 02:00–18:00 SAST one run stays up and loops, handing over
   to a successor at its cap (GitHub drops most scheduled runs). No watchdog, except that the retry runner fails from 45 days without a commit
   (GitHub disables schedules at 60); any other silent stop is not detected.

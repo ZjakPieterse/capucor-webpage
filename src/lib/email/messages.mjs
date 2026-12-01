@@ -11,6 +11,9 @@
  * (2026-10-07) no other repository reads this file.
  */
 
+import { tierDisplayName } from '../../config/tiers.ts';
+import { addonSummary } from '../proposalOptions.ts';
+
 export const EMAIL_SENDER = 'Capucor <noreply@capucor.com>';
 export const WEBSITE_SENDER = 'Capucor Website <noreply@capucor.com>';
 export const PRIVACY_SENDER = 'Capucor Privacy <noreply@capucor.com>';
@@ -236,6 +239,26 @@ export function renderDataRequestConfirmedOwnerText(d) {
   ].join('\n');
 }
 
+// "8 December 2026", the South African calendar day of `iso`: the proposal
+// page header states the same date.
+export function formatDateSast(iso) {
+  return new Date(iso).toLocaleDateString('en-ZA', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'Africa/Johannesburg',
+  });
+}
+
+// The "Proposal emailed" client email (proposal-journey PR 3, copy approved by
+// Zjak 2026-12-01). An options proposal lists every package with its monthly
+// fee, the visitor's own marked; a single-package proposal (payroll only)
+// keeps its line-by-line breakdown. Then the validity date as body text
+// directly above the one button, "Choose and sign" (F5, F8).
+// d: firstName, businessName, refNumber, proposalUrl, firstDebitFrom,
+//    expiresAt, options [{ tierName, monthlyZAR, preselected }],
+//    lineItems + totalChargeZAR (the pre-selected package), extrasIncluded,
+//    tierName (a row sent before options).
 export function renderCreatedProposalClientEmail(d) {
   // The signing page and the signed PDF date the first debit from the day the
   // client signs, so the email states that rule and gives the date for signing
@@ -250,38 +273,85 @@ export function renderCreatedProposalClientEmail(d) {
     month: 'long',
     timeZone: 'Africa/Johannesburg',
   });
-  const rows = d.lineItems
-    .map(
-      (line) => `
+  const options = Array.isArray(d.options) ? d.options : [];
+  const multiple = options.length > 1;
+  const cell = 'padding:8px 0;color:#1f2937;font-size:14px;';
+  const priceCell = `${cell}text-align:right;white-space:nowrap;`;
+  const table = multiple
+    ? `<table style="width:100%;border-collapse:collapse;margin:0 0 8px;">${options
+        .map(
+          (o) => `
+        <tr>
+          <td style="${cell}${o.preselected ? 'font-weight:700;' : ''}">${escapeHtml(o.tierName)}${
+            o.preselected ? '<span style="color:#6b7280;font-weight:400;"> (your choice)</span>' : ''
+          }</td>
+          <td style="${priceCell}${o.preselected ? 'font-weight:700;' : ''}">${formatZAR(o.monthlyZAR)} a month</td>
+        </tr>`,
+        )
+        .join('')}
+      </table>${
+        d.extrasIncluded
+          ? '\n      <p style="margin:0 0 8px;font-size:13px;color:#6b7280;">Prices include the extras you chose.</p>'
+          : ''
+      }`
+    : `<table style="width:100%;border-collapse:collapse;margin:0 0 8px;">${d.lineItems
+        .map(
+          (line) => `
       <tr>
-        <td style="padding:8px 0;color:#1f2937;font-size:14px;">${escapeHtml(line.name)}${
+        <td style="${cell}">${escapeHtml(line.name)}${
           line.label ? `<span style="color:#6b7280;"> · ${escapeHtml(line.label)}</span>` : ''
         }</td>
-        <td style="padding:8px 0;text-align:right;color:#1f2937;font-size:14px;white-space:nowrap;">${formatZAR(line.price)}</td>
+        <td style="${priceCell}">${formatZAR(line.price)}</td>
       </tr>`,
-    )
-    .join('');
+        )
+        .join('')}
+      </table>
+      <table style="width:100%;border-collapse:collapse;border-top:1px solid #e5e7eb;margin-top:8px;padding-top:8px;">
+        <tr><td style="padding:8px 0;color:#111827;font-size:16px;font-weight:700;">Total monthly charge</td><td style="padding:8px 0;text-align:right;color:#111827;font-size:16px;font-weight:700;">${formatZAR(d.totalChargeZAR)}</td></tr>
+      </table>`;
+  const intro = multiple
+    ? `Thanks for building a subscription for <strong>${escapeHtml(d.businessName)}</strong>. We&rsquo;ve priced
+        ${options.length === 3 ? 'three' : 'two'} packages for your answers. Choose the one that suits you, add any extras and
+        sign online. There&rsquo;s no payment to get started.`
+    : `Thanks for building a subscription for <strong>${escapeHtml(d.businessName)}</strong>. Below is a summary
+        of your ${escapeHtml(options[0]?.tierName ?? d.tierName ?? '')} package. Open your proposal to review the full details and
+        sign online. There&rsquo;s no payment to get started.`;
+  const validity = d.expiresAt
+    ? `Pick your package and sign online. Valid until ${escapeHtml(formatDateSast(d.expiresAt))}.`
+    : 'Pick your package and sign online.';
   return clientShell(`${brand()}
       ${reference(d.refNumber)}
       <h1 style="margin:0 0 12px;font-size:20px;line-height:1.3;color:#111827;">Hi ${escapeHtml(d.firstName)}, here&rsquo;s your proposal</h1>
       <p style="margin:0 0 24px;font-size:14px;line-height:1.6;color:#4b5563;">
-        Thanks for building a subscription for <strong>${escapeHtml(d.businessName)}</strong>. Below is a summary
-        of your ${escapeHtml(d.tierName)} package. Open your proposal to review the full details and
-        sign electronically. There&rsquo;s no payment required to get started.
+        ${intro}
       </p>
-      <table style="width:100%;border-collapse:collapse;margin:0 0 8px;">${rows}
-      </table>
-      <table style="width:100%;border-collapse:collapse;border-top:1px solid #e5e7eb;margin-top:8px;padding-top:8px;">
-        <tr><td style="padding:8px 0;color:#111827;font-size:16px;font-weight:700;">Total monthly charge</td><td style="padding:8px 0;text-align:right;color:#111827;font-size:16px;font-weight:700;">${formatZAR(d.totalChargeZAR)}</td></tr>
-      </table>
+      ${table}
       <p style="margin:12px 0 0;font-size:13px;line-height:1.6;color:#4b5563;">Your first payment is due on the 1st of the month after you sign: <strong>${firstDebitDate}</strong> if you sign in ${signingMonth}.</p>
-      ${button(d.proposalUrl, 'View &amp; sign your proposal')}
+      <p style="margin:20px 0 0;font-size:14px;line-height:1.6;color:#1f2937;">${validity}</p>
+      ${button(d.proposalUrl, 'Choose and sign')}
       <p style="margin:0 0 4px;font-size:12px;color:#6b7280;text-align:center;">Billed monthly in advance · cancel any time with 30 days&rsquo; notice</p>
-      <p style="margin:8px 0 0;font-size:12px;color:#9ca3af;text-align:center;">This proposal link is valid for 7 days.</p>
       ${signOff()}`);
 }
 
+// d: refNumber, fullName, businessName, email, clientDeliveryStatus,
+//    options [{ tierName, monthlyZAR, preselected }], lineItems,
+//    totalChargeZAR, proposalUrl (and tierName for a row without options).
 export function renderCreatedProposalOwnerText(d) {
+  const options = Array.isArray(d.options) ? d.options : [];
+  const chosen = options.find((o) => o.preselected) ?? options[0];
+  const others = options.filter((o) => o !== chosen);
+  const packageLines = chosen
+    ? [
+        `Package: ${chosen.tierName}${others.length ? ' (their choice)' : ''}, ${formatZAR(chosen.monthlyZAR)} a month`,
+        ...(others.length
+          ? [
+              `+${others.length} other option${others.length === 1 ? '' : 's'}: ${others
+                .map((o) => `${o.tierName} ${formatZAR(o.monthlyZAR)}`)
+                .join(', ')}`,
+            ]
+          : []),
+      ]
+    : [`Package: ${d.tierName}`];
   return [
     'A new proposal was generated from the pricing calculator.',
     '',
@@ -289,7 +359,7 @@ export function renderCreatedProposalOwnerText(d) {
     `Name: ${d.fullName}`,
     `Business: ${d.businessName}`,
     `Email: ${d.email}`,
-    `Package: ${d.tierName}`,
+    ...packageLines,
     `Client email: ${d.clientDeliveryStatus}`,
     ...d.lineItems.map((line) => `  · ${line.name}${line.label ? ` (${line.label})` : ''}: ${formatZAR(line.price)}`),
     '',
@@ -332,7 +402,12 @@ export function renderSignedClientEmail(d) {
   return clientShell(`${brand()}
       ${reference(d.refNumber)}
       <h1 style="margin:0 0 12px;font-size:20px;line-height:1.3;color:#111827;">That&rsquo;s signed, ${escapeHtml(d.firstName)}</h1>
-      <p style="margin:0 0 16px;font-size:14px;line-height:1.6;color:#4b5563;">We&rsquo;ve recorded your acceptance of the Capucor proposal for <strong>${escapeHtml(d.businessName)}</strong> on ${escapeHtml(formatSast(d.signedAt))} (SAST).</p>
+      <p style="margin:0 0 16px;font-size:14px;line-height:1.6;color:#4b5563;">We&rsquo;ve recorded your acceptance of the Capucor proposal for <strong>${escapeHtml(d.businessName)}</strong> on ${escapeHtml(formatSast(d.signedAt))} (SAST).</p>${
+        d.tierName && d.monthlyZAR !== undefined && d.monthlyZAR !== null
+          ? `
+      <p style="margin:0 0 16px;font-size:14px;line-height:1.6;color:#4b5563;">Your package: <strong>${escapeHtml(d.tierName)}</strong>, ${formatZAR(d.monthlyZAR)} a month.</p>`
+          : ''
+      }
       <p style="margin:0 0 8px;font-size:14px;line-height:1.6;color:#111827;font-weight:600;">What happens next</p>
       <ol style="margin:0 0 20px;padding-left:20px;font-size:14px;line-height:1.7;color:#4b5563;">
         ${steps.map((step) => `<li style="margin:0 0 6px;">${escapeHtml(step)}</li>`).join('')}
@@ -362,7 +437,22 @@ function ownerDetails(d) {
         <tr><td style="padding:4px 0;color:#6b7280;">Business</td><td style="padding:4px 0;text-align:right;">${escapeHtml(d.businessName)}</td></tr>
         <tr><td style="padding:4px 0;color:#6b7280;">Signed by</td><td style="padding:4px 0;text-align:right;">${escapeHtml(d.fullName)}</td></tr>
         <tr><td style="padding:4px 0;color:#6b7280;">Email</td><td style="padding:4px 0;text-align:right;">${escapeHtml(d.email)}</td></tr>
-        <tr><td style="padding:4px 0;color:#6b7280;">When</td><td style="padding:4px 0;text-align:right;">${escapeHtml(formatSast(d.signedAt))}</td></tr>
+        <tr><td style="padding:4px 0;color:#6b7280;">When</td><td style="padding:4px 0;text-align:right;">${escapeHtml(formatSast(d.signedAt))}</td></tr>${
+          d.tierName
+            ? `
+        <tr><td style="padding:4px 0;color:#6b7280;">Package</td><td style="padding:4px 0;text-align:right;">${escapeHtml(d.tierName)}</td></tr>`
+            : ''
+        }${
+          d.monthlyZAR !== undefined && d.monthlyZAR !== null
+            ? `
+        <tr><td style="padding:4px 0;color:#6b7280;">Monthly</td><td style="padding:4px 0;text-align:right;">${formatZAR(d.monthlyZAR)}</td></tr>`
+            : ''
+        }${
+          d.extras && d.extras.length
+            ? `
+        <tr><td style="padding:4px 0;color:#6b7280;">Extras</td><td style="padding:4px 0;text-align:right;">${escapeHtml(d.extras.join(', '))}</td></tr>`
+            : ''
+        }
       </table>`;
 }
 
@@ -387,7 +477,23 @@ export function renderSignedOwnerEmail(d) {
 // Built here rather than in their callers so that the Worker's first attempt
 // (src/lib/portal/fulfilment.ts) and the retry runner build the SAME request
 // for the same idempotency key. `p` is a proposals row: id, email, first_name,
-// last_name, business_name, ref_number, signed_at, proposal_pdf_drive_id.
+// last_name, business_name, ref_number, signed_at, proposal_pdf_drive_id, and
+// the package signed (tier_slug, addons, total_charge_zar: sign_proposal writes
+// the chosen option to these columns). A caller without them (an older row
+// shape) gets no package line.
+
+// The package line on both signed emails (proposal-journey PR 3, Zjak
+// 2026-12-01): name, monthly fee and paid extras, from the signed row.
+function signedPackage(p) {
+  if (!p.tier_slug) return {};
+  const addons = Array.isArray(p.addons) ? p.addons.filter((t) => typeof t === 'string') : [];
+  return {
+    tierName: tierDisplayName(p.tier_slug),
+    monthlyZAR:
+      p.total_charge_zar === undefined || p.total_charge_zar === null ? null : Number(p.total_charge_zar),
+    extras: addonSummary(addons, p.tier_slug),
+  };
+}
 
 export const SIGNED_CLIENT_EVENT = 'proposal.signed_client';
 export const SIGNED_OWNER_EVENT = 'proposal.signed_owner';
@@ -432,6 +538,7 @@ export function buildSignedClientMessage(p, pdfBase64 = null) {
       refNumber: p.ref_number,
       signedAt: p.signed_at,
       pdfAttached: Boolean(pdfBase64),
+      ...signedPackage(p),
     }),
   };
   if (pdfBase64) {
@@ -454,6 +561,7 @@ export function buildSignedOwnerMessage(p, ownerEmail) {
       refNumber: p.ref_number,
       signedAt: p.signed_at,
       pdfUrl: p.proposal_pdf_drive_id ? driveFileUrl(p.proposal_pdf_drive_id) : null,
+      ...signedPackage(p),
     }),
   };
 }

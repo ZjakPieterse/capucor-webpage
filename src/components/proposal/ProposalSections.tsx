@@ -5,8 +5,9 @@ import type { FairUsageLine } from '@/lib/schedule';
 import { feesNotesFor, type TermsBlock } from '@/config/proposalTerms';
 import { ALLOWANCE_CHANGE_NOTE } from '@/config/serviceScope';
 
-// Server-rendered building blocks for the proposal document. No interactivity
-// (the sign step is the only client island), so these stay plain components.
+// Building blocks for the proposal document: plain components with no state,
+// rendered inside the choose-and-sign page (ProposalChooser) and nowhere
+// server-only.
 
 function SectionLabel({ children }: { children: React.ReactNode }) {
   return (
@@ -16,8 +17,14 @@ function SectionLabel({ children }: { children: React.ReactNode }) {
   );
 }
 
+// South African calendar day, so "Valid until" matches the proposal email.
 const dateZA = (iso: string) =>
-  new Date(iso).toLocaleDateString('en-ZA', { day: 'numeric', month: 'long', year: 'numeric' });
+  new Date(iso).toLocaleDateString('en-ZA', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'Africa/Johannesburg',
+  });
 
 export function DocumentHeader({
   businessName,

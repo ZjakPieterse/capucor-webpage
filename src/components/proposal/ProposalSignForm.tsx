@@ -40,14 +40,20 @@ const METHODS: { value: SignMethod; label: string; icon: typeof Type }[] = [
 // The form no longer asks for the registered name or number (Zjak, 2026-11-07):
 // the signer binds the business named in the proposal, shown above the
 // signature, and onboarding checks the registered details against CIPC.
+// The package and extras chosen above it (options proposals, PR 3) go with
+// the signature; the server keeps only what the frozen snapshot prices.
 export function ProposalSignForm({
   token,
   defaultName,
   businessName,
+  tierSlug,
+  addons,
 }: {
   token: string;
   defaultName: string;
   businessName: string;
+  tierSlug?: string;
+  addons?: string[];
 }) {
   const [method, setMethod] = useState<SignMethod>('typed');
   const [consentGiven, setConsentGiven] = useState(false);
@@ -217,6 +223,7 @@ export function ProposalSignForm({
       imageDataUrl,
       consentGiven: true as const,
       authorityConfirmed: true as const,
+      ...(tierSlug && { tierSlug, addons: addons ?? [] }),
       website: '',
     };
     const parsed = SignProposalSchema.safeParse(payload);
@@ -265,7 +272,7 @@ export function ProposalSignForm({
     <div className="rounded-2xl border border-primary/30 bg-primary/[0.03] p-5">
       <div className="flex items-center gap-2 text-sm font-semibold">
         <PenLine className="h-4 w-4 text-primary" />
-        Sign &amp; accept
+        Accept and sign
       </div>
       <p className="mt-1.5 text-sm text-muted-foreground">
         Type, draw, or upload your signature to accept this proposal. No payment is required to get started.
@@ -454,7 +461,8 @@ export function ProposalSignForm({
             ) : (
               <>
                 <PenLine className="h-4 w-4" />
-                Sign &amp; accept proposal
+                {/* One signing verb across the journey (Zjak, 2026-12-01). */}
+                Accept and sign
               </>
             )}
           </span>

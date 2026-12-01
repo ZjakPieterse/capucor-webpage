@@ -273,3 +273,81 @@ describe('POST /api/proposals/sign (one step)', () => {
     errorSpy.mockRestore();
   });
 });
+
+// Options proposals (PR 3): the signer's package and extras go to sign_proposal,
+// kept to what the frozen snapshot prices; scope flags and included add-ons
+// ride along whatever the page sent.
+describe('POST /api/proposals/sign — options proposals (PR 3)', () => {
+  const snapshot = [
+    {
+      tier_slug: 'basic',
+      base_monthly_zar: 1000,
+      vat_rate: 0,
+      line_items: [],
+      addon_prices: { 'whatsapp-support': 750, 'personal-tax:2': 150, 'not-vat-registered': 0 },
+      default_addons: ['not-vat-registered'],
+    },
+    {
+      tier_slug: 'pro',
+      base_monthly_zar: 1500,
+      vat_rate: 0,
+      line_items: [],
+      addon_prices: { 'whatsapp-support': 750, 'personal-tax:2': 150, 'not-vat-registered': 0 },
+      default_addons: ['whatsapp-support', 'not-vat-registered'],
+      preselected: true,
+    },
+    {
+      tier_slug: 'premium',
+      base_monthly_zar: 2500,
+      vat_rate: 0,
+      line_items: [],
+      addon_prices: { 'whatsapp-support': 0, 'personal-tax:2': 150, 'not-vat-registered': 0 },
+      default_addons: ['whatsapp-support', 'not-vat-registered'],
+    },
+  ];
+  const optionsRow = () =>
+    viewedRow({
+      options: snapshot,
+      tier_slug: 'pro',
+      addons: ['whatsapp-support', 'not-vat-registered'],
+      total_charge_zar: 2250,
+    });
+
+  it('signs the chosen package and extras; the scope flag is kept even if the page drops it', async () => {
+    lookupResult = { data: optionsRow(), error: null };
+    const res = await sign({ ...validBody, tierSlug: 'basic', addons: ['personal-tax:2'] });
+    expect(res.status).toBe(200);
+    expect(rpcArgs()).toMatchObject({ p_tier_slug: 'basic', p_addons: ['personal-tax:2', 'not-vat-registered'] });
+  });
+
+  it('keeps an add-on the package includes, and drops one the snapshot does not price', async () => {
+    lookupResult = { data: optionsRow(), error: null };
+    await sign({ ...validBody, tierSlug: 'premium', addons: ['category-tracking', 'personal-tax:9'] });
+    expect(rpcArgs()).toMatchObject({ p_tier_slug: 'premium', p_addons: ['whatsapp-support', 'not-vat-registered'] });
+  });
+
+  it('refuses a package that is not on the proposal, before the RPC', async () => {
+    lookupResult = { data: optionsRow(), error: null };
+    const res = await sign({ ...validBody, tierSlug: 'gold', addons: [] });
+    expect(res.status).toBe(409);
+    expect(rpc).not.toHaveBeenCalled();
+  });
+
+  it('a page loaded before PR 3 (no tierSlug) signs the pre-selected package as stored', async () => {
+    lookupResult = { data: optionsRow(), error: null };
+    await sign(validBody);
+    expect(rpcArgs()).toMatchObject({ p_tier_slug: 'pro', p_addons: ['whatsapp-support', 'not-vat-registered'] });
+  });
+
+  it('a row sent before options signs its stored package, whatever the page sends', async () => {
+    lookupResult = { data: viewedRow({ options: null }), error: null };
+    await sign({ ...validBody, tierSlug: 'premium', addons: ['whatsapp-support'] });
+    expect(rpcArgs()).toMatchObject({ p_tier_slug: 'pro', p_addons: ['dext'] });
+  });
+
+  it('hands fulfilment the package the RPC wrote, for the signed emails', async () => {
+    lookupResult = { data: optionsRow(), error: null };
+    await sign({ ...validBody, tierSlug: 'pro', addons: [] });
+    expect(fulfilmentMock.mock.calls[0]![1]).toMatchObject({ tier_slug: 'pro', total_charge_zar: 2250 });
+  });
+});

@@ -1,0 +1,217 @@
+// Options proposals (proposal-journey PR 3, decision 2026-11-30): one proposal
+// carries 1-3 priced packages for the same answers, frozen at send in
+// proposals.options (shape in supabase/migrations/008_one_step_signing.sql).
+// The client chooses the package and ticks extras while signing; the
+// sign_proposal RPC prices the choice from this snapshot, never from live
+// brackets, and every renderer (page, PDF, emails, retry runner) reads it too.
+//
+// ⚠️ The retry runner (scripts/reconcile-deliveries.mjs) imports this file
+// under plain Node: runtime imports stay relative with a `.ts` extension and
+// only erasable TypeScript is allowed (see the note at the top of pricing.ts).
+
+import { PRICING_ADDONS, addonIncludedInTier, tierDisplayName } from '../config/tiers.ts';
+import { addonTotal, addonsForTier, parseAddonToken, resolveAddons, type ProposalLineItem } from './pricing.ts';
+
+/** One frozen service line (excl. add-ons): what the PDF and emails list. */
+// Type aliases, not interfaces, so a snapshot is assignable to the generated
+// `Json` column type without a cast.
+export type OptionLineItem = {
+  slug: string;
+  name: string;
+  bracket_label: string | null;
+  price_zar: number;
+};
+
+/** One priced package, as stored in proposals.options. */
+export type ProposalOption = {
+  tier_slug: string;
+  /** Services only, excl. add-ons and VAT. */
+  base_monthly_zar: number;
+  /** 0 while Capucor is not VAT-registered. */
+  vat_rate: number;
+  line_items: OptionLineItem[];
+  /** Every add-on token offered on this package, at this package's price (0 when included). */
+  addon_prices: Record<string, number>;
+  /** The tokens ticked when the proposal opens: the visitor's picks for this package. */
+  default_addons: string[];
+  /** The visitor's own package: pre-selected on the page, marked "Your choice". */
+  preselected?: boolean;
+};
+
+// The extras a client can tick on the proposal page: every add-on offered on
+// the add-ons step (not hidden), each per-unit add-on at every count from 1 to
+// its max. Scope flags (not VAT-registered) come from the answers, not a tick.
+export function offeredAddonTokens(): string[] {
+  const out: string[] = [];
+  for (const addon of PRICING_ADDONS) {
+    if (addon.hidden || addon.scopeFlag) continue;
+    if (addon.unit) {
+      for (let n = 1; n <= addon.unit.max; n++) out.push(`${addon.slug}:${n}`);
+    } else {
+      out.push(addon.slug);
+    }
+  }
+  return out;
+}
+
+/** The add-on price list for one package: every offered token plus the given fixed ones. */
+export function addonPricesFor(tierSlug: string, fixedTokens: string[] = []): Record<string, number> {
+  const prices: Record<string, number> = {};
+  for (const token of [...offeredAddonTokens(), ...fixedTokens]) {
+    prices[token] = addonTotal([token], tierSlug);
+  }
+  return prices;
+}
+
+/** The tokens a client cannot untick on this package: scope flags and add-ons it includes. */
+export function fixedAddonTokens(option: Pick<ProposalOption, 'tier_slug' | 'default_addons'>): string[] {
+  return option.default_addons.filter((token) => {
+    const addon = PRICING_ADDONS.find((a) => a.slug === parseAddonToken(token).slug);
+    return !!addon && (addon.scopeFlag === true || addonIncludedInTier(addon, option.tier_slug));
+  });
+}
+
+/**
+ * The add-on tokens to sign for a chosen package: the client's ticks, kept
+ * only where the snapshot prices them, plus the package's fixed tokens, in
+ * the canonical order (addonsForTier). Never trusts the client to keep a scope
+ * flag or an included add-on.
+ */
+export function normaliseChosenAddons(option: ProposalOption, chosen: string[]): string[] {
+  const fixed = fixedAddonTokens(option);
+  const priced = chosen.filter((token) => typeof option.addon_prices[token] === 'number');
+  return addonsForTier([...priced, ...fixed], option.tier_slug).filter(
+    (token) => typeof option.addon_prices[token] === 'number',
+  );
+}
+
+/** The monthly fee for a package and its ticked add-ons, from the snapshot (as sign_proposal computes it). */
+export function optionMonthly(option: ProposalOption, addons: string[]): number {
+  let total = Number(option.base_monthly_zar);
+  for (const token of addons) {
+    const price = option.addon_prices[token];
+    if (typeof price === 'number') total += price;
+  }
+  return Math.round(total * 100) / 100;
+}
+
+/**
+ * Every line a package shows, from the snapshot: its frozen service lines,
+ * then one line per ticked add-on (name from config, price from the snapshot;
+ * an included add-on reads "Included in <package>", a per-unit one its count).
+ * Scope flags get no line. Sums to optionMonthly.
+ */
+export function optionLineItems(option: ProposalOption, addons: string[]): ProposalLineItem[] {
+  const lines: ProposalLineItem[] = option.line_items.map((line) => ({
+    slug: line.slug,
+    name: line.name,
+    label: line.bracket_label,
+    price: Number(line.price_zar),
+  }));
+  for (const { addon, quantity } of resolveAddons(addons)) {
+    if (addon.scopeFlag || addon.foldIntoService) continue;
+    const token = addon.unit ? `${addon.slug}:${quantity}` : addon.slug;
+    const price = option.addon_prices[token];
+    if (typeof price !== 'number') continue;
+    const included = addonIncludedInTier(addon, option.tier_slug);
+    const count = addon.unit ? `${quantity} ${quantity === 1 ? addon.unit.singular : addon.unit.plural}` : null;
+    lines.push({
+      slug: addon.slug,
+      name: addon.name,
+      label: included ? `Included in ${tierDisplayName(option.tier_slug)}` : count,
+      price,
+    });
+  }
+  return lines;
+}
+
+/** The paid add-ons a package carries, for the signed emails ("Personal tax returns (3 people)"). */
+export function addonSummary(addons: string[], tierSlug: string): string[] {
+  return resolveAddons(addonsForTier(addons, tierSlug))
+    .filter(({ addon }) => !addon.scopeFlag && !addon.foldIntoService && !addonIncludedInTier(addon, tierSlug))
+    .map(({ addon, quantity }) =>
+      addon.unit ? `${addon.name} (${quantity} ${quantity === 1 ? addon.unit.singular : addon.unit.plural})` : addon.name,
+    );
+}
+
+/** The pre-selected package: the one marked preselected, else the first. */
+export function preselectedOption(options: ProposalOption[]): ProposalOption {
+  return options.find((o) => o.preselected) ?? options[0]!;
+}
+
+function isNumber(value: unknown): value is number {
+  return typeof value === 'number' && Number.isFinite(value);
+}
+
+/**
+ * proposals.options as read from the database (`Json`), checked. Null for a
+ * row sent before options existed, or one whose snapshot is malformed (the
+ * RPC then refuses any choice; callers fall back to the stored package).
+ */
+export function parseOptions(value: unknown): ProposalOption[] | null {
+  if (!Array.isArray(value) || value.length < 1 || value.length > 3) return null;
+  const out: ProposalOption[] = [];
+  for (const raw of value) {
+    if (!raw || typeof raw !== 'object') return null;
+    const o = raw as Record<string, unknown>;
+    if (typeof o.tier_slug !== 'string' || !isNumber(o.base_monthly_zar)) return null;
+    const prices: Record<string, number> = {};
+    if (o.addon_prices && typeof o.addon_prices === 'object' && !Array.isArray(o.addon_prices)) {
+      for (const [k, v] of Object.entries(o.addon_prices as Record<string, unknown>)) {
+        if (isNumber(v)) prices[k] = v;
+      }
+    }
+    const lines: OptionLineItem[] = [];
+    if (Array.isArray(o.line_items)) {
+      for (const l of o.line_items) {
+        if (!l || typeof l !== 'object') continue;
+        const line = l as Record<string, unknown>;
+        if (typeof line.name !== 'string' || !isNumber(line.price_zar)) continue;
+        lines.push({
+          slug: typeof line.slug === 'string' ? line.slug : line.name,
+          name: line.name,
+          bracket_label: typeof line.bracket_label === 'string' ? line.bracket_label : null,
+          price_zar: line.price_zar,
+        });
+      }
+    }
+    out.push({
+      tier_slug: o.tier_slug,
+      base_monthly_zar: o.base_monthly_zar,
+      vat_rate: isNumber(o.vat_rate) ? o.vat_rate : 0,
+      line_items: lines,
+      addon_prices: prices,
+      default_addons: Array.isArray(o.default_addons)
+        ? o.default_addons.filter((t): t is string => typeof t === 'string')
+        : [],
+      ...(o.preselected === true && { preselected: true }),
+    });
+  }
+  return out;
+}
+
+/**
+ * What the "Proposal emailed" client and owner emails show for an options
+ * proposal: every package at its opening monthly fee (its default ticks), the
+ * pre-selected one marked, and the pre-selected package's lines and total.
+ * The Worker's first send and the retry runner both build from this, so a
+ * retried email matches the first one even after the row is signed.
+ */
+export function createdEmailContent(options: ProposalOption[]): {
+  options: { tierName: string; monthlyZAR: number; preselected: boolean }[];
+  lineItems: ProposalLineItem[];
+  totalChargeZAR: number;
+  extrasIncluded: boolean;
+} {
+  const pre = preselectedOption(options);
+  return {
+    options: options.map((o) => ({
+      tierName: tierDisplayName(o.tier_slug),
+      monthlyZAR: optionMonthly(o, o.default_addons),
+      preselected: o === pre,
+    })),
+    lineItems: optionLineItems(pre, pre.default_addons),
+    totalChargeZAR: optionMonthly(pre, pre.default_addons),
+    extrasIncluded: options.some((o) => o.default_addons.some((t) => (o.addon_prices[t] ?? 0) > 0)),
+  };
+}

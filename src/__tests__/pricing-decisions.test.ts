@@ -27,11 +27,11 @@ import { priceProposalSelection, type ProposalSelectionInput } from '@/lib/propo
 import * as calculatorFlow from '@/lib/calculatorFlow';
 import { deriveServices, effectiveAddons } from '@/lib/calculatorFlow';
 import * as calculatorCopy from '@/config/calculatorCopy';
+import * as tiersConfig from '@/config/tiers';
 import {
   PAYROLL_ONLY_TIER,
   PRICING_ADDONS,
   PROPOSAL_TIER_SLUGS,
-  TIERS_BY_APPLICATION,
   TIER_ORDER,
   addonIncludedInTier,
   tierDisplayName,
@@ -238,7 +238,7 @@ describe('every band is self-serve (audit decision 1; supersedes review answers 
     expect('revenueNeedsCall' in calculatorFlow).toBe(false);
     expect('REVENUE_CALL_FROM_ORDINAL' in calculatorCopy).toBe(false);
     expect('REVENUE_CALL_COPY' in calculatorCopy).toBe(false);
-    expect(TIERS_BY_APPLICATION).toEqual(['premium']);
+    expect('TIERS_BY_APPLICATION' in tiersConfig).toBe(false);
   });
 
   it('adjacent transaction bands price independently (up to 300 vs up to 325)', () => {
@@ -248,15 +248,16 @@ describe('every band is self-serve (audit decision 1; supersedes review answers 
   });
 });
 
-// ── Packages sold by application ───────────────────────────────────────────
+// ── Premium is signable (proposal-journey PR 3, reversing 2026-10-15 #6) ──────
 
-describe('Premium by application (package structure 6; tweaks round 1 item 6)', () => {
-  it('only Premium is sold by application, and it is the top package', () => {
-    expect([...TIERS_BY_APPLICATION]).toEqual(['premium']);
+describe('Premium is a firm, signable price (proposal-journey PR 3)', () => {
+  it('no package is sold by application, and Premium is the top package', () => {
+    expect('TIERS_BY_APPLICATION' in tiersConfig).toBe(false);
+    expect('PREMIUM_REQUEST_COPY' in calculatorCopy).toBe(false);
     expect(TIER_ORDER[TIER_ORDER.length - 1]).toBe('premium');
   });
 
-  it('the Premium "from" price is the calculated price: no floor (premium floor decision 1)', async () => {
+  it('the Premium price is the calculated price: no floor (premium floor decision 1)', async () => {
     const d = await price({ tierSlug: 'premium', brackets: { accounting: 0, bookkeeping: 0 } });
     expect(d.monthlyTotalZAR).toBe(1050);
   });
@@ -442,7 +443,6 @@ describe('payroll-only package (2026-10-18)', () => {
   });
 
   it('is self-serve, shown as the "Payroll" package, and only payroll with a headcount qualifies', () => {
-    expect(TIERS_BY_APPLICATION).not.toContain(PAYROLL_ONLY_TIER);
     expect(PROPOSAL_TIER_SLUGS).toEqual([...TIER_ORDER, PAYROLL_ONLY_TIER]);
     expect(tierDisplayName(PAYROLL_ONLY_TIER)).toBe('Payroll');
     expect(payrollOnlyError(['payroll'], { payroll: 1005 })).toBeNull();

@@ -11,6 +11,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { PGlite } from '@electric-sql/pglite';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { addonPricesFor, normaliseChosenAddons, optionMonthly, type ProposalOption } from '@/lib/proposalOptions';
 
 const MIGRATIONS = join(process.cwd(), 'supabase', 'migrations');
 const read = (f: string) => readFileSync(join(MIGRATIONS, f), 'utf8');
@@ -276,6 +277,31 @@ describe('migration 008: one-step signing', () => {
       expect(await sign(db, id, { tier: 'premium' })).toBe('invalid_choice');
       expect(await sign(db, id, { tier: 'essentials', addons: ['payroll'] })).toBe('invalid_choice');
       expect((await get(db, id)).status).toBe('sent');
+    });
+
+    // The snapshot the app writes (lib/proposalOptions.ts) and the choice the
+    // sign route sends, through the real RPC: the database total equals the
+    // total the page showed (optionMonthly).
+    it('signs the snapshot the app writes, at the total the page showed', async () => {
+      const options: ProposalOption[] = ['basic', 'pro', 'premium'].map((tier, i) => ({
+        tier_slug: tier,
+        base_monthly_zar: [1175, 1550, 2475][i]!,
+        vat_rate: 0,
+        line_items: [],
+        addon_prices: addonPricesFor(tier, ['not-vat-registered']),
+        default_addons: ['not-vat-registered'],
+        ...(tier === 'pro' && { preselected: true }),
+      }));
+      for (const [tier, picks] of [
+        ['basic', ['whatsapp-support', 'personal-tax:3']],
+        ['premium', ['category-tracking']],
+      ] as const) {
+        const option = options.find((o) => o.tier_slug === tier)!;
+        const addons = normaliseChosenAddons(option, [...picks]);
+        const id = await insertProposal(db, { options: JSON.stringify(options), tier_slug: 'pro' });
+        expect(await sign(db, id, { tier, addons })).toBe('signed');
+        expect(await get(db, id)).toMatchObject({ tier_slug: tier, addons, total: optionMonthly(option, addons) });
+      }
     });
   });
 

@@ -6,30 +6,16 @@ import { createSupabaseAdminClient } from '@/lib/supabase/admin';
 import { createSupabaseAnonClient } from '@/lib/supabase/anon';
 import { checkRateLimit } from '@/lib/rate-limit';
 import { getClientIp } from '@/lib/getClientIp';
-import { ProposalSummary } from '@/components/pricing/ProposalSummary';
-import { ProposalSignForm } from '@/components/proposal/ProposalSignForm';
-import {
-  DocumentHeader,
-  ScheduleOfServices,
-  FeesNotes,
-  FeeChangesSection,
-  ResponsibilitiesSection,
-  TermsBlocks,
-} from '@/components/proposal/ProposalSections';
+import { ProposalChooser, type ChooserOption } from '@/components/proposal/ProposalChooser';
 import { Button } from '@/components/ui/button';
-import { cumulativeInclusions, buildFairUsage, outOfScopeItems } from '@/lib/schedule';
-import { tierDisplayName } from '@/config/tiers';
+import { buildFairUsage, outOfScopeItems } from '@/lib/schedule';
+import { parseOptions } from '@/lib/proposalOptions';
+import { priceProposalSelection } from '@/lib/proposalPricing';
 import { siteConfig } from '@/config/site';
 import { firstPaymentDue } from '@/lib/utils';
 import { addonSlugsFromStored, bracketMapFromStored } from '@/lib/portal/proposalJson';
 import type { Json } from '@/types/db';
-import {
-  PROPOSAL_TERMS,
-  INLINE_TERM_IDS,
-  proposalTermsFor,
-  responsibilitiesFor,
-} from '@/config/proposalTerms';
-import type { Bracket, BracketValue, Service, Tier } from '@/types';
+import type { Bracket, BracketValue, Service } from '@/types';
 
 export const metadata: Metadata = {
   title: 'Your proposal',
@@ -65,6 +51,8 @@ interface ProposalRow {
   signature_image: string | null;
   effective_from: string | null;
   signed_email_sent_at: string | null;
+  /** The frozen packages (PR 3); null on a row sent before options. */
+  options: Json;
 }
 
 const SIGNED_STATUSES = new Set(['signed', 'paid', 'active']);
@@ -86,7 +74,7 @@ async function loadProposal(token: string): Promise<LoadResult> {
   const { data, error } = await admin
     .from('proposals')
     .select(
-      'id, ref_number, version, first_name, last_name, business_name, email, services, brackets, tier_slug, addons, monthly_total_zar, vat_zar, total_charge_zar, status, sent_at, expires_at, signed_at, signature_name, signature_method, signature_image, effective_from, signed_email_sent_at',
+      'id, ref_number, version, first_name, last_name, business_name, email, services, brackets, tier_slug, addons, monthly_total_zar, vat_zar, total_charge_zar, status, sent_at, expires_at, signed_at, signature_name, signature_method, signature_image, effective_from, signed_email_sent_at, options',
     )
     .eq('token', token)
     .maybeSingle();
@@ -182,38 +170,56 @@ export default async function ProposalPage({
     );
   }
 
-  // Public pricing tables for the rich line-item labels — services and tiers are
-  // read as `anon` so the proposal renders correctly even when the viewer is
-  // signed in.
-  //
-  // ⚠️ BRACKETS ARE READ WITH THE SERVICE ROLE, NOT `anon`. A proposal stores
-  // bracket ordinals, and one sent before a price-list change still points at
-  // the retired (inactive) rows, which the server keeps pricing it from
-  // (proposalPricing.ts). The `anon` RLS policy returns active rows only, so an
-  // anon read silently drops those lines and the breakdown no longer adds up to
-  // the stored total. This page is a server component; the key never ships.
-  const supabase = createSupabaseAnonClient();
-  const [servicesRes, bracketsRes, tiersRes] = await Promise.all([
-    supabase.from('services').select('*').eq('active', true).order('display_order'),
-    createSupabaseAdminClient().from('brackets').select('*').order('display_order'),
-    supabase.from('tiers').select('*').eq('active', true).order('display_order'),
+  // ⚠️ BRACKETS ARE READ WITH THE SERVICE ROLE, NOT `anon`. They give the
+  // allowance labels, and a proposal sent before a price-list change still
+  // points at retired (inactive) rows, which the anon RLS policy hides. This
+  // page is a server component; the key never ships. Services stay anon +
+  // active (names only). No fee on this page comes from the brackets: an
+  // options proposal shows its frozen snapshot, and a row sent before options
+  // re-prices its stored selection exactly as it always has.
+  const admin = createSupabaseAdminClient();
+  const [servicesRes, bracketsRes] = await Promise.all([
+    createSupabaseAnonClient().from('services').select('*').eq('active', true).order('display_order'),
+    admin.from('brackets').select('*').order('display_order'),
   ]);
-
   const services = (servicesRes.data ?? []) as Service[];
   const brackets = (bracketsRes.data ?? []) as Bracket[];
-  const tiers = (tiersRes.data ?? []) as Tier[];
   const selectedBrackets = row.brackets as Record<string, BracketValue>;
-  // Prefer the live DB name; fall back to the canonical config map.
-  const tierName =
-    tiers.find((t) => t.slug === row.tier_slug)?.name ?? tierDisplayName(row.tier_slug);
 
-  // Derived schedule + terms (config-driven; see lib/schedule.ts).
-  const inclusions = cumulativeInclusions(row.services, row.tier_slug, row.addons ?? []);
-  const fairUsage = buildFairUsage(row.services, selectedBrackets, brackets, row.tier_slug);
-  const outOfScope = outOfScopeItems(row.services, services);
-  const paymentBlock = PROPOSAL_TERMS.find((b) => b.id === 'payment');
-  const inlineIds = INLINE_TERM_IDS as readonly string[];
-  const inlineTerms = proposalTermsFor(row.tier_slug).filter((b) => inlineIds.includes(b.id));
+  // The packages on offer. A row sent before options (PR 3) has one: its
+  // stored package and fee, with its lines re-priced as before and its extras
+  // fixed (sign_proposal signs the stored package for such a row).
+  let chooserOptions: ChooserOption[];
+  const options = parseOptions(row.options);
+  if (options) {
+    chooserOptions = options.map((option) => ({
+      option,
+      fairUsage: buildFairUsage(row.services, selectedBrackets, brackets, option.tier_slug),
+    }));
+  } else {
+    const priced = await priceProposalSelection(admin, {
+      services: row.services,
+      brackets: row.brackets,
+      tierSlug: row.tier_slug,
+      addons: row.addons ?? [],
+    });
+    const lines = priced.ok ? priced.data.lineItems : [];
+    chooserOptions = [
+      {
+        locked: true,
+        fairUsage: buildFairUsage(row.services, selectedBrackets, brackets, row.tier_slug),
+        option: {
+          tier_slug: row.tier_slug,
+          base_monthly_zar: Number(row.monthly_total_zar),
+          vat_rate: 0,
+          line_items: lines.map((l) => ({ slug: l.slug, name: l.name, bracket_label: l.label, price_zar: l.price })),
+          addon_prices: {},
+          default_addons: row.addons ?? [],
+          preselected: true,
+        },
+      },
+    ];
+  }
 
   // One anchor for the first payment (gap row 15): the signing day in SA time.
   // Unsigned, that is today, so the date is stated for signing this month, as
@@ -237,98 +243,26 @@ export default async function ProposalPage({
     // A4-like width (Zjak, 2026-11-06): the page a client signs should read as
     // a document, not a web card. Phones are unchanged.
     <div className="mx-auto max-w-4xl px-6 py-12 lg:py-20">
-      <div className="document-paper overflow-hidden rounded-2xl border border-border bg-card">
-        <DocumentHeader
-          businessName={row.business_name}
-          firstName={row.first_name}
-          lastName={row.last_name}
-          tierName={tierName}
-          refNumber={row.ref_number}
-          sentAt={row.sent_at}
-          expiresAt={row.expires_at}
-          version={row.version}
-        />
-
-        <div className="space-y-8 p-6 sm:p-8 lg:p-12">
-          <p className="text-base leading-relaxed text-foreground">
-            Hi {row.first_name}, here&apos;s your proposed subscription. Everything we&apos;ll do, what it
-            costs, and the terms are set out below. Review it, then sign at the bottom to get started.
-            There&apos;s no payment needed up front.
-          </p>
-
-          <ScheduleOfServices
-            inclusions={inclusions}
-            fairUsage={fairUsage}
-            outOfScope={outOfScope}
-          />
-
-          <div>
-            <p className="mb-3 text-sm font-semibold text-foreground">
-              Your fees
-            </p>
-            <ProposalSummary
-              services={services}
-              brackets={brackets}
-              tiers={tiers}
-              selectedServices={row.services}
-              selectedBrackets={selectedBrackets}
-              tierSlug={row.tier_slug}
-              selectedAddons={row.addons ?? []}
-              monthlyZAR={Number(row.monthly_total_zar)}
-              textSize="base"
-            />
-            <FeesNotes tierSlug={row.tier_slug} />
-            <p className="mt-3 text-xs text-muted-foreground">
-              First payment due:{' '}
-              <span className="font-medium text-foreground">{firstDebitDate}</span>
-              {fromSigningMonth && ` if you sign in ${signingMonth} (the 1st of the month after you sign)`}
-            </p>
-          </div>
-
-          <FeeChangesSection />
-
-          <ResponsibilitiesSection {...responsibilitiesFor(row.tier_slug)} />
-
-          {/* Fees and payment, incl. the debit-order authorisation. Bank
-              details are arranged directly at onboarding, never captured on the site. */}
-          {paymentBlock && (
-            <div className="rounded-xl border border-border bg-card/40 p-5">
-              <h2 className="text-base font-semibold">{paymentBlock.heading}</h2>
-              {paymentBlock.paragraphs.map((p, i) => (
-                <p key={i} className="mt-1.5 text-base leading-relaxed text-foreground">
-                  {p}
-                </p>
-              ))}
-            </div>
-          )}
-
-          {/* Key terms inline + link to the full engagement terms. */}
-          <div>
-            <p className="mb-3 text-sm font-semibold text-foreground">
-              Terms
-            </p>
-            <TermsBlocks blocks={inlineTerms} />
-            <p className="mt-4 text-xs text-muted-foreground">
-              These are the key points. Read the{' '}
-              <Link
-                href="/terms/engagement"
-                className="text-primary underline underline-offset-2"
-                target="_blank"
-              >
-                full engagement terms
-              </Link>
-              . Signing accepts them in full.
-            </p>
-          </div>
-
-          {/* Sign & accept (signed proposals are handled by the minimal view above). */}
-          <ProposalSignForm
-            token={token}
-            defaultName={`${row.first_name} ${row.last_name}`.trim()}
-            businessName={row.business_name}
-          />
-        </div>
-      </div>
+      <ProposalChooser
+        options={chooserOptions}
+        header={{
+          businessName: row.business_name,
+          firstName: row.first_name,
+          lastName: row.last_name,
+          refNumber: row.ref_number,
+          sentAt: row.sent_at,
+          expiresAt: row.expires_at,
+          version: row.version,
+        }}
+        services={row.services}
+        outOfScope={outOfScopeItems(row.services, services)}
+        firstPayment={{
+          date: firstDebitDate,
+          note: fromSigningMonth ? `if you sign in ${signingMonth} (the 1st of the month after you sign)` : null,
+        }}
+        token={token}
+        defaultName={`${row.first_name} ${row.last_name}`.trim()}
+      />
 
       <p className="mt-6 text-center text-xs text-muted-foreground">
         Questions? Reply to your proposal email or{' '}
