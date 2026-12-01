@@ -680,8 +680,13 @@ describe('POST /api/proposals', () => {
     expect(res.status).toBe(200);
     expect(await res.json()).not.toHaveProperty('proposalUrl');
     // Payroll only is always a single option (spec §2).
-    const only = (proposalInsert.mock.calls[0]![0] as { options: { tier_slug: string }[] }).options;
+    const only = (proposalInsert.mock.calls[0]![0] as {
+      options: { tier_slug: string; addon_prices: Record<string, number>; default_addons: string[] }[];
+    }).options;
     expect(only.map((o) => o.tier_slug)).toEqual(['payroll-only']);
+    // No extras on payroll only: nothing priced, so nothing can be ticked or signed.
+    expect(only[0]!.addon_prices).toEqual({});
+    expect(only[0]!.default_addons).toEqual([]);
     const propPayload = proposalInsert.mock.calls[0]![0] as Record<string, unknown>;
     expect(propPayload).toMatchObject({
       services: ['payroll'],

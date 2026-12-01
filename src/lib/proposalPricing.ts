@@ -20,7 +20,7 @@ import {
   type ProposalLineItem,
 } from '@/lib/pricing';
 import { addonPricesFor, type ProposalOption } from '@/lib/proposalOptions';
-import { PRICING_ADDONS } from '@/config/tiers';
+import { PAYROLL_ONLY_TIER, PRICING_ADDONS } from '@/config/tiers';
 import { logError } from '@/lib/log';
 import type { Bracket } from '@/types';
 
@@ -113,7 +113,10 @@ export async function priceProposalOptions(
     // Service lines only: the add-on lines are built from addon_prices when a
     // surface renders the chosen ticks (optionLineItems).
     const lines = buildProposalLineItems(input.services, input.brackets, tierSlug, [], bracketRows);
-    const addonPrices = addonPricesFor(tierSlug, flags);
+    // Payroll only is payroll and nothing else (Zjak, 2026-10-18; PR 3 layout:
+    // "one package and no extras"): it prices no add-on and no scope flag, so
+    // the page shows no extras and the sign route drops any token.
+    const addonPrices = tierSlug === PAYROLL_ONLY_TIER ? {} : addonPricesFor(tierSlug, flags);
     const defaults = addonsForTier(input.addons, tierSlug).filter((t) => typeof addonPrices[t] === 'number');
     options.push({
       tier_slug: tierSlug,

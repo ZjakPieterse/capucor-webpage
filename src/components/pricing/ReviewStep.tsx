@@ -3,7 +3,13 @@
 import { ArrowLeft, Check, Mail } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { ProposalSummary } from './ProposalSummary';
-import { AFTER_YOU_SIGN, REVIEW_GET_PROPOSAL, REVIEW_PRIOR_MONTHS_INCLUDED } from '@/config/calculatorCopy';
+import {
+  AFTER_YOU_SIGN,
+  AFTER_YOU_SIGN_PAYROLL,
+  REVIEW_GET_PROPOSAL,
+  REVIEW_PRIOR_MONTHS_INCLUDED,
+} from '@/config/calculatorCopy';
+import { PAYROLL_ONLY_TIER } from '@/config/tiers';
 import { ALLOWANCE_CHANGE_NOTE } from '@/config/serviceScope';
 import type { Bracket, BracketValue, Service, Tier } from '@/types';
 
@@ -37,6 +43,8 @@ export function ReviewStep({
   onBack,
   onGetProposal,
 }: ReviewStepProps) {
+  // Payroll only is one package, so its lines don't promise a choice.
+  const payrollOnly = selectedTier === PAYROLL_ONLY_TIER;
   return (
     <div className="mx-auto max-w-2xl space-y-6">
       <div>
@@ -58,7 +66,7 @@ export function ReviewStep({
       <div className="rounded-2xl border border-primary/30 bg-primary/[0.06] p-4 flex flex-col gap-3">
         <div>
           <p className="font-semibold text-sm">{REVIEW_GET_PROPOSAL.title}</p>
-          <p className="text-xs text-muted-foreground mt-0.5 leading-relaxed">{REVIEW_GET_PROPOSAL.body}</p>
+          <p className="text-xs text-muted-foreground mt-0.5 leading-relaxed">{payrollOnly ? REVIEW_GET_PROPOSAL.payrollBody : REVIEW_GET_PROPOSAL.body}</p>
         </div>
         <Button size="lg" onClick={onGetProposal} className="gap-2 cta-armed sm:self-start">
           <Mail className="h-4 w-4" />
@@ -90,7 +98,7 @@ export function ReviewStep({
       <div className="rounded-2xl border border-border bg-card/40 p-4">
         <p className="font-semibold text-sm">What happens next</p>
         <ol className="mt-2 space-y-1.5 text-xs text-muted-foreground leading-relaxed list-decimal pl-4">
-          {AFTER_YOU_SIGN.map((step) => (
+          {(payrollOnly ? AFTER_YOU_SIGN_PAYROLL : AFTER_YOU_SIGN).map((step) => (
             <li key={step}>{step}</li>
           ))}
         </ol>

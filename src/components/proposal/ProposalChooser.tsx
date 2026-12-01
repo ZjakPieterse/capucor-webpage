@@ -182,7 +182,19 @@ export function ProposalChooser({
                       type="button"
                       role="radio"
                       aria-checked={selected}
+                      // Radio-group keyboard pattern: one tab stop, arrows move the choice.
+                      tabIndex={selected ? 0 : -1}
                       onClick={() => setTierSlug(o.tier_slug)}
+                      onKeyDown={(e) => {
+                        const step = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0;
+                        if (!step) return;
+                        e.preventDefault();
+                        const i = options.findIndex((x) => x.option.tier_slug === o.tier_slug);
+                        const next = options[(i + step + options.length) % options.length]!.option.tier_slug;
+                        setTierSlug(next);
+                        const group = e.currentTarget.parentElement;
+                        requestAnimationFrame(() => group?.querySelector<HTMLElement>('[aria-checked="true"]')?.focus());
+                      }}
                       className={cn(
                         'flex flex-col rounded-xl border bg-card p-4 text-left outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/50',
                         selected ? 'border-2 border-primary' : 'border-border',

@@ -134,6 +134,8 @@ export const REVIEW_GET_PROPOSAL = {
   lead: 'Check the details, then we’ll email you your proposal.',
   title: 'Get your proposal',
   body: 'We email you your proposal with all three packages priced for your answers. Choose one and sign from that email. It takes about 2 minutes.',
+  // Payroll only is one package (Zjak, 2026-12-01).
+  payrollBody: 'We email you your proposal. Review it and sign from that email. It takes about 2 minutes.',
   action: 'Email me my proposal',
 } as const;
 
@@ -170,6 +172,14 @@ export const AFTER_YOU_SIGN = [
   'You choose your package and sign online from that email.',
   'Within 2 business days we welcome you and book a short onboarding call.',
   'We send your first invoice, payable by EFT.',
+] as const;
+
+// The same list on the payroll-only path, which has one package (Zjak, 2026-12-01).
+export const AFTER_YOU_SIGN_PAYROLL = [
+  AFTER_YOU_SIGN[0],
+  'You review and sign online from that email.',
+  AFTER_YOU_SIGN[2],
+  AFTER_YOU_SIGN[3],
 ] as const;
 
 // The /pricing trust bar. Sentence case, one fact each (funnel review F13,

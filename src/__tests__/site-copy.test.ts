@@ -416,3 +416,14 @@ describe('after signing (full-site audit A02/A03, 2026-10-13)', () => {
     expect(PROPOSAL_FORM_COPY.sentTitle).toBe('Check your inbox');
   });
 });
+
+describe('payroll-only review copy promises no choice (Zjak, 2026-12-01)', () => {
+  it('uses the one-package lines on the payroll path', async () => {
+    const copy = await import('@/config/calculatorCopy');
+    expect(copy.REVIEW_GET_PROPOSAL.payrollBody).toBe(
+      'We email you your proposal. Review it and sign from that email. It takes about 2 minutes.',
+    );
+    expect(copy.AFTER_YOU_SIGN_PAYROLL[1]).toBe('You review and sign online from that email.');
+    expect(src('components/pricing/ReviewStep.tsx')).toMatch(/payrollOnly \? REVIEW_GET_PROPOSAL\.payrollBody/);
+  });
+});

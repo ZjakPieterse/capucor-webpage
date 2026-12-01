@@ -14,7 +14,7 @@ import { z } from 'zod';
 import { ProposalRequestSchema } from '@/lib/validations';
 import { PROPOSAL_FORM_COPY } from '@/config/calculatorCopy';
 import { siteConfig } from '@/config/site';
-import { tierDisplayName } from '@/config/tiers';
+import { PAYROLL_ONLY_TIER, tierDisplayName } from '@/config/tiers';
 import { addonTotal, addonsForTier, monthlyTotal } from '@/lib/pricing';
 import { formatZAR } from '@/lib/utils';
 import type { Bracket, BracketValue, CalculatorAnswers, Service, Tier } from '@/types';
@@ -204,8 +204,10 @@ export function ActivateProposalModal({
                 {delivery.deliveryStatus === 'accepted' ? (
                   <>
                     We&rsquo;ve sent your proposal to{' '}
-                    <span className="font-medium text-foreground">{delivery.email}</span>. Choose your package and sign
-                    from that email; it takes about 2 minutes.
+                    <span className="font-medium text-foreground">{delivery.email}</span>.{' '}
+                    {selectedTier === PAYROLL_ONLY_TIER
+                      ? 'Review it and sign from that email; it takes about 2 minutes.'
+                      : 'Choose your package and sign from that email; it takes about 2 minutes.'}
                     {delivery.validUntil && <> Valid until {delivery.validUntil}.</>}
                   </>
                 ) : (

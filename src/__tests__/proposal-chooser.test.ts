@@ -1,0 +1,76 @@
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { describe, expect, it, vi } from 'vitest';
+
+vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: () => {} }) }));
+// next/font does not run under Vitest.
+vi.mock('@/lib/signatureFont', () => ({ signatureFont: { className: 'sig', style: { fontFamily: 'cursive' } } }));
+
+import { ProposalChooser, type ChooserOption } from '@/components/proposal/ProposalChooser';
+import { addonPricesFor, type ProposalOption } from '@/lib/proposalOptions';
+
+// The choose-and-sign page (proposal-journey PR 3, layout approved by Zjak
+// 2026-12-01), rendered on the server as the first paint.
+const header = {
+  businessName: 'Acme (Pty) Ltd',
+  firstName: 'Jan',
+  lastName: 'Botha',
+  refNumber: 'FT-2026-12-0001',
+  sentAt: '2026-12-01T08:00:00Z',
+  expiresAt: '2026-12-08T08:00:00Z',
+  version: 1,
+};
+
+function render(options: ChooserOption[], services: string[]) {
+  return renderToStaticMarkup(
+    createElement(ProposalChooser, {
+      options,
+      header,
+      services,
+      outOfScope: [],
+      firstPayment: { date: '1 January 2027', note: null },
+      token: 't'.repeat(32),
+      defaultName: 'Jan Botha',
+    }),
+  );
+}
+
+const opt = (tier: string, base: number, pre = false): ProposalOption => ({
+  tier_slug: tier,
+  base_monthly_zar: base,
+  vat_rate: 0,
+  line_items: [{ slug: 'core', name: 'Monthly accounting', bracket_label: null, price_zar: base }],
+  addon_prices: addonPricesFor(tier),
+  default_addons: tier === 'premium' ? ['whatsapp-support'] : [],
+  ...(pre && { preselected: true }),
+});
+
+describe('ProposalChooser', () => {
+  it('an options proposal: numbered sections, packages, extras, the visitor’s choice marked', () => {
+    const html = render(
+      [opt('basic', 4000), opt('pro', 5750, true), opt('premium', 8900)].map((option) => ({ option, fairUsage: [] })),
+      ['accounting', 'bookkeeping'],
+    );
+    for (const text of ['1. Choose your package', '2. Optional extras', '3. Your proposal', '4. Sign', 'Your choice', 'Accept and sign']) {
+      expect(html).toContain(text);
+    }
+    expect(html.match(/role="radio"/g)).toHaveLength(3);
+    expect(html).toMatch(/aria-checked="true"[^>]*tabindex="0"|tabindex="0"[^>]*aria-checked="true"/);
+    expect(html).not.toMatch(/Sign &amp; accept|View &amp; sign/);
+  });
+
+  it('payroll only: one package, no choice and no extras (approved layout)', () => {
+    const payroll: ProposalOption = {
+      tier_slug: 'payroll-only',
+      base_monthly_zar: 450,
+      vat_rate: 0,
+      line_items: [{ slug: 'payroll', name: 'Payroll', bracket_label: '1 employee', price_zar: 450 }],
+      addon_prices: {},
+      default_addons: [],
+      preselected: true,
+    };
+    const html = render([{ option: payroll, fairUsage: [] }], ['payroll']);
+    expect(html).toContain('here’s your payroll proposal');
+    expect(html).not.toMatch(/Choose your package|Optional extras|role="radio"/);
+  });
+});
