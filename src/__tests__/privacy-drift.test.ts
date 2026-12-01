@@ -65,11 +65,13 @@ describe('privacy drift guard', () => {
           "website",
         ],
         "signProposal": [
+          "addons",
           "authorityConfirmed",
           "consentGiven",
           "imageDataUrl",
           "method",
           "signatureName",
+          "tierSlug",
           "token",
           "website",
         ],
@@ -102,8 +104,8 @@ describe('privacy drift guard', () => {
     expect(page).not.toMatch(/new Date\(/);
     expect(page).toContain('PRIVACY_POLICY_UPDATED');
     expect({ CONSENT_VERSION, PRIVACY_POLICY_UPDATED }).toEqual({
-      CONSENT_VERSION: 'v6',
-      PRIVACY_POLICY_UPDATED: '30 November 2026',
+      CONSENT_VERSION: 'v7',
+      PRIVACY_POLICY_UPDATED: '1 December 2026',
     });
   });
 });

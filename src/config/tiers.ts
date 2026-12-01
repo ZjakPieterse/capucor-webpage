@@ -157,11 +157,9 @@ export function tierCardLines(tierSlug: string): TierHighlightItem[] {
   return own.filter((item) => !lower.has(item.text));
 }
 
-// Packages sold by application rather than self-serve acceptance. The
-// calculator shows a "from" price and ends in a request (tweaks round 1);
-// /api/proposals creates no proposal for them, and nothing else does either
-// (staff proposal tools removed 2026-10-07, web-standalone phase 4).
-export const TIERS_BY_APPLICATION: readonly string[] = ['premium'];
+// No package is sold by application any more: Premium is a firm price and
+// signable like the others since proposal-journey PR 3 (reversing 2026-10-15
+// #6; the fit check moves to onboarding). TIERS_BY_APPLICATION went with it.
 
 // Canonical display names for the three package slugs. The Supabase `tiers`
 // table carries its own `name`, but the proposal PDF and emails are rendered

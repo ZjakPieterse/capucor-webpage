@@ -3,7 +3,6 @@ import {
   TIER_HIGHLIGHTS,
   TIER_DISPLAY_NAMES,
   CORE_SERVICES,
-  TIERS_BY_APPLICATION,
   CORE_SERVICE_LINES,
   scheduleCommonItemsFor,
   tierDisplayName,
@@ -80,8 +79,9 @@ describe('package cards (package simplification, 2026-10-06)', () => {
     expect(CORE_SERVICES.map((i) => `${i.text} ${i.tooltip}`).join(' ')).not.toMatch(/dext/i);
   });
 
-  it('sells Premium, and only Premium, by application', () => {
-    expect([...TIERS_BY_APPLICATION]).toEqual(['premium']);
+  // Premium is signable since proposal-journey PR 3 (reversing 2026-10-15 #6).
+  it('sells no package by application', async () => {
+    expect('TIERS_BY_APPLICATION' in (await import('@/config/tiers'))).toBe(false);
   });
 });
 

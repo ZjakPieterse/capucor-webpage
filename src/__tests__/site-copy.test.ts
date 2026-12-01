@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { readSource } from './helpers/sourceText';
-import { AFTER_YOU_SIGN, PREMIUM_REQUEST_COPY, PRICING_TRUST_ITEMS, QUESTION_COPY } from '@/config/calculatorCopy';
+import {
+  AFTER_YOU_SIGN,
+  PRICING_TRUST_ITEMS,
+  PROPOSAL_FORM_COPY,
+  QUESTION_COPY,
+  REVIEW_GET_PROPOSAL,
+} from '@/config/calculatorCopy';
 import { siteConfig } from '@/config/site';
 import { ACCOUNTING, SERVICE_PAGES } from '@/config/servicePages';
 
@@ -10,9 +16,8 @@ import { ACCOUNTING, SERVICE_PAGES } from '@/config/servicePages';
 const src = (path: string) => readSource('src', path);
 
 describe('no unkept promises (F10, N13, F19, F22)', () => {
-  it('quotes no reply time on the contact form or the Premium request', () => {
+  it('quotes no reply time on the contact form', () => {
     expect(src('components/contact/ContactForm.tsx')).not.toMatch(/working\s+day/);
-    expect(Object.values(PREMIUM_REQUEST_COPY).join(' ')).not.toMatch(/business day/);
   });
 
   it('makes the service-page deadlines conditional on the client', () => {
@@ -55,17 +60,20 @@ describe('the package rhythm is true for every package (F04, F20)', () => {
 });
 
 describe('review step and proposal fallbacks (design review F3, G3, 2026-10-25)', () => {
-  it('names what each review button does, and the modal echoes it', () => {
+  // One path (Zjak, 2026-12-01): the review step only emails the proposal,
+  // for every package, and the modal echoes the same button.
+  it('names what the one review button does, and the modal echoes it', () => {
+    expect(REVIEW_GET_PROPOSAL.action).toBe('Email me my proposal');
+    expect(PROPOSAL_FORM_COPY.submit).toBe(REVIEW_GET_PROPOSAL.action);
     const review = src('components/pricing/ReviewStep.tsx');
-    expect(review).toContain('Accept and sign');
-    expect(review).toContain('Email me the proposal');
-    expect(review).not.toMatch(/Send proposal|^\s*Accept\s*$/m);
-    expect(src('components/pricing/ActivateProposalModal.tsx')).toContain("'Email me the proposal'");
+    expect(review).not.toMatch(/Accept and sign|byApplication|onAction/);
+    const modal = src('components/pricing/ActivateProposalModal.tsx');
+    expect(modal).not.toMatch(/proposalUrl|isAccept|isRequest|window\.location/);
   });
 
-  it('puts the actions before the inclusions list and drops the no-payment line (Zjak, 2026-10-25)', () => {
+  it('puts the action before the inclusions list and drops the no-payment line (Zjak, 2026-10-25)', () => {
     const review = src('components/pricing/ReviewStep.tsx');
-    const actions = review.indexOf('{byApplication ? (');
+    const actions = review.indexOf('{REVIEW_GET_PROPOSAL.action}');
     const inclusions = review.indexOf('{inclusions && (');
     expect(actions).toBeGreaterThan(-1);
     expect(inclusions).toBeGreaterThan(actions);
@@ -97,7 +105,7 @@ describe('calculator journey (design review C2, Zjak 2026-10-25)', () => {
       revenue: 'Your turnover sets the size of your compliance and reporting work, and so your fee.',
       transactions: 'Count every bank line, invoice, supplier bill and journal. This sets your monthly processing allowance.',
       vat: 'If you are, your VAT returns are included. Your answer does not change the price.',
-      payroll: 'Payslips every month, plus your EMP201, EMP501 and UIF submissions.',
+      payroll: 'Payslips every month, plus your monthly PAYE, UIF and COIDA submissions.',
       employees: 'Count everyone paid through payroll each month. Your headcount sets the payroll fee.',
     });
     expect(QUESTION_COPY.transactions.title).toBe('How many transactions do you have each month?');
@@ -107,7 +115,8 @@ describe('calculator journey (design review C2, Zjak 2026-10-25)', () => {
 
 describe('the proposal reads as a light document (design review G2, Zjak 2026-10-25)', () => {
   it('sets the document card on the paper palette with the light logo', () => {
-    expect(src('app/proposal/[token]/page.tsx')).toMatch(/document-paper/);
+    expect(src('components/proposal/ProposalChooser.tsx')).toMatch(/document-paper/);
+    expect(src('components/proposal/ProposalChooser.tsx')).not.toMatch(/hover:/);
     const sections = src('components/proposal/ProposalSections.tsx');
     expect(sections).toContain('capucor-logo-on-light.png');
     expect(sections).not.toMatch(/hover:/);
@@ -125,9 +134,14 @@ describe('funnel copy (F13, F14, F25)', () => {
     }
   });
 
-  it('says what happens after signing, without timelines', () => {
-    expect(AFTER_YOU_SIGN.join(' ')).toMatch(/debit order/);
-    expect(AFTER_YOU_SIGN.join(' ')).not.toMatch(/\d|day|hour|week/);
+  // "No timelines" is reversed (proposal-journey §5): the list says when, and
+  // payment is by EFT (Zjak, 2026-11-30).
+  it('says what happens next, with when, and EFT for payment', () => {
+    const text = AFTER_YOU_SIGN.join(' ');
+    expect(text).toMatch(/valid for 7 days/);
+    expect(text).toMatch(/Within 2 business days/);
+    expect(text).toMatch(/payable by EFT/);
+    expect(text).not.toMatch(/debit order/);
   });
 
   // Decision 2026-10-08: the booking page explains the fit call (it will scale
@@ -393,9 +407,23 @@ describe('after signing (full-site audit A02/A03, 2026-10-13)', () => {
     expect(page).not.toContain('Proposal expired');
   });
 
-  it('the Accept success panel has one filled button when delivery is unconfirmed (F17)', () => {
-    expect(src('components/pricing/ActivateProposalModal.tsx')).toMatch(
-      /variant=\{delivery\.deliveryStatus === 'pending' \? 'outline' : 'default'\}/,
+  // Email-only (Zjak, 2026-12-01): the success panel never links to the
+  // proposal, so its one button is Done, and it says where to look.
+  it('the success panel has one button and no proposal link (F17, email-only)', () => {
+    const modal = src('components/pricing/ActivateProposalModal.tsx');
+    expect(modal).not.toMatch(/Open your proposal/);
+    expect(modal).toMatch(/Check your spam folder or email/);
+    expect(PROPOSAL_FORM_COPY.sentTitle).toBe('Check your inbox');
+  });
+});
+
+describe('payroll-only review copy promises no choice (Zjak, 2026-12-01)', () => {
+  it('uses the one-package lines on the payroll path', async () => {
+    const copy = await import('@/config/calculatorCopy');
+    expect(copy.REVIEW_GET_PROPOSAL.payrollBody).toBe(
+      'We email you your proposal. Review it and sign from that email. It takes about 2 minutes.',
     );
+    expect(copy.AFTER_YOU_SIGN_PAYROLL[1]).toBe('You review and sign online from that email.');
+    expect(src('components/pricing/ReviewStep.tsx')).toMatch(/payrollOnly \? REVIEW_GET_PROPOSAL\.payrollBody/);
   });
 });

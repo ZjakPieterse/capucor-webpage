@@ -65,7 +65,7 @@ const ACTIVITIES: Activity[] = [
   {
     title: 'When you sign a proposal',
     collect:
-      'The name you sign with, your signature (typed, drawn or uploaded), your confirmation that you may sign for the business, the terms version, the time, and your IP address. Later, we add a note when onboarding has checked your business and identity, or when we cancel a signature you tell us you did not make, with when, who and why.',
+      'The package and extras you choose, the name you sign with, your signature (typed, drawn or uploaded), your confirmation that you may sign for the business, the terms version, the time, and your IP address. Later, we add a note when onboarding has checked your business and identity, or when we cancel a signature you tell us you did not make, with when, who and why.',
     why: 'To conclude our agreement and keep evidence of your electronic signature. We check identity at onboarding rather than when you sign, so we record that check, and any cancellation, with the signed proposal. The signed proposal is also the debit-order mandate, so we need it for billing.',
   },
   {

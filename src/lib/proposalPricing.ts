@@ -16,8 +16,11 @@ import {
   addonTotal,
   addonsForTier,
   buildProposalLineItems,
+  parseAddonToken,
   type ProposalLineItem,
 } from '@/lib/pricing';
+import { addonPricesFor, type ProposalOption } from '@/lib/proposalOptions';
+import { PAYROLL_ONLY_TIER, PRICING_ADDONS } from '@/config/tiers';
 import { logError } from '@/lib/log';
 import type { Bracket } from '@/types';
 
@@ -45,21 +48,97 @@ export type PriceResult =
   | { ok: true; data: PricedSelection }
   | { ok: false; error: string; status: number };
 
-export async function priceProposalSelection(
+async function fetchBracketRows(
   admin: SupabaseClient<Database>,
-  input: ProposalSelectionInput,
-): Promise<PriceResult> {
-  let bracketRows: BracketRow[];
+  services: string[],
+): Promise<BracketRow[] | null> {
   try {
     const { data, error } = await admin
       .from('brackets')
       .select('service_slug, ordinal, label, basic_price, pro_price, premium_price')
-      .in('service_slug', input.services);
+      .in('service_slug', services);
 
     if (error || !data) throw error ?? new Error('Brackets fetch returned no rows');
-    bracketRows = data;
+    return data;
   } catch (err) {
-    logError('pricing.brackets_fetch_failed', err, { services: input.services });
+    logError('pricing.brackets_fetch_failed', err, { services });
+    return null;
+  }
+}
+
+export interface OptionsInput {
+  services: string[];
+  brackets: Record<string, number>;
+  /** The packages to offer, in display order (Basic, Pro, Premium; or payroll-only alone). */
+  tierSlugs: string[];
+  /** The visitor's package, pre-selected. Must be one of tierSlugs. */
+  preselectedTier: string;
+  /** The visitor's add-on tokens (incl. answer-driven scope flags). */
+  addons: string[];
+}
+
+export type OptionsResult =
+  | { ok: true; options: ProposalOption[]; preselected: ProposalOption }
+  | { ok: false; error: string; status: number };
+
+/**
+ * Prices every package offered on an options proposal from the live brackets,
+ * once, at send (proposal-journey PR 3). Each option carries its frozen
+ * service lines, base fee, the price of every offered add-on on that package
+ * and the visitor's picks as its default ticks; the visitor's package is
+ * marked preselected. From here on nothing re-prices it: the page, signing,
+ * the PDF and the emails read the snapshot.
+ */
+export async function priceProposalOptions(
+  admin: SupabaseClient<Database>,
+  input: OptionsInput,
+): Promise<OptionsResult> {
+  const bracketRows = await fetchBracketRows(admin, input.services);
+  if (!bracketRows) {
+    return { ok: false, error: 'Could not price your proposal. Please try again.', status: 500 };
+  }
+  // Scope flags from the answers (not VAT-registered) travel with every option.
+  const flags = input.addons.filter((t) => PRICING_ADDONS.find((a) => a.slug === parseAddonToken(t).slug)?.scopeFlag);
+
+  const options: ProposalOption[] = [];
+  for (const tierSlug of input.tierSlugs) {
+    const base = monthlyTotal(input.services, input.brackets, tierSlug, bracketRows);
+    if (base <= 0) {
+      return {
+        ok: false,
+        error: 'No priced services in your selection. Please pick at least one regular bracket.',
+        status: 422,
+      };
+    }
+    // Service lines only: the add-on lines are built from addon_prices when a
+    // surface renders the chosen ticks (optionLineItems).
+    const lines = buildProposalLineItems(input.services, input.brackets, tierSlug, [], bracketRows);
+    // Payroll only is payroll and nothing else (Zjak, 2026-10-18; PR 3 layout:
+    // "one package and no extras"): it prices no add-on and no scope flag, so
+    // the page shows no extras and the sign route drops any token.
+    const addonPrices = tierSlug === PAYROLL_ONLY_TIER ? {} : addonPricesFor(tierSlug, flags);
+    const defaults = addonsForTier(input.addons, tierSlug).filter((t) => typeof addonPrices[t] === 'number');
+    options.push({
+      tier_slug: tierSlug,
+      base_monthly_zar: base,
+      vat_rate: 0,
+      line_items: lines.map((l) => ({ slug: l.slug, name: l.name, bracket_label: l.label, price_zar: l.price })),
+      addon_prices: addonPrices,
+      default_addons: defaults,
+      ...(tierSlug === input.preselectedTier && { preselected: true }),
+    });
+  }
+  const preselected = options.find((o) => o.preselected);
+  if (!preselected) return { ok: false, error: 'Choose a package', status: 422 };
+  return { ok: true, options, preselected };
+}
+
+export async function priceProposalSelection(
+  admin: SupabaseClient<Database>,
+  input: ProposalSelectionInput,
+): Promise<PriceResult> {
+  const bracketRows = await fetchBracketRows(admin, input.services);
+  if (!bracketRows) {
     return { ok: false, error: 'Could not price your proposal. Please try again.', status: 500 };
   }
 

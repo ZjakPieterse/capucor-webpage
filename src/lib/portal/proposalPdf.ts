@@ -4,6 +4,7 @@ import { createSupabaseAnonClient } from '@/lib/supabase/anon';
 import { priceProposalSelection } from '@/lib/proposalPricing';
 import { buildSignedProposalPdfPayload } from '@/lib/portal/proposalPdfPayload';
 import { addonSlugsFromStored, bracketMapFromStored } from '@/lib/portal/proposalJson';
+import { optionLineItems, optionMonthly, parseOptions } from '@/lib/proposalOptions';
 import { logError } from '@/lib/log';
 import { driveFileUrl } from '@/lib/email/messages.mjs';
 import type { Bracket, Service } from '@/types';
@@ -58,6 +59,8 @@ interface ProposalArchiveRow {
   signer_authority_confirmed: boolean;
   terms_version: string | null;
   proposal_pdf_drive_id: string | null;
+  /** The frozen packages (PR 3); null on a row sent before options. */
+  options: Json;
 }
 
 export interface ArchiveResult {
@@ -131,7 +134,7 @@ export async function fetchSignedProposalPdf(
 }
 
 const PDF_COLUMNS =
-  'id, ref_number, version, first_name, last_name, business_name, services, brackets, tier_slug, addons, total_charge_zar, sent_at, expires_at, signed_at, signature_name, signature_method, signature_image, signature_ip, effective_from, client_legal_name, client_registration_number, client_registered_address, signer_authority_confirmed, terms_version, proposal_pdf_drive_id';
+  'id, ref_number, version, first_name, last_name, business_name, services, brackets, tier_slug, addons, total_charge_zar, sent_at, expires_at, signed_at, signature_name, signature_method, signature_image, signature_ip, effective_from, client_legal_name, client_registration_number, client_registered_address, signer_authority_confirmed, terms_version, proposal_pdf_drive_id, options';
 
 export async function archiveSignedProposal(
   admin: SupabaseClient<Database>,
@@ -189,22 +192,36 @@ export async function archiveSignedProposal(
     const services = (servicesRes.data ?? []) as Service[];
     const brackets = (bracketsRes.data ?? []) as Bracket[];
 
-    const priced = await priceProposalSelection(admin, {
-      services: row.services,
-      brackets: row.brackets,
-      tierSlug: row.tier_slug,
-      addons: row.addons ?? [],
-    });
-    if (!priced.ok) return { ok: false, error: priced.error };
+    // The fee lines. An options proposal (PR 3) lists the signed option's
+    // FROZEN lines and add-on prices, so a price-list change between sending
+    // and signing cannot move a line. A row sent before options re-prices its
+    // stored selection from the brackets, as it always has.
+    const signedOption = parseOptions(row.options)?.find((o) => o.tier_slug === row.tier_slug) ?? null;
+    let lineItems: { name: string; label: string | null; price: number }[];
+    let linesTotalZAR: number;
+    if (signedOption) {
+      lineItems = optionLineItems(signedOption, row.addons ?? []);
+      linesTotalZAR = optionMonthly(signedOption, row.addons ?? []);
+    } else {
+      const priced = await priceProposalSelection(admin, {
+        services: row.services,
+        brackets: row.brackets,
+        tierSlug: row.tier_slug,
+        addons: row.addons ?? [],
+      });
+      if (!priced.ok) return { ok: false, error: priced.error };
+      lineItems = priced.data.lineItems;
+      linesTotalZAR = priced.data.totalChargeZAR;
+    }
 
     // The PDF is the engagement letter: it states the total the client SIGNED
     // (stored), never a re-priced one. A disagreement is logged, not hidden.
     const signedTotalZAR = Number(row.total_charge_zar);
-    if (Math.abs(priced.data.totalChargeZAR - signedTotalZAR) > 0.005) {
+    if (Math.abs(linesTotalZAR - signedTotalZAR) > 0.005) {
       logError('proposal_pdf.total_mismatch', new Error('Re-priced total differs from signed total'), {
         proposalId: row.id,
         signedTotalZAR,
-        repricedTotalZAR: priced.data.totalChargeZAR,
+        repricedTotalZAR: linesTotalZAR,
       });
     }
 
@@ -212,7 +229,7 @@ export async function archiveSignedProposal(
       row,
       { services, brackets },
       {
-        lineItems: priced.data.lineItems,
+        lineItems,
         totalChargeZAR: signedTotalZAR,
       },
     );

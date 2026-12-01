@@ -33,6 +33,8 @@ export interface SignInput {
   ip: string;
   clientLegalName: string;
   termsVersion: string;
+  /** The fee the RPC will compute for this choice; used only if the read-back fails. */
+  expectedTotalZAR?: number;
 }
 
 const REFUSALS = new Set<string>([
@@ -74,6 +76,25 @@ export async function signProposal(
     return { ok: false, outcome: 'error' };
   }
 
-  const fulfilment = await processProposalFulfilment(admin, proposal, signedAt);
+  // The package the RPC actually wrote (it prices the choice from the frozen
+  // snapshot), so the signed emails name exactly what the retry runner would
+  // read from the row. A failed read falls back to what was sent.
+  let signedPackage: Pick<ProposalForFulfilment, 'tier_slug' | 'addons' | 'total_charge_zar'> = {
+    tier_slug: input.tierSlug,
+    addons: input.addons,
+    total_charge_zar: input.expectedTotalZAR ?? null,
+  };
+  try {
+    const { data } = await admin
+      .from('proposals')
+      .select('tier_slug, addons, total_charge_zar')
+      .eq('id', proposal.id)
+      .maybeSingle();
+    if (data) signedPackage = data;
+  } catch (error) {
+    console.error('[PROPOSALS/SIGN] signed package read failed:', error);
+  }
+
+  const fulfilment = await processProposalFulfilment(admin, { ...proposal, ...signedPackage }, signedAt);
   return { ok: true, signedAt, deliveryStatus: fulfilment.deliveryStatus };
 }

@@ -5,7 +5,6 @@ import { motion } from 'motion/react';
 import { Button } from '@/components/ui/button';
 import { AnimatedPrice } from '@/components/ui/AnimatedPrice';
 import { addonTotal, monthlyTotal } from '@/lib/pricing';
-import { TIERS_BY_APPLICATION } from '@/config/tiers';
 import { glideTo } from '@/lib/pageScroll';
 import type { Bracket, BracketValue, Tier } from '@/types';
 
@@ -73,10 +72,6 @@ export function MobileTotalBar({
             animate={{ scale: 1, opacity: 1 }}
             className="font-bold text-lg leading-tight tabular-nums whitespace-nowrap"
           >
-            {/* A package sold by application shows "from", as on its card. */}
-            {TIERS_BY_APPLICATION.includes(tier.slug) && (
-              <span className="text-xs font-normal text-muted-foreground mr-1">From</span>
-            )}
             <AnimatedPrice amount={total} className="text-lg font-bold" />
             <span className="text-xs font-normal text-muted-foreground ml-1">/month</span>
           </motion.div>

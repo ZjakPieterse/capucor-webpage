@@ -50,7 +50,7 @@ export const QUESTION_COPY = {
   },
   payroll: {
     title: 'Do you need payroll services?',
-    why: 'Payslips every month, plus your EMP201, EMP501 and UIF submissions.',
+    why: 'Payslips every month, plus your monthly PAYE, UIF and COIDA submissions.',
   },
   employees: {
     title: 'How many employees are on your payroll?',
@@ -124,21 +124,29 @@ export const RHYTHM_ROWS: RhythmRow[] = [
   },
 ];
 
-// Premium is sold by application (decision 2026-10-06, Phase 0). The
-// calculator ends in a request (tweaks round 1): no signable proposal, and
-// Capucor follows up.
-export const PREMIUM_REQUEST_COPY = {
-  reviewTitle: 'Request Premium',
-  reviewBody:
-    'Premium starts with a short conversation, so we can confirm the daily rhythm fits your business and finalise your price. Send your details and we will be in touch to set up a short call.',
-  action: 'Request Premium',
-  modalTitle: 'Request Premium',
-  modalBody: 'Add your details and we will be in touch to set up a short call. No payment and no commitment.',
-  submit: 'Send my request',
-  submitting: 'Sending your request...',
-  doneTitle: 'Request received',
-  doneBody: 'Thank you. We will be in touch to set up a short call about Premium.',
-  priceLabel: 'Estimated monthly charge, from',
+// The end of the calculator: one path for every package, Premium included
+// (proposal-journey PR 3; email-only, Zjak 2026-12-01, copy approved the same
+// day). The proposal is only ever emailed; the visitor chooses a package and
+// signs from that email, so the link reaches only someone who can read it.
+// Premium is a firm price and signable (reversing 2026-10-15 #6; the fit
+// check moves to onboarding).
+export const REVIEW_GET_PROPOSAL = {
+  lead: 'Check the details, then we’ll email you your proposal.',
+  title: 'Get your proposal',
+  body: 'We email you your proposal with all three packages priced for your answers. Choose one and sign from that email. It takes about 2 minutes.',
+  // Payroll only is one package (Zjak, 2026-12-01).
+  payrollBody: 'We email you your proposal. Review it and sign from that email. It takes about 2 minutes.',
+  action: 'Email me my proposal',
+} as const;
+
+export const PROPOSAL_FORM_COPY = {
+  title: 'Get your proposal',
+  body: 'Tell us where to send it. You’ll choose your package and sign from the email. No payment required to get started.',
+  payrollBody: 'Tell us where to send it. You’ll review and sign from the email. No payment required to get started.',
+  submit: 'Email me my proposal',
+  submitting: 'Sending your proposal...',
+  sentTitle: 'Check your inbox',
+  pendingTitle: 'Your proposal is ready',
 } as const;
 
 // Every review lists what the package includes under the price summary, in
@@ -154,21 +162,25 @@ export function reviewInclusionsHeading(packageName: string): string {
   return `What your ${packageName} subscription includes`;
 }
 
-// The review step's "what happens next" note (funnel review F14, 2026-10-08).
+// The review step's "what happens next" list (funnel review F14, 2026-10-08).
 // ⚠️ "No timelines" is reversed (proposal-journey §5, Zjak 2026-11-30): every
-// screen now says what happens next AND when. The proposal page and signed
-// page already do (PR 1); this list gets its "Signing takes 2 minutes" line
-// with the options proposals (PR 3).
-// The list itself: the proposal is emailed on both paths, signing is
-// online, and we set up billing and onboarding by hand
-// after the owner email (docs/payments.md; payments are by EFT until Paysoft
-// Flow is switched on, Zjak 2026-10-26). Worded for both buttons: Accept
-// opens the proposal at once, so "We email you your proposal" read wrong
-// there (premium polish review, 2026-10-12).
+// screen says what happens next AND when. Since PR 3 (Zjak, 2026-12-01) the
+// proposal is only ever emailed, and steps 3-4 match the signed page's steps
+// (SIGNED_NEXT_STEPS in lib/email/messages.mjs). Payment is by EFT until debit
+// orders are rolled out (Zjak, 2026-11-30).
 export const AFTER_YOU_SIGN = [
-  'You sign your proposal online, now or from the copy we email you.',
-  'We send your first invoice. Payment is by EFT until we set up a debit order with you.',
-  'Your onboarding starts with one email and a short list.',
+  'We email you your proposal. It’s valid for 7 days.',
+  'You choose your package and sign online from that email.',
+  'Within 2 business days we welcome you and book a short onboarding call.',
+  'We send your first invoice, payable by EFT.',
+] as const;
+
+// The same list on the payroll-only path, which has one package (Zjak, 2026-12-01).
+export const AFTER_YOU_SIGN_PAYROLL = [
+  AFTER_YOU_SIGN[0],
+  'You review and sign online from that email.',
+  AFTER_YOU_SIGN[2],
+  AFTER_YOU_SIGN[3],
 ] as const;
 
 // The /pricing trust bar. Sentence case, one fact each (funnel review F13,

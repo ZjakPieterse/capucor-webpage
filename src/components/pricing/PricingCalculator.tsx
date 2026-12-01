@@ -37,7 +37,7 @@ import { BracketQuestion, YesNoQuestion } from './QuestionStep';
 import { PlanChoice } from './PlanChoice';
 import { Step2Tiers } from './Step2Tiers';
 import { AddonsStep } from './AddonsStep';
-import { ReviewStep, type ProposalAction } from './ReviewStep';
+import { ReviewStep } from './ReviewStep';
 import { ActivateProposalModal } from './ActivateProposalModal';
 import { MobileTotalBar } from './MobileTotalBar';
 import { StickyConfigChip } from './StickyConfigChip';
@@ -113,14 +113,9 @@ function PricingCalculatorInner({ data, testimonials = [], seed }: PricingCalcul
     canProceedCurrent,
   } = usePricingState(seed);
 
-  // The details modal, and which review-step action opened it. The mode is
-  // kept while the modal closes so its title does not change mid-animation.
+  // The "Get your proposal" details form (one path since PR 3).
   const [modalOpen, setModalOpen] = useState(false);
-  const [modalMode, setModalMode] = useState<ProposalAction>('send');
-  const openModal = (mode: ProposalAction) => {
-    setModalMode(mode);
-    setModalOpen(true);
-  };
+  const openModal = () => setModalOpen(true);
 
   // Set when the visitor taps an answer chip on the package step: once the
   // changed answer is confirmed, the calculator returns to the packages
@@ -339,7 +334,7 @@ function PricingCalculatorInner({ data, testimonials = [], seed }: PricingCalcul
             selectedAddons={pricedAddons}
             inclusions={reviewInclusions([...state.selectedServices], selectedTier, pricedAddons)}
             onBack={back}
-            onAction={openModal}
+            onGetProposal={openModal}
           />
         ) : null;
     }
@@ -396,7 +391,9 @@ function PricingCalculatorInner({ data, testimonials = [], seed }: PricingCalcul
           </div>
         </section>
 
-        <BottomCTA />
+        {/* Not on the review step: there the last action on the page must be
+            the primary one (PR 0 baseline F13). The header keeps its fit-call button. */}
+        {step !== 'review' && <BottomCTA />}
       </>
 
       {showPackageBar && (
@@ -446,7 +443,6 @@ function PricingCalculatorInner({ data, testimonials = [], seed }: PricingCalcul
 
       <ActivateProposalModal
         open={modalOpen}
-        mode={modalMode}
         onOpenChange={setModalOpen}
         services={services}
         brackets={brackets}

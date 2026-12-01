@@ -22,7 +22,7 @@ interface ProposalSummaryProps {
   selectedAddons?: string[];
   /** Server-stored total — pass to display the figure locked in at send time. */
   monthlyZAR?: number;
-  /** Replaces "Total monthly charge", e.g. for a Premium "from" estimate. */
+  /** Replaces "Total monthly charge". */
   totalLabel?: string;
   /** Lists accounting and bookkeeping as their own lines instead of one
    *  "Monthly accounting" line (the review step, Zjak 2026-10-25). */
@@ -99,8 +99,8 @@ export function ProposalSummary({
       </ul>
 
       <div className={cn('space-y-1.5 border-t border-primary/20 pt-3', lineText)}>
-        {/* The amount never wraps: a long label ("Estimated monthly charge,
-            from") wraps on its own side instead (design review, 2026-10-13). */}
+        {/* The amount never wraps: a long label wraps on its own side instead
+            (design review, 2026-10-13). */}
         <div className="flex items-baseline justify-between gap-3">
           <span className="min-w-0 font-semibold">{totalLabel}</span>
           <span className="shrink-0 whitespace-nowrap text-xl font-bold tracking-tight tabular-nums">

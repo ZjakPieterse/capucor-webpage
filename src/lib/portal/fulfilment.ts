@@ -36,6 +36,10 @@ export interface ProposalForFulfilment {
   first_name: string;
   last_name: string;
   business_name: string;
+  /** The package signed, for the package line on both signed emails (PR 3). */
+  tier_slug?: string;
+  addons?: unknown;
+  total_charge_zar?: number | string | null;
 }
 
 export interface FulfilmentResult {

@@ -101,10 +101,10 @@ export const ProposalRequestSchema = z.object({
     })
     .strict()
     .optional(),
-  // Which review-step action created the proposal: 'send' emails it, 'accept'
-  // also opens it to sign; both are stored with the lead and behave the same.
-  // 'request' is the only action for a package sold by application (Premium):
-  // the route stores a lead and tells Capucor, and creates no proposal.
+  // The review-step action, stored with the lead. Since PR 3 the calculator
+  // only sends 'send' (the proposal is only ever emailed, Zjak 2026-12-01);
+  // 'accept' and 'request' from a page loaded before it are accepted and
+  // treated the same.
   intent: z.enum(['send', 'accept', 'request']).optional(),
   // Contact
   firstName: z.string().min(1, 'First name is required').max(80),
@@ -164,6 +164,12 @@ export const SignProposalSchema = z.object({
   authorityConfirmed: z.literal(true, {
     message: 'Please confirm that you may sign for this business.',
   }),
+  // The package and extras chosen on the page (options proposals, PR 3). The
+  // server keeps only what the frozen snapshot prices, and sign_proposal
+  // refuses anything else. Optional so a page loaded before PR 3 still signs
+  // its stored package.
+  tierSlug: z.string().trim().min(1).max(40).optional(),
+  addons: z.array(z.string().max(40)).max(20).optional(),
   website: z.string().max(0).optional(), // honeypot — must be empty
 });
 

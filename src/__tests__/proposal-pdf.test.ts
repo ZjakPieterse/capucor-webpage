@@ -347,3 +347,56 @@ describe('fetchSignedProposalPdf (the client attachment, decision 2026-10-13)', 
     await expect(fetchSignedProposalPdf('file_1')).resolves.toEqual({ ok: false, code: 'pdf_not_configured' });
   });
 });
+
+describe('an options proposal (PR 3): the PDF reads the signed option’s frozen snapshot', () => {
+  // Signed on Pro with 3 personal tax returns. The snapshot was priced at send.
+  const options = [
+    {
+      tier_slug: 'basic',
+      base_monthly_zar: 1000,
+      vat_rate: 0,
+      line_items: [{ slug: 'core', name: 'Monthly accounting', bracket_label: 'R0 to R1m', price_zar: 1000 }],
+      addon_prices: { 'personal-tax:3': 225 },
+      default_addons: [],
+    },
+    {
+      tier_slug: 'pro',
+      base_monthly_zar: 1325,
+      vat_rate: 0,
+      line_items: [{ slug: 'core', name: 'Monthly accounting', bracket_label: 'R0 to R1m', price_zar: 1325 }],
+      addon_prices: { 'personal-tax:3': 225 },
+      default_addons: [],
+      preselected: true,
+    },
+  ];
+  const row = () =>
+    signedRow({ options, tier_slug: 'pro', addons: ['personal-tax:3'], total_charge_zar: 1550 });
+
+  it('a bracket changed between send and PDF: lines and total still equal what was signed', async () => {
+    // A live re-price would now say R 2 000 for the service line.
+    vi.mocked(priceProposalSelection).mockResolvedValue({
+      ok: true,
+      data: {
+        addonSlugs: [],
+        lineItems: [{ slug: 'core', name: 'Monthly accounting', label: null, price: 2000 }],
+        monthlyTotalZAR: 2225,
+        vatZAR: 0,
+        totalChargeZAR: 2225,
+      },
+    });
+    const res = await archiveSignedProposal(asClient(makeAdmin(row())), 'prop_1');
+    expect(res.ok).toBe(true);
+    expect(priceProposalSelection).not.toHaveBeenCalled();
+    const html = JSON.parse((fetchMock.mock.calls[0]![1] as { body: string }).body).html as string;
+    expect(html).toContain(formatZAR(1325));
+    expect(html).toContain('Personal tax returns');
+    expect(html).toContain(formatZAR(225));
+    expect(html).toMatch(new RegExp(`font-weight:700[^>]*>${formatZAR(1550)}</td>`));
+    expect(html).not.toContain(formatZAR(2000));
+  });
+
+  it('a row sent before options still re-prices its stored selection', async () => {
+    await archiveSignedProposal(asClient(makeAdmin(signedRow({ options: null }))), 'prop_1');
+    expect(priceProposalSelection).toHaveBeenCalledTimes(1);
+  });
+});

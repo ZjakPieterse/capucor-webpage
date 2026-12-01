@@ -119,15 +119,51 @@ describe('a retried proposal email matches the first send', () => {
 
     expect(retriedClient).toEqual(firstClient);
     expect(retriedOwner).toEqual(firstOwner);
-    // Not vacuous: the add-on lines are there, and the scope flag is not a line.
+    // Not vacuous: the owner email has every add-on line (the scope flag is
+    // not a line); the client email lists the three packages (PR 3).
     for (const text of ['WhatsApp support', 'Category tracking', 'Personal tax returns', '3 people', 'Monthly accounting']) {
-      expect(retriedClient.html).toContain(text);
       expect(retriedOwner.text).toContain(text);
     }
+    for (const text of ['Basic', 'Pro', 'Premium', '(your choice)', 'Prices include the extras you chose.', 'Choose and sign']) {
+      expect(retriedClient.html).toContain(text);
+    }
     expect(retriedClient.html).not.toContain('Not VAT-registered');
+
+    // Signed on another package later: the row's single-package columns now
+    // hold the chosen one, but a retried "proposal emailed" still matches the
+    // first send, because it rebuilds from the frozen snapshot.
+    const signed = { ...stored, status: 'signed', tier_slug: 'premium', addons: [], total_charge_zar: 1 };
+    expect(await retry(signed, 'proposal.created_client', 'pat@example.com')).toEqual(firstClient);
+    expect(await retry(signed, 'proposal.created_owner', OWNER)).toEqual(firstOwner);
   });
 
-  // Rows written before the catalogue changed (Dext on Basic, the retired Xero
+  it('a price change after sending moves nothing: the retry reads the snapshot, not the brackets', async () => {
+    const res = await POST(
+      makeJsonRequest('http://test/api/proposals', {
+        services: ['accounting', 'bookkeeping'],
+        brackets: { accounting: 1, bookkeeping: 2 },
+        tierSlug: 'pro',
+        firstName: 'Pat',
+        lastName: 'Patterson',
+        businessName: 'Pat Trading Co',
+        email: 'pat@example.com',
+      }),
+    );
+    expect(res.status).toBe(200);
+    const firstOwner = sendEmailMock.mock.calls.find((c) => c[0].eventType === 'proposal.created_owner')![0].message;
+    const stored = { id: PROPOSAL_ID, ref_number: REF, ...proposalInsert.mock.calls[0]![0] };
+    const db = runnerDb(stored);
+    db.request.mockImplementation(async () => BRACKETS.map((b) => ({ ...b, pro_price: b.pro_price + 1000 })));
+    const retried = await buildDeliveryMessage(
+      { source_type: 'proposal', source_id: PROPOSAL_ID, event_type: 'proposal.created_owner', recipient: OWNER, created_at: (stored as Record<string, unknown>).sent_at },
+      db,
+      { marketingUrl: siteConfig.marketingUrl },
+    );
+    expect(retried).toEqual(firstOwner);
+    expect(db.request).not.toHaveBeenCalled();
+  });
+
+  // Rows sent before options (PR 3) and written before the catalogue changed (Dext on Basic, the retired Xero
   // invoicing charge folded into accounting, a token with no count) and a
   // Premium row: the retry shows the lines the proposal page and PDF show,
   // both priced by priceProposalSelection from the stored tokens.

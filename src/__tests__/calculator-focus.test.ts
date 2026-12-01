@@ -64,7 +64,7 @@ describe('every calculator screen has a focusable, marked heading', () => {
       ...selection, selectedAddons: [], pricedAddons: [], onToggleAddon: noop, onSetQuantity: noop, onBack: noop, onNext: noop,
     }))],
     ['review', renderToStaticMarkup(createElement(ReviewStep, {
-      ...selection, services, tiers, selectedAddons: [], onBack: noop, onAction: noop,
+      ...selection, services, tiers, selectedAddons: [], onBack: noop, onGetProposal: noop,
     }))],
   ];
 
@@ -122,12 +122,20 @@ describe('the calculator wires focus and the live region', () => {
 describe('stepPosition and the announcement', () => {
   const at = (step: CalculatorStep, a = answers()) => stepPosition(step, { answers: a });
 
+  // Unanswered questions count their longer branch, so the total only ever
+  // shrinks: 9 until a payroll No drops the headcount screen (PR 0 F14).
   it('counts the steps along the visitor path, from the plan cards', () => {
-    expect(at('plan')).toEqual({ index: 1, total: 8 });
-    expect(at('revenue')).toEqual({ index: 2, total: 8 });
-    expect(at('vat')).toEqual({ index: 4, total: 8 });
-    expect(at('review')).toEqual({ index: 8, total: 8 });
-    expect(stepAnnouncement(4, 8)).toBe('Step 4 of 8');
+    expect(at('plan')).toEqual({ index: 1, total: 9 });
+    expect(at('revenue')).toEqual({ index: 2, total: 9 });
+    expect(at('vat')).toEqual({ index: 4, total: 9 });
+    expect(at('review')).toEqual({ index: 9, total: 9 });
+    expect(stepAnnouncement(4, 9)).toBe('Step 4 of 9');
+  });
+
+  it('a payroll No drops the headcount screen; the total never grows', () => {
+    const no = answers({ needsPayroll: false });
+    expect(at('package', no)).toEqual({ index: 6, total: 8 });
+    expect(at('review', no)).toEqual({ index: 8, total: 8 });
   });
 
   it('a payroll Yes adds the headcount screen; the review step stays last', () => {

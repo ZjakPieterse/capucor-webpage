@@ -16,8 +16,10 @@
  *   3. Validate body with SignProposalSchema + a decoded byte-size check.
  *   4. Look up the proposal by its opaque token (service-role admin client; no
  *      anon RLS). Guard on status — only `sent`/`viewed` can be signed.
- *   5. sign_proposal (migration 008) commits the stored package, the signature
- *      and the fulfilment row in one transaction.
+ *   5. sign_proposal (migration 008) commits the chosen package (an options
+ *      proposal: the signer's pick, priced from the frozen snapshot; an older
+ *      row: its stored package), the signature and the fulfilment row in one
+ *      transaction.
  *   6. The signed PDF and the two "signed" emails (lib/portal/fulfilment.ts),
  *      resumable by the retry runner.
  */
@@ -32,6 +34,7 @@ import { boundPartyName } from '@/lib/proposal/boundPartyName';
 import { addonSlugsFromStored } from '@/lib/portal/proposalJson';
 import { signProposal, type SignRefusal } from '@/lib/portal/signProposal';
 import { TERMS_VERSION } from '@/config/proposalTerms';
+import { normaliseChosenAddons, optionMonthly, parseOptions } from '@/lib/proposalOptions';
 import type { Json } from '@/types/db';
 
 // Signing is the money path and must be the most generous bucket, not the most
@@ -61,6 +64,8 @@ interface ProposalSignRow {
   expires_at: string | null;
   tier_slug: string;
   addons: Json;
+  options: Json;
+  total_charge_zar: number;
 }
 
 // What the signer reads when sign_proposal refuses. Nothing was written.
@@ -135,7 +140,7 @@ export async function POST(req: NextRequest) {
   try {
     const { data, error } = await admin
       .from('proposals')
-      .select('id, token, ref_number, first_name, last_name, business_name, email, status, expires_at, tier_slug, addons')
+      .select('id, token, ref_number, first_name, last_name, business_name, email, status, expires_at, tier_slug, addons, options, total_charge_zar')
       .eq('token', input.token)
       .maybeSingle();
 
@@ -162,7 +167,29 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: REFUSAL_RESPONSES.not_signable.error }, { status: 409 });
   }
 
-  // 8. Commit. Until options proposals (PR 3) the choice is the stored package.
+  // 8. The choice. An options proposal (PR 3) signs the package and extras the
+  //    signer picked, kept to what the frozen snapshot prices (scope flags and
+  //    included add-ons always ride along); sign_proposal prices it from the
+  //    snapshot and refuses anything else. A row sent before options, or a page
+  //    loaded before PR 3 (no tierSlug), signs the stored package.
+  const options = parseOptions(row.options);
+  let tierSlug = row.tier_slug;
+  let addons = addonSlugsFromStored(row.addons, row.id);
+  let expectedTotalZAR = Number(row.total_charge_zar);
+  if (options) {
+    const option = options.find((o) => o.tier_slug === (input.tierSlug ?? row.tier_slug));
+    if (!option) {
+      return NextResponse.json(
+        { error: REFUSAL_RESPONSES.invalid_choice.error },
+        { status: REFUSAL_RESPONSES.invalid_choice.status },
+      );
+    }
+    tierSlug = option.tier_slug;
+    addons = normaliseChosenAddons(option, input.addons ?? (input.tierSlug ? option.default_addons : addons));
+    expectedTotalZAR = optionMonthly(option, addons);
+  }
+
+  // 9. Commit.
   //    Who signs for whom, on which terms (005): the business named in the
   //    proposal is the party bound (Zjak, 2026-11-07); onboarding checks the
   //    registered name and number against CIPC.
@@ -179,14 +206,15 @@ export async function POST(req: NextRequest) {
     },
     {
       token: input.token,
-      tierSlug: row.tier_slug,
-      addons: addonSlugsFromStored(row.addons, row.id),
+      tierSlug,
+      addons,
       signatureName: input.signatureName,
       method: input.method,
       imageDataUrl: input.imageDataUrl,
       ip: ip === 'unknown' ? '' : ip,
       clientLegalName: boundPartyName(row.business_name, input.signatureName),
       termsVersion: TERMS_VERSION,
+      expectedTotalZAR,
     },
   );
 

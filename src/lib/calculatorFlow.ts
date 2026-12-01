@@ -178,12 +178,19 @@ export function progressFraction(
   return at < 0 ? 0 : (at + 1) / (path.length + 1);
 }
 
-// The screens along the visitor's own path, up to review. Before a card is
-// chosen it counts the longer Monthly accounting path, so the bar does not
-// jump back once a plan is picked.
+// The screens along the visitor's own path, up to review. Until a question is
+// answered it counts the longer branch: Monthly accounting before a card is
+// chosen, and the headcount screen before the payroll answer. So the total
+// only ever shrinks ("Step 3 of 9" → "Step 6 of 8" on a payroll No) and never
+// grows mid-journey (PR 0 baseline F14), and the bar never jumps back.
 function visitorPath(s: Pick<FlowState, 'answers'>): CalculatorStep[] {
-  const projected =
-    s.answers.needsAccounting === null ? { answers: { ...s.answers, needsAccounting: true } } : s;
+  const projected = {
+    answers: {
+      ...s.answers,
+      needsAccounting: s.answers.needsAccounting ?? true,
+      needsPayroll: s.answers.needsPayroll ?? true,
+    },
+  };
   const path: CalculatorStep[] = [FIRST_STEP];
   for (;;) {
     const at = path[path.length - 1]!;
