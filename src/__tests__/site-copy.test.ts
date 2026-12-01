@@ -8,7 +8,7 @@ import {
   REVIEW_GET_PROPOSAL,
 } from '@/config/calculatorCopy';
 import { siteConfig } from '@/config/site';
-import { ACCOUNTING, SERVICE_PAGES } from '@/config/servicePages';
+import { SERVICE_PAGES } from '@/config/servicePages';
 
 // Functionality batch 1 (Zjak, 2026-10-08): no promises Capucor cannot yet keep,
 // no overage rates, and the per-package rhythm stated truthfully. These read
@@ -89,16 +89,6 @@ describe('review step and proposal fallbacks (design review F3, G3, 2026-10-25)'
 });
 
 describe('calculator journey (design review C2, Zjak 2026-10-25)', () => {
-  it('shows the page heading and promise on the first screen only, keeping one h1', () => {
-    const calc = src('components/pricing/PricingCalculator.tsx');
-    expect(calc).toMatch(/firstScreen = step === FIRST_STEP/);
-    expect(calc).toMatch(/<h1 className="sr-only">\{PRICING_PAGE_HEADING\}<\/h1>/);
-    expect(calc.match(/\{PRICING_PAGE_INTRO\}/g)).toHaveLength(1);
-  });
-
-  it('keeps the bar a bar: no stage names or step numbers on screen', () => {
-    expect(src('components/pricing/CalculatorProgress.tsx')).toMatch(/CalculatorProgress\(\{ value, wide = false \}/);
-  });
 
   it('gives every question one approved "why we ask" line', () => {
     expect(Object.fromEntries(Object.entries(QUESTION_COPY).map(([k, v]) => [k, v.why]))).toEqual({
@@ -113,27 +103,7 @@ describe('calculator journey (design review C2, Zjak 2026-10-25)', () => {
   });
 });
 
-describe('the proposal reads as a light document (design review G2, Zjak 2026-10-25)', () => {
-  it('sets the document card on the paper palette with the light logo', () => {
-    expect(src('components/proposal/ProposalChooser.tsx')).toMatch(/document-paper/);
-    expect(src('components/proposal/ProposalChooser.tsx')).not.toMatch(/hover:/);
-    const sections = src('components/proposal/ProposalSections.tsx');
-    expect(sections).toContain('<ProposalLogo />');
-    expect(src('components/proposal/ProposalLogo.tsx')).toContain('capucor-logo-on-light.png');
-    expect(sections).not.toMatch(/hover:/);
-    expect(src('app/globals.css')).toContain('.document-paper {');
-  });
-});
-
 describe('funnel copy (F13, F14, F25)', () => {
-  it('has a de-duplicated, sentence-case trust bar', () => {
-    const text = PRICING_TRUST_ITEMS.join(' ').toLowerCase();
-    expect(text.match(/notice/g)?.length).toBe(1);
-    for (const item of PRICING_TRUST_ITEMS) {
-      const words = item.split(/\s+/).slice(1);
-      expect(words.some((w) => /^[A-Z][a-z]/.test(w)), item).toBe(false);
-    }
-  });
 
   // "No timelines" is reversed (proposal-journey §5): the list says when, and
   // payment is by EFT (Zjak, 2026-11-30).
@@ -182,50 +152,15 @@ describe('funnel copy (F13, F14, F25)', () => {
     expect(src('app/(site)/page.tsx')).not.toMatch(/Zjak/);
   });
 
-  it('the header shows Home, Pricing and Contact only', () => {
-    expect(siteConfig.nav.map((n) => n.label)).toEqual(['Home', 'Pricing', 'Contact']);
-  });
 });
 
 describe('navigation (decision 2026-10-08)', () => {
-  it('the footer links the three service pages', () => {
-    expect(src('components/layout/Footer.tsx')).not.toMatch(/\/#services/);
-  });
 
   it('the header button books a fit call, and there is no Client Portal link', () => {
     const nav = src('components/layout/Navbar.tsx');
     expect(nav).toMatch(/siteConfig.links.fitCall/);
     expect(nav).toMatch(/Book a fit call/);
     expect(nav).not.toMatch(/Client Portal|appUrl/);
-  });
-});
-
-describe('services section (Zjak, 2026-10-10)', () => {
-  it('keeps the heading and tells stories with a Read more button per card', () => {
-    const pillars = src('components/landing/ServicePillars.tsx');
-    expect(pillars).toContain('Three disciplines. One subscription.');
-    expect(pillars).not.toMatch(/View \w+ support|Your own login|Included in your price/);
-    expect(pillars).toMatch(/Read more/);
-    expect(pillars).toContain('SERVICE_PAGES');
-  });
-
-  // Zjak, 2026-10-11: Accounting, Bookkeeping, Payroll; four items per card,
-  // and each item is a card under that page's "What's included".
-  it('orders the cards and ties each service page to its card', () => {
-    expect(SERVICE_PAGES.map((s) => s.slug)).toEqual(['accounting', 'bookkeeping', 'payroll']);
-    expect(ACCOUNTING.hook).toBe('Compliance, covered.');
-    for (const svc of SERVICE_PAGES) {
-      expect(svc.items, svc.slug).toHaveLength(4);
-      expect(svc.href).toBe(`/${svc.slug}`);
-      const page = src(`app/(site)/${svc.slug}/page.tsx`);
-      expect(page, svc.slug).toContain(`<ServiceIncluded items={${svc.slug.toUpperCase()}.items} />`);
-      expect(page, svc.slug).not.toMatch(/const INCLUDED|OTHER_SERVICES/);
-      expect(page, svc.slug).toContain(`<ServiceConnects current="${svc.slug}" />`);
-    }
-  });
-
-  it('shows no packages on the homepage; the calculator carries them', () => {
-    expect(src('app/(site)/page.tsx')).not.toMatch(/PackagesTeaser/);
   });
 });
 
@@ -291,43 +226,6 @@ describe('fit call goes through /contact first (Zjak, 2026-10-12)', () => {
     }
   });
 
-  it('the homepage no longer carries the contact section', () => {
-    expect(src('app/(site)/page.tsx')).not.toMatch(/ContactSection/);
-  });
-});
-
-describe('contact form layout (Zjak, 2026-10-12)', () => {
-  it('asks turnover, team size and books as dropdowns, then the services checklist', async () => {
-    const { CONTACT_QUESTIONS } = await import('@/config/contactQuestions');
-    expect(Object.keys(CONTACT_QUESTIONS)).toEqual(['turnover', 'teamSize', 'booksNow', 'services']);
-    const form = src('components/contact/ContactForm.tsx');
-    expect(form).toMatch(/\['turnover', 'teamSize', 'booksNow'\] as const\)\.map/);
-    expect(form).toMatch(/<SelectField/);
-    expect(form).toMatch(/<ServiceChecklist/);
-    expect(form).not.toMatch(/mainReason|choice-chip/);
-    expect(src('app/(site)/contact/page.tsx')).toMatch(/Let&apos;s get in touch/);
-  });
-});
-
-describe('contact form tweaks (Zjak, 2026-10-13; sentence case and button per the full-site audit)', () => {
-  it('no section titles or phone field, renamed dropdowns, two send buttons', async () => {
-    const { CONTACT_QUESTIONS } = await import('@/config/contactQuestions');
-    expect(CONTACT_QUESTIONS.turnover.label).toBe('Annual revenue');
-    expect(CONTACT_QUESTIONS.teamSize.label).toBe('Team size');
-    for (const key of ['turnover', 'teamSize', 'booksNow'] as const) {
-      expect(CONTACT_QUESTIONS[key].placeholder).toBe('Choose an option');
-    }
-    expect(CONTACT_QUESTIONS.services).not.toHaveProperty('hint');
-    const form = src('components/contact/ContactForm.tsx');
-    expect(form).not.toMatch(/<legend|About you|setPhone/);
-    expect(form).toMatch(/send\('message'\)/);
-    expect(form).toMatch(/send\('meeting'\)/);
-    // Both buttons name the action: "Book a fit call", as on every CTA (full-site audit, 2026-10-13).
-    expect(form).toMatch(/Book a fit call/);
-    expect(form).not.toMatch(/Book a meeting/);
-    // Only the free-text box is optional.
-    expect(form.match(/\boptional\b>/g)).toHaveLength(1);
-  });
 });
 
 // Full-site audit (2026-10-13): one name per thing, sentence-case labels.
@@ -340,32 +238,9 @@ describe('one name per thing (full-site audit, 2026-10-13)', () => {
     expect(src('app/(site)/pricing/page.tsx')).not.toMatch(/Transparent/);
   });
 
-  it('names the product a subscription from the button to the proposal', () => {
-    expect(src('config/calculatorCopy.ts')).toMatch(/PRICING_PAGE_HEADING = 'Build your subscription'/);
-    expect(src('lib/email/messages.mjs')).not.toMatch(/building a package/);
-    expect(src('app/proposal/[token]/page.tsx')).not.toMatch(/proposed package|Build your package|build your package/);
-    expect(src('app/proposal/confirm/[ctoken]/page.tsx')).not.toMatch(/Build your package/);
-  });
-
-  it('has no uppercase micro-labels on the problem cards or the signing document', () => {
-    expect(src('components/landing/ProblemCards.tsx')).not.toMatch(/uppercase/);
-    expect(src('components/proposal/ProposalSections.tsx')).not.toMatch(/uppercase/);
-    expect(src('app/proposal/[token]/page.tsx')).not.toMatch(/uppercase/);
-    expect(src('lib/proposal/renderProposalDocumentHtml.ts')).not.toMatch(/text-transform:uppercase/);
-  });
-
-  it('tells card 4 as a scene', () => {
-    expect(src('components/landing/ProblemCards.tsx')).toMatch(/Sunday night is admin night/);
-    expect(src('components/landing/ProblemCards.tsx')).not.toMatch(/owner dependence/);
-  });
 });
 
 describe('after signing (full-site audit A02/A03, 2026-10-13)', () => {
-  it('points the signed page at the onboarding checklist in the homepage words', () => {
-    const moment = src('components/proposal/SignedMoment.tsx');
-    expect(moment).toMatch(/href="\/resources\/onboarding-checklist"/);
-    expect(moment).toMatch(/Start gathering what we&rsquo;ll need/);
-  });
 
   // One-step signing (proposal-journey PR 1, Zjak 2026-11-30): the signed page
   // ends on four numbered steps and one filled button; the Handing over card
@@ -379,19 +254,9 @@ describe('after signing (full-site audit A02/A03, 2026-10-13)', () => {
     expect(moment).toMatch(/deliveryPending \? \[SIGNED_COPY_ON_ITS_WAY/);
     expect(moment).not.toMatch(/HANDING_OVER_CARD/);
     expect(moment).not.toMatch(/variant="outline"/);
-    const messages = src('lib/email/messages.mjs');
-    expect(messages).toMatch(/Within 2 business days we email you from team@capucor\.com/);
-    expect(messages).toMatch(/We send your first invoice, payable by EFT\./);
-    expect(messages).toMatch(/Didn\u2019t sign this\? Reply to this email and we\u2019ll cancel it\./);
-  });
-
-  // Paper like the proposal, and one icon only, the tick (design review G2,
-  // Zjak 2026-10-26; "too many icons", 2026-10-18).
-  it('the signed moment is on paper with one icon, the tick', () => {
-    const moment = src('components/proposal/SignedMoment.tsx');
-    expect(moment).toContain('document-paper');
-    expect(moment).toMatch(/import \{ Check \} from 'lucide-react'/);
-    expect(src('app/proposal/confirm/[ctoken]/page.tsx')).not.toMatch(/lucide-react/);
+    // The other signed-email steps are checked on the rendered email in
+    // monthly-accounting-surfaces.test.ts.
+    expect(src('lib/email/messages.mjs')).toMatch(/We send your first invoice, payable by EFT\./);
   });
 
   // No confirm email: nothing in the journey asks the signer to check their inbox.

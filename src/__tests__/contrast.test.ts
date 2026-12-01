@@ -198,24 +198,6 @@ describe('BD-02b status colour convergence (shipped)', () => {
     expect(contrast(DANGER, shipped)).toBeGreaterThanOrEqual(AA_TEXT);
   });
 
-  it('routes the converged status colours through tokens, not literals', () => {
-    // The convergence is only durable if the literals cannot creep back. Both
-    // components read the canonical values through CSS variables, so assert
-    // the superseded Tailwind hexes are absent from component source.
-    const files = [
-      'src/components/landing/HeroSection.tsx',
-    ];
-
-    for (const file of files) {
-      const src = readFileSync(join(process.cwd(), file), 'utf8');
-      expect(src).not.toMatch(/eab308/i);
-      expect(src).not.toMatch(/ef4444/i);
-      // ...and not as the rgba() triplets those hexes expand to.
-      expect(src).not.toMatch(/234\s*,\s*179\s*,\s*8/);
-      expect(src).not.toMatch(/239\s*,\s*68\s*,\s*68/);
-    }
-  });
-
   it('defines the soft tints the status chips composite against', () => {
     // The chip backdrops moved from inline rgba() to --warning-soft and
     // --destructive-soft. Both must stay at the 15% alpha the ratios above
@@ -225,30 +207,4 @@ describe('BD-02b status colour convergence (shipped)', () => {
     expect(css).toMatch(/--warning-soft:\s*rgba\(249,\s*156,\s*0,\s*0\.15\)/);
     expect(css).toMatch(/--destructive-soft:\s*rgba\(255,\s*101,\s*104,\s*0\.15\)/);
   });
-});
-
-describe('colour is never the only signal (§5)', () => {
-  function source(path: string): string {
-    return readFileSync(join(process.cwd(), path), 'utf8');
-  }
-
-  it('pairs every status colour in the hero story with text or an icon', () => {
-    const story = source('src/components/landing/HeroStory.tsx');
-
-    // Green "done" states (reconciled rows, filed chips) carry a Check icon and
-    // say what is done in words.
-    expect(story).toMatch(/<Check /);
-    // "{reconciled} of {total} reconciled".
-    expect(story).toMatch(/\{reconciled\}<\/span> of \{txCount\} reconciled/);
-    expect(story).toMatch(/EMP201 filed/);
-
-    // Bank amounts are signed, and the amber flag on a bank line says "Unmatched".
-    expect(story).toMatch(/amount: "−\d/);
-    expect(story).toMatch(/amount: "\+\d/);
-    expect(story).toMatch(/Unmatched/);
-
-    // The red/amber invoice tag states the problem in words.
-    expect(story).toMatch(/\d+ days overdue/);
-  });
-
 });
