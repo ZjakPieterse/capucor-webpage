@@ -548,6 +548,31 @@ export const SIGNED_NEXT_STEPS = [
   'We send your first invoice, payable by EFT.',
 ];
 
+// A signed renewal (kind 'review'): the client is already with us, so no
+// onboarding steps and no checklist button; the new fee and its start date
+// instead (PR 6 live test F5, wording approved by Zjak 2026-12-01). Shared by
+// the signed page and the signed email.
+export function renewalSignedSteps(monthlyZAR, effectiveFrom) {
+  const fee =
+    monthlyZAR === null || monthlyZAR === undefined
+      ? 'Your new fee'
+      : `Your new fee of ${formatZAR(Number(monthlyZAR))} a month`;
+  const start = effectiveFrom ? `starts on ${longDay(String(effectiveFrom))}` : 'starts from your next billing month';
+  return [
+    'Your signed copy is in your inbox.',
+    `${fee} ${start}. Until then your current plan continues.`,
+    'From then we invoice the new fee, payable by EFT.',
+  ];
+}
+
+// After a renewal's steps, in place of the checklist button (PR 6 N1, Zjak
+// 2026-12-01): an existing client has nothing left to do.
+export const RENEWAL_SIGNED_CLOSING = 'There’s nothing else you need to do.';
+
+function isRenewalRow(p) {
+  return p.kind === 'review';
+}
+
 // Step 1 on the signed page until the signed email is accepted.
 export const SIGNED_COPY_ON_ITS_WAY = 'Your signed copy is on its way to your inbox.';
 
@@ -563,7 +588,7 @@ export function renderSignedClientEmail(d) {
     d.pdfAttached
       ? 'Your signed copy is attached to this email.'
       : 'Reply to this email and we’ll send you your signed copy.',
-    ...SIGNED_NEXT_STEPS.slice(1),
+    ...(d.renewalSteps ?? SIGNED_NEXT_STEPS).slice(1),
   ];
   // The reference line matches the proposal email's (F11), so the client can
   // pair the two.
@@ -580,7 +605,11 @@ export function renderSignedClientEmail(d) {
       <ol style="margin:0 0 20px;padding-left:20px;font-size:14px;line-height:1.7;color:#4b5563;">
         ${steps.map((step) => `<li style="margin:0 0 6px;">${escapeHtml(step)}</li>`).join('')}
       </ol>
-      ${button(ONBOARDING_CHECKLIST_URL, 'Start gathering what we&rsquo;ll need')}
+      ${
+        d.renewalSteps
+          ? `<p style="margin:0 0 16px;font-size:14px;line-height:1.6;color:#111827;font-weight:600;">${escapeHtml(RENEWAL_SIGNED_CLOSING)}</p>`
+          : button(ONBOARDING_CHECKLIST_URL, 'Start gathering what we&rsquo;ll need')
+      }
       <p style="margin:0 0 16px;font-size:14px;line-height:1.6;color:#4b5563;">Questions in the meantime? Just reply to this email.</p>
       <p style="margin:0 0 16px;font-size:14px;line-height:1.6;color:#4b5563;">Kind regards,<br /><strong style="color:${BRAND_NAVY};">Capucor Team</strong></p>
       <p style="margin:0;font-size:13px;line-height:1.6;color:#6b7280;border-top:1px solid #e5e7eb;padding-top:16px;">${escapeHtml(SIGNED_NOT_YOU_EMAIL)}</p>`);
@@ -620,11 +649,45 @@ function ownerDetails(d) {
             ? `
         <tr><td style="padding:4px 0;color:#6b7280;">Extras</td><td style="padding:4px 0;text-align:right;">${escapeHtml(d.extras.join(', '))}</td></tr>`
             : ''
+        }${
+          d.renewal && typeof d.previousMonthlyZAR === 'number'
+            ? `
+        <tr><td style="padding:4px 0;color:#6b7280;">Was</td><td style="padding:4px 0;text-align:right;">${formatZAR(d.previousMonthlyZAR)}</td></tr>`
+            : ''
+        }${
+          d.renewal && d.effectiveFrom
+            ? `
+        <tr><td style="padding:4px 0;color:#6b7280;">New fee from</td><td style="padding:4px 0;text-align:right;">${escapeHtml(longDay(String(d.effectiveFrom)))}</td></tr>`
+            : ''
         }
       </table>`;
 }
 
+// A signed renewal (PR 6 live test F6, spec §4 "states the fee change for
+// billing", wording approved by Zjak 2026-12-01): update the existing invoice.
+function renewalOwnerSteps(d) {
+  const to = d.monthlyZAR !== undefined && d.monthlyZAR !== null ? `${formatZAR(d.monthlyZAR)} a month` : 'the new fee';
+  const from = typeof d.previousMonthlyZAR === 'number' ? `from ${formatZAR(d.previousMonthlyZAR)} ` : '';
+  const when = d.effectiveFrom ? `, from ${longDay(String(d.effectiveFrom))}` : '';
+  return `<ol style="margin:0 0 20px;padding-left:18px;font-size:14px;line-height:1.7;color:#1f2937;">
+        <li>Update the recurring invoice in Xero ${escapeHtml(from)}to ${escapeHtml(to)}${escapeHtml(when)}.</li>
+        <li>If the client says they didn&rsquo;t sign, void it on internal.capucor.com.</li>
+      </ol>`;
+}
+
 export function renderSignedOwnerEmail(d) {
+  if (d.renewal) {
+    return ownerShell(`
+      <h1 style="margin:0 0 8px;font-size:18px;color:#111827;">Renewal signed</h1>
+      <p style="margin:0 0 16px;font-size:14px;line-height:1.6;color:#4b5563;">${escapeHtml(d.businessName)} has signed their renewal. To update billing:</p>
+      ${renewalOwnerSteps(d)}
+      ${ownerDetails(d)}
+      ${
+        d.pdfUrl
+          ? button(d.pdfUrl, 'Open the signed PDF in Drive', true)
+          : '<p style="margin:16px 0 0;font-size:13px;color:#b02a37;">The signed PDF is not in Drive. Check this proposal&rsquo;s row in proposal_fulfilment.</p>'
+      }`);
+  }
   return ownerShell(`
       <h1 style="margin:0 0 8px;font-size:18px;color:#111827;">Proposal signed</h1>
       <p style="margin:0 0 16px;font-size:14px;line-height:1.6;color:#4b5563;">${escapeHtml(d.businessName)} has signed. The signature is recorded and the proposal is marked signed. To start billing:</p>
@@ -694,19 +757,29 @@ export function signedProposalPdfFilename(refNumber) {
  * filename), and `content` stays a base64 string: a Buffer would serialise as
  * a byte array.
  */
+// The signed client subject carries the reference (PR 6 live test F7, Zjak
+// 2026-12-01), so separate signings don't thread together in the inbox.
+export function signedClientSubject(refNumber, renewal = false) {
+  const base = renewal ? 'Your updated Capucor plan is signed' : 'Your Capucor proposal is signed';
+  return refNumber ? `${base} (${refNumber})` : base;
+}
+
 export function buildSignedClientMessage(p, pdfBase64 = null) {
+  const renewal = isRenewalRow(p);
+  const pkg = signedPackage(p);
   const message = {
     from: EMAIL_SENDER,
     replyTo: EMAIL_REPLY_TO,
     to: p.email,
-    subject: 'Your Capucor proposal is signed',
+    subject: signedClientSubject(p.ref_number, renewal),
     html: renderSignedClientEmail({
       firstName: p.first_name,
       businessName: p.business_name,
       refNumber: p.ref_number,
       signedAt: p.signed_at,
       pdfAttached: Boolean(pdfBase64),
-      ...signedPackage(p),
+      ...pkg,
+      ...(renewal && { renewalSteps: renewalSignedSteps(pkg.monthlyZAR, p.effective_from) }),
     }),
   };
   if (pdfBase64) {
@@ -718,18 +791,29 @@ export function buildSignedClientMessage(p, pdfBase64 = null) {
 }
 
 export function buildSignedOwnerMessage(p, ownerEmail) {
+  const renewal = isRenewalRow(p);
+  const ref = p.ref_number ? ` (${p.ref_number})` : '';
   return {
     from: WEBSITE_SENDER,
     to: ownerEmail,
-    subject: `Signed: ${p.business_name}${p.ref_number ? ` (${p.ref_number})` : ''}, set up billing`,
+    subject: renewal
+      ? `Renewal signed: ${p.business_name}${ref}, update billing`
+      : `Signed: ${p.business_name}${ref}, set up billing`,
     html: renderSignedOwnerEmail({
-      fullName: `${p.first_name} ${p.last_name}`.trim(),
+      // The name actually signed (PR 6 live test: the contact name was shown).
+      fullName: p.signature_name || `${p.first_name} ${p.last_name}`.trim(),
       businessName: p.business_name,
       email: p.email,
       refNumber: p.ref_number,
       signedAt: p.signed_at,
       pdfUrl: p.proposal_pdf_drive_id ? driveFileUrl(p.proposal_pdf_drive_id) : null,
       ...signedPackage(p),
+      ...(renewal && {
+        renewal: true,
+        previousMonthlyZAR:
+          p.previous_monthly_zar === undefined || p.previous_monthly_zar === null ? null : Number(p.previous_monthly_zar),
+        effectiveFrom: p.effective_from ?? null,
+      }),
     }),
   };
 }

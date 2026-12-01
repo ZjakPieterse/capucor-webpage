@@ -246,8 +246,10 @@ export function ProposalSignForm({
       // Signed in this one request (no confirm email, decision 2026-11-30).
       // Re-render the page from the server: a signed proposal shows the signed
       // moment (the four next steps), the same view as any later visit.
+      // The "That's signed" card stays where the form was while the page
+      // re-renders (PR 6 N2: jumping to the top showed the unsigned document
+      // for a moment); SignedMoment scrolls to the top once it has arrived.
       setDone(true);
-      window.scrollTo({ top: 0 });
       router.refresh();
     } catch (err) {
       setFormError(err instanceof Error ? err.message : 'Something went wrong. Please try again.');
@@ -467,6 +469,10 @@ export function ProposalSignForm({
             )}
           </span>
         </Button>
+        {/* Signing takes 10–18 s live (PR 6 N2, Zjak 2026-12-01): say how long. */}
+        <p role="status" aria-live="polite" className="text-center text-sm text-muted-foreground">
+          {submitting ? 'This takes up to 20 seconds. Please keep this page open.' : ''}
+        </p>
 
         <p className="flex items-center justify-center gap-1.5 text-center text-[11px] text-muted-foreground">
           <ShieldCheck className="h-3 w-3 text-primary" />

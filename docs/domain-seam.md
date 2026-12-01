@@ -235,7 +235,13 @@ subrequests per request.
   [`src/lib/email/messages.mjs`](../src/lib/email/messages.mjs) and reusing the ORIGINAL
   idempotency key. The two "signed" emails are built whole there
   (`buildSignedClientMessage` / `buildSignedOwnerMessage`), so the Worker's first attempt and a
-  retry send the same request; `reconcile-deliveries.test.ts` checks it.
+  retry send the same request; `reconcile-deliveries.test.ts` checks it. That holds only while
+  both senders pass the same row fields: the package (`tier_slug`, `addons`, `total_charge_zar`),
+  `signature_name` ("Signed by" in the owner email) and, for a renewal (`kind = 'review'`),
+  `effective_from` and `previous_monthly_zar` (renewal steps, "Renewal signed: … update
+  billing" and the fee change; proposal-journey PR 6). The Worker gets them from the re-read in
+  `src/lib/portal/signProposal.ts`, the runner from its select in `buildProposalMessage`; add a
+  field to both. Signed client subjects carry the reference.
 - **A retried proposal email lists the first send's lines** (2026-10-18; before, it dropped every
   add-on but Dext). The runner imports `buildProposalLineItems` and `addonsForTier` straight from
   `src/lib/pricing.ts` (and `tierDisplayName` from `src/config/tiers.ts`); Node strips the types,

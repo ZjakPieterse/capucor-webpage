@@ -40,6 +40,12 @@ export interface ProposalForFulfilment {
   tier_slug?: string;
   addons?: unknown;
   total_charge_zar?: number | string | null;
+  /** The name signed, for the owner email's "Signed by" (PR 6 F3). */
+  signature_name?: string | null;
+  /** 'review' marks a renewal: its own signed copy (PR 6 F5–F6). */
+  kind?: string | null;
+  effective_from?: string | null;
+  previous_monthly_zar?: number | string | null;
 }
 
 export interface FulfilmentResult {

@@ -77,17 +77,24 @@ export async function signProposal(
   }
 
   // The package the RPC actually wrote (it prices the choice from the frozen
-  // snapshot), so the signed emails name exactly what the retry runner would
-  // read from the row. A failed read falls back to what was sent.
-  let signedPackage: Pick<ProposalForFulfilment, 'tier_slug' | 'addons' | 'total_charge_zar'> = {
+  // snapshot) and the name it recorded, plus the renewal fields, so the
+  // signed emails are exactly what the retry runner would build from the row
+  // (PR 6 verifier: the Worker path lacked kind, effective_from,
+  // previous_monthly_zar and signature_name). A failed read falls back to
+  // what was sent and what the route read before signing.
+  let signedPackage: Pick<
+    ProposalForFulfilment,
+    'tier_slug' | 'addons' | 'total_charge_zar' | 'signature_name'
+  > & Partial<Pick<ProposalForFulfilment, 'kind' | 'effective_from' | 'previous_monthly_zar'>> = {
     tier_slug: input.tierSlug,
     addons: input.addons,
     total_charge_zar: input.expectedTotalZAR ?? null,
+    signature_name: input.signatureName,
   };
   try {
     const { data } = await admin
       .from('proposals')
-      .select('tier_slug, addons, total_charge_zar')
+      .select('tier_slug, addons, total_charge_zar, signature_name, kind, effective_from, previous_monthly_zar')
       .eq('id', proposal.id)
       .maybeSingle();
     if (data) signedPackage = data;

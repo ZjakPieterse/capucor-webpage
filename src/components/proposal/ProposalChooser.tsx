@@ -163,7 +163,7 @@ export function ProposalChooser({
   const intro = payrollOnly
     ? `Hi ${header.firstName}, here’s your payroll proposal. Review it, then sign below. There’s no payment up front.`
     : choosing
-      ? `Hi ${header.firstName}, here are your packages, priced for your answers. Choose one, tick any extras, then sign below. There’s no payment up front.`
+      ? `Hi ${header.firstName}, here are your packages, priced for your ${staffIssued ? 'business' : 'answers'}. Choose one, tick any extras, then sign below. There’s no payment up front.`
       : `Hi ${header.firstName}, here’s your proposal. Review it, then sign below. There’s no payment up front.`;
 
   // Section numbers only when there is a choice to make.
@@ -204,7 +204,9 @@ export function ProposalChooser({
                 {options.map(({ option: o }) => {
                   const selected = o.tier_slug === option.tier_slug;
                   const lead = TIER_CARD_LEAD[o.tier_slug];
-                  const cardLines = tierCardLines(o.tier_slug).map((l) => l.text);
+                  const cardLines = tierCardLines(o.tier_slug)
+                    .filter((l) => l.services.some((s) => services.includes(s)))
+                    .map((l) => l.text);
                   const price = optionMonthly(o, normaliseChosenAddons(o, chosenTicks(ticks)));
                   return (
                     <button

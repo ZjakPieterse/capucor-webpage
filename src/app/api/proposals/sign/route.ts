@@ -66,6 +66,9 @@ interface ProposalSignRow {
   addons: Json;
   options: Json;
   total_charge_zar: number;
+  kind: string | null;
+  effective_from: string | null;
+  previous_monthly_zar: number | null;
 }
 
 // What the signer reads when sign_proposal refuses. Nothing was written.
@@ -140,7 +143,7 @@ export async function POST(req: NextRequest) {
   try {
     const { data, error } = await admin
       .from('proposals')
-      .select('id, token, ref_number, first_name, last_name, business_name, email, status, expires_at, tier_slug, addons, options, total_charge_zar')
+      .select('id, token, ref_number, first_name, last_name, business_name, email, status, expires_at, tier_slug, addons, options, total_charge_zar, kind, effective_from, previous_monthly_zar')
       .eq('token', input.token)
       .maybeSingle();
 
@@ -203,6 +206,9 @@ export async function POST(req: NextRequest) {
       first_name: row.first_name,
       last_name: row.last_name,
       business_name: row.business_name,
+      kind: row.kind,
+      effective_from: row.effective_from,
+      previous_monthly_zar: row.previous_monthly_zar,
     },
     {
       token: input.token,

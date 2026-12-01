@@ -372,7 +372,9 @@ describe('after signing (full-site audit A02/A03, 2026-10-13)', () => {
   it('the signed moment shows the four next steps, shared with the signed email', () => {
     expect(src('app/proposal/[token]/page.tsx')).toContain('<SignedMoment');
     const moment = src('components/proposal/SignedMoment.tsx');
-    expect(moment).toMatch(/SIGNED_NEXT_STEPS\)\.map/);
+    // A signed renewal swaps in its own steps (PR 6 F5); everyone else gets these.
+    expect(moment).toMatch(/renewalSteps \?\? SIGNED_NEXT_STEPS/);
+    expect(moment).toMatch(/: steps\)\.map/);
     expect(moment).toMatch(/deliveryPending \? \[SIGNED_COPY_ON_ITS_WAY/);
     expect(moment).not.toMatch(/HANDING_OVER_CARD/);
     expect(moment).not.toMatch(/variant="outline"/);
@@ -404,6 +406,8 @@ describe('after signing (full-site audit A02/A03, 2026-10-13)', () => {
     expect(page).toContain("title: 'This proposal has expired'");
     expect(page).toContain("body: 'Ask us and we’ll send a new one.'");
     expect(page).toMatch(/freshProposalMailto\(refNumber\)[^]*Ask for a fresh proposal[^]*variant="outline"[^]*Build your subscription/);
+    // F4 (PR 6, Zjak 2026-12-01): an expired renewal offers no public calculator.
+    expect(page).toMatch(/reason === 'expired' && \([^]*Build your subscription/);
     expect(page).not.toContain('Proposal expired');
   });
 

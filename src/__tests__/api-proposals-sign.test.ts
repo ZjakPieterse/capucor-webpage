@@ -68,8 +68,17 @@ function mountAdmin() {
     from: (table: string) => {
       if (table !== 'proposals') throw new Error(`unexpected table ${table}`);
       return {
-        select: () => ({
-          eq: () => ({ maybeSingle: async () => lookupResult }),
+        // Returns only the selected columns, as PostgREST does, so a read
+        // that forgets a column the emails need is caught (PR 6 verifier).
+        select: (columns: string) => ({
+          eq: () => ({
+            maybeSingle: async () => {
+              const { data, error } = lookupResult as { data: Record<string, unknown> | null; error: unknown };
+              if (!data) return { data, error };
+              const keys = columns.split(',').map((c) => c.trim());
+              return { data: Object.fromEntries(keys.filter((k) => k in data).map((k) => [k, data[k]])), error };
+            },
+          }),
         }),
         update,
       };
@@ -349,5 +358,21 @@ describe('POST /api/proposals/sign — options proposals (PR 3)', () => {
     lookupResult = { data: optionsRow(), error: null };
     await sign({ ...validBody, tierSlug: 'pro', addons: [] });
     expect(fulfilmentMock.mock.calls[0]![1]).toMatchObject({ tier_slug: 'pro', total_charge_zar: 2250 });
+  });
+
+  // PR 6 verifier: the Worker's first send must build the same renewal emails
+  // as the retry runner, so fulfilment gets the renewal fields and the signed name.
+  it('hands fulfilment the renewal fields and the name signed', async () => {
+    lookupResult = {
+      data: { ...optionsRow(), kind: 'review', effective_from: '2027-03-01', previous_monthly_zar: 2500, signature_name: 'Sam Signer' },
+      error: null,
+    };
+    await sign({ ...validBody, tierSlug: 'pro', addons: [] });
+    expect(fulfilmentMock.mock.calls[0]![1]).toMatchObject({
+      kind: 'review',
+      effective_from: '2027-03-01',
+      previous_monthly_zar: 2500,
+      signature_name: 'Sam Signer',
+    });
   });
 });

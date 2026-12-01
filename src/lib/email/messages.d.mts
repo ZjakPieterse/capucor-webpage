@@ -50,7 +50,15 @@ export interface SignedProposalSource {
   ref_number: string | null;
   signed_at: string;
   proposal_pdf_drive_id: string | null;
+  /** 'review' marks a renewal (PR 6 F5–F6); older callers omit these. */
+  kind?: string | null;
+  previous_monthly_zar?: number | string | null;
+  effective_from?: string | null;
+  signature_name?: string | null;
 }
+export function renewalSignedSteps(monthlyZAR: number | string | null | undefined, effectiveFrom: string | null | undefined): string[];
+export const RENEWAL_SIGNED_CLOSING: string;
+export function signedClientSubject(refNumber: string | null, renewal?: boolean): string;
 export interface BuiltEmail {
   from: string;
   replyTo?: string;

@@ -14,7 +14,7 @@ import { priceProposalSelection } from '@/lib/proposalPricing';
 import { siteConfig } from '@/config/site';
 import { firstPaymentDue } from '@/lib/utils';
 import { isRenewal } from '@/lib/renewals';
-import { formatDateSast } from '@/lib/email/messages.mjs';
+import { formatDateSast, renewalSignedSteps } from '@/lib/email/messages.mjs';
 import { addonSlugsFromStored, bracketMapFromStored } from '@/lib/portal/proposalJson';
 import type { Json } from '@/types/db';
 import type { Bracket, BracketValue, Service } from '@/types';
@@ -334,13 +334,14 @@ function SignedConfirmation({ row }: { row: ProposalRow }) {
   // steps and the checklist button).
   return (
     <SignedMoment
-      title="You’re signed up"
+      title={isRenewal(row) ? 'Your updated plan is signed' : 'You’re signed up'}
       detail={
         signedOn
           ? `Signed${row.signature_name ? ` by ${row.signature_name}` : ''} on ${signedOn}`
           : null
       }
       deliveryPending={!row.signed_email_sent_at}
+      renewalSteps={isRenewal(row) ? renewalSignedSteps(row.total_charge_zar, row.effective_from) : undefined}
     />
   );
 }
@@ -436,9 +437,13 @@ function ProposalUnavailable({
           <Button nativeButton={false} render={<a href={freshProposalMailto(refNumber)} />}>
             Ask for a fresh proposal
           </Button>
-          <Button nativeButton={false} variant="outline" render={<Link href="/pricing" />}>
-            Build your subscription
-          </Button>
+          {/* A renewal client is already on a plan: no public calculator
+              (PR 6 live test, F4, Zjak 2026-12-01). */}
+          {reason === 'expired' && (
+            <Button nativeButton={false} variant="outline" render={<Link href="/pricing" />}>
+              Build your subscription
+            </Button>
+          )}
         </div>
       ) : (
         <div className="mt-6 flex flex-wrap items-center justify-center gap-3">

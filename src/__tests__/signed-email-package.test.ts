@@ -38,3 +38,77 @@ describe('signed emails carry the chosen package', () => {
     expect(buildSignedOwnerMessage(bare, 'o@x').html).not.toContain('>Package<');
   });
 });
+
+// PR 6 live test (1 Dec): a staff-issued proposal signed by someone other than
+// the contact showed the contact's name as "Signed by" in the owner email.
+describe('owner email: Signed by', () => {
+  it('names the person who signed, not the contact', () => {
+    const { html } = buildSignedOwnerMessage({ ...row, signature_name: 'Sam Signer' }, 'o@x');
+    expect(html).toMatch(/Signed by<\/td><td[^>]*>Sam Signer<\/td>/);
+  });
+  it('falls back to the contact name when no signature name is on the row', () => {
+    expect(buildSignedOwnerMessage(row, 'o@x').html).toMatch(/Signed by<\/td><td[^>]*>Pat Patterson<\/td>/);
+  });
+});
+
+// PR 6 live test F5–F7 (wording approved by Zjak 2026-12-01).
+describe('signed renewal emails', () => {
+  const renewal = {
+    ...row,
+    kind: 'review',
+    total_charge_zar: '4025.00',
+    previous_monthly_zar: '2500.00',
+    effective_from: '2027-03-01',
+    proposal_pdf_drive_id: 'drive123',
+  };
+  it('client: renewal steps with the new fee and start date, no checklist button, reference in the subject', () => {
+    const m = buildSignedClientMessage(renewal);
+    expect(m.subject).toBe('Your updated Capucor plan is signed (FT-2026-12-0001)');
+    expect(m.html).toContain('Your new fee of R 4 025 a month starts on 1 March 2027. Until then your current plan continues.');
+    expect(m.html).toContain('From then we invoice the new fee, payable by EFT.');
+    expect(m.html).not.toMatch(/onboarding|Start gathering/);
+  });
+  it('owner: renewal subject, steps and the fee change', () => {
+    const m = buildSignedOwnerMessage(renewal, 'o@x');
+    expect(m.subject).toBe('Renewal signed: Pat Trading Co (FT-2026-12-0001), update billing');
+    expect(m.html).toContain('Update the recurring invoice in Xero from R 2 500 to R 4 025 a month, from 1 March 2027.');
+    expect(m.html).toMatch(/Was<\/td><td[^>]*>R 2 500<\/td>/);
+    expect(m.html).toMatch(/New fee from<\/td><td[^>]*>1 March 2027<\/td>/);
+    expect(m.html).not.toMatch(/Create the Xero contact|first invoice|mark the plan verified/);
+  });
+  it('a new client keeps the onboarding steps and the set-up subject', () => {
+    expect(buildSignedClientMessage(row).subject).toBe('Your Capucor proposal is signed (FT-2026-12-0001)');
+    expect(buildSignedClientMessage(row).html).toContain('Start gathering');
+    expect(buildSignedOwnerMessage(row, 'o@x').subject).toBe('Signed: Pat Trading Co (FT-2026-12-0001), set up billing');
+  });
+});
+
+// PR 6 N1/N2 and the verifier's note on signProposal's re-read (Zjak 2026-12-01).
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+const srcFile = (p: string) => readFileSync(join(process.cwd(), 'src', p), 'utf8');
+
+describe('signed renewal: closing line, page title, signing wait', () => {
+  it('the renewal email ends with "There’s nothing else you need to do."', () => {
+    const html = buildSignedClientMessage({ ...row, kind: 'review', effective_from: '2027-03-01' }).html;
+    expect(html).toContain('There’s nothing else you need to do.');
+    expect(buildSignedClientMessage(row).html).not.toContain('nothing else you need to do');
+  });
+  it('the page titles a signed renewal "Your updated plan is signed" and shows the closing line', () => {
+    expect(srcFile('app/proposal/[token]/page.tsx')).toMatch(/isRenewal\(row\) \? 'Your updated plan is signed' : 'You’re signed up'/);
+    expect(srcFile('components/proposal/SignedMoment.tsx')).toMatch(/renewalSteps && <p[^>]*>\{RENEWAL_SIGNED_CLOSING\}/);
+  });
+  it('the sign button says how long signing takes, and the form no longer jumps to the top', () => {
+    const form = srcFile('components/proposal/ProposalSignForm.tsx');
+    expect(form).toContain('This takes up to 20 seconds. Please keep this page open.');
+    expect(form).not.toMatch(/window\.scrollTo/);
+    expect(srcFile('components/proposal/SignedMoment.tsx')).toContain('<ScrollToTopOnMount />');
+  });
+  it("signProposal's post-RPC re-read carries every field the signed emails read", () => {
+    const m = srcFile('lib/portal/signProposal.ts').match(/\.select\('([^']+)'\)/);
+    const cols = (m?.[1] ?? '').split(',').map((c) => c.trim());
+    for (const c of ['tier_slug', 'addons', 'total_charge_zar', 'signature_name', 'kind', 'effective_from', 'previous_monthly_zar']) {
+      expect(cols).toContain(c);
+    }
+  });
+});
