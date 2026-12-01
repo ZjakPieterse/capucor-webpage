@@ -68,8 +68,8 @@ export const ANSWER_RECAP_HEADING = 'Tailored to your business';
 export const FEATURED_BADGE = 'Recommended';
 export const FEATURED_TIER = 'pro';
 
-// The merged core line ("Monthly accounting") and its slugs live in
-// lib/pricing.ts, so every surface uses one name.
+// Accounting and Bookkeeping are their own lines on every surface; the core
+// service slugs live in lib/pricing.ts (CORE_SERVICE_SLUGS).
 
 // Every revenue, transaction and employee band is self-serve; only Premium goes
 // to a call (full-site audit decision 1, 2026-10-13, which retired the R50m
