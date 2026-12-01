@@ -384,4 +384,18 @@ describe('after signing (full-site audit A02/A03, 2026-10-13)', () => {
     expect(src('lib/email/messages.mjs')).not.toMatch(/renderSignConfirmEmail|Confirm &amp; sign/);
     expect(src('app/proposal/confirm/[ctoken]/page.tsx')).toMatch(/No confirmation needed any more/);
   });
+
+  it('an expired proposal leads with asking for a fresh one (F9, spec §5)', () => {
+    const page = src('app/proposal/[token]/page.tsx');
+    expect(page).toContain("title: 'This proposal has expired'");
+    expect(page).toContain("body: 'Ask us and we’ll send a new one.'");
+    expect(page).toMatch(/freshProposalMailto\(refNumber\)[^]*Ask for a fresh proposal[^]*variant="outline"[^]*Build your subscription/);
+    expect(page).not.toContain('Proposal expired');
+  });
+
+  it('the Accept success panel has one filled button when delivery is unconfirmed (F17)', () => {
+    expect(src('components/pricing/ActivateProposalModal.tsx')).toMatch(
+      /variant=\{delivery\.deliveryStatus === 'pending' \? 'outline' : 'default'\}/,
+    );
+  });
 });

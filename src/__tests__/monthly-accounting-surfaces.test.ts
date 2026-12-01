@@ -196,6 +196,8 @@ describe('emails after signing (F10, F25)', () => {
     expect(m.subject).toBe('Your Capucor proposal is signed');
     expect(m.replyTo).toBe('team@capucor.com');
     expect(m.html).not.toMatch(/portal|log ?in/i);
+    // Same reference line as the proposal email, so the two pair up (F11).
+    expect(m.html).toContain('Reference FT-2026-10-0001');
   });
 
   it('the owner message says "signed", carries the Drive link and no portal wording', () => {

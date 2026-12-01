@@ -327,7 +327,10 @@ export function renderSignedClientEmail(d) {
       : 'Reply to this email and we’ll send you your signed copy.',
     ...SIGNED_NEXT_STEPS.slice(1),
   ];
+  // The reference line matches the proposal email's (F11), so the client can
+  // pair the two.
   return clientShell(`${brand()}
+      ${reference(d.refNumber)}
       <h1 style="margin:0 0 12px;font-size:20px;line-height:1.3;color:#111827;">That&rsquo;s signed, ${escapeHtml(d.firstName)}</h1>
       <p style="margin:0 0 16px;font-size:14px;line-height:1.6;color:#4b5563;">We&rsquo;ve recorded your acceptance of the Capucor proposal for <strong>${escapeHtml(d.businessName)}</strong> on ${escapeHtml(formatSast(d.signedAt))} (SAST).</p>
       <p style="margin:0 0 8px;font-size:14px;line-height:1.6;color:#111827;font-weight:600;">What happens next</p>
@@ -426,6 +429,7 @@ export function buildSignedClientMessage(p, pdfBase64 = null) {
     html: renderSignedClientEmail({
       firstName: p.first_name,
       businessName: p.business_name,
+      refNumber: p.ref_number,
       signedAt: p.signed_at,
       pdfAttached: Boolean(pdfBase64),
     }),

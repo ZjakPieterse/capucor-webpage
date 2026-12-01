@@ -71,7 +71,7 @@ const SIGNED_STATUSES = new Set(['signed', 'paid', 'active']);
 
 type LoadResult =
   | { ok: true; row: ProposalRow }
-  | { ok: false; reason: UnavailableReason };
+  | { ok: false; reason: UnavailableReason; refNumber?: string | null };
 
 type UnavailableReason = 'invalid' | 'expired' | 'void' | 'error' | 'ratelimited';
 
@@ -116,11 +116,14 @@ async function loadProposal(token: string): Promise<LoadResult> {
     if (isPreSigned) {
       await admin.from('proposals').update({ status: 'expired' }).eq('id', row.id);
     }
-    return { ok: false, reason: 'expired' };
+    return { ok: false, reason: 'expired', refNumber: row.ref_number };
   }
 
-  // A superseded proposal has been replaced by a newer revision.
-  if (row.status === 'superseded') return { ok: false, reason: 'expired' };
+  // A superseded proposal has been replaced by a newer revision. It shows the
+  // expired page until PR 4–5 adds "replaced on <date>" with the current plan.
+  if (row.status === 'superseded') {
+    return { ok: false, reason: 'expired', refNumber: row.ref_number };
+  }
   // Voided by staff (a spam or mistaken signature, migration 008): never show
   // the sign form or the signed moment again.
   if (row.status === 'void') return { ok: false, reason: 'void' };
@@ -156,7 +159,7 @@ export default async function ProposalPage({
 
   const result = await loadProposal(token);
   if (!result.ok) {
-    return <ProposalUnavailable reason={result.reason} />;
+    return <ProposalUnavailable reason={result.reason} refNumber={result.refNumber ?? null} />;
   }
   const row = result.row;
 
@@ -362,10 +365,21 @@ function SignedConfirmation({ row }: { row: ProposalRow }) {
   );
 }
 
+// "Ask for a fresh proposal": an email to the team with the old reference in
+// the subject, so we can find what they were sent (proposal-journey F9).
+function freshProposalMailto(refNumber: string | null): string {
+  const subject = refNumber
+    ? `Please send a fresh proposal (${refNumber})`
+    : 'Please send a fresh proposal';
+  return `mailto:${siteConfig.email.contact}?subject=${encodeURIComponent(subject)}`;
+}
+
 function ProposalUnavailable({
   reason,
+  refNumber = null,
 }: {
   reason: UnavailableReason;
+  refNumber?: string | null;
 }) {
   const copy: Record<typeof reason, { title: string; body: string }> = {
     invalid: {
@@ -373,8 +387,8 @@ function ProposalUnavailable({
       body: 'We don’t recognise this proposal link. Check the link in your proposal email, or build your subscription again on our pricing page and we’ll send you a new proposal.',
     },
     expired: {
-      title: 'Proposal expired',
-      body: 'Proposals stay open for a limited time, and this one has closed. Build your subscription again on our pricing page and we’ll email you a fresh proposal.',
+      title: 'This proposal has expired',
+      body: 'Ask us and we’ll send a new one.',
     },
     void: {
       title: 'This proposal was cancelled',
@@ -397,14 +411,27 @@ function ProposalUnavailable({
       <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{body}</p>
       {/* A second route for someone whose link is gone (design review G3):
           a fit call or an email, beside rebuilding the subscription. */}
-      <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
-        <Button nativeButton={false} render={<Link href="/pricing" />}>
-          Build your subscription
-        </Button>
-        <Button nativeButton={false} variant="outline" render={<Link href={siteConfig.links.fitCall} />}>
-          Book a fit call
-        </Button>
-      </div>
+      {reason === 'expired' ? (
+        // Expired (and, until PR 4–5, superseded): the client already chose a
+        // package, so the first action is asking for a new copy (spec §5, F9).
+        <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+          <Button nativeButton={false} render={<a href={freshProposalMailto(refNumber)} />}>
+            Ask for a fresh proposal
+          </Button>
+          <Button nativeButton={false} variant="outline" render={<Link href="/pricing" />}>
+            Build your subscription
+          </Button>
+        </div>
+      ) : (
+        <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+          <Button nativeButton={false} render={<Link href="/pricing" />}>
+            Build your subscription
+          </Button>
+          <Button nativeButton={false} variant="outline" render={<Link href={siteConfig.links.fitCall} />}>
+            Book a fit call
+          </Button>
+        </div>
+      )}
       <p className="mt-4 text-xs text-muted-foreground">
         Or email us at{' '}
         <a href={`mailto:${siteConfig.email.contact}`} className="text-foreground underline underline-offset-2">
