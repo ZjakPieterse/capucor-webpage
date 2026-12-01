@@ -60,7 +60,6 @@ export function ReviewStep({
         selectedBrackets={selectedBrackets}
         tierSlug={selectedTier}
         selectedAddons={selectedAddons}
-        splitCore
       />
 
       <div className="rounded-2xl border border-primary/30 bg-primary/[0.06] p-4 flex flex-col gap-3">

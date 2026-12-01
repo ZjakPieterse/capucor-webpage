@@ -255,7 +255,8 @@ export function formatDateSast(iso) {
 // Zjak 2026-12-01). An options proposal lists every package with its monthly
 // fee, the visitor's own marked; a single-package proposal (payroll only)
 // keeps its line-by-line breakdown. Then the validity date as body text
-// directly above the one button, "Choose and sign" (F5, F8).
+// directly above the one button, "Choose and sign" (F5, F8), or "Review and
+// sign" for one package that is not a renewal (N5).
 // A renewal (PR 5, approved as drawn by Zjak 2026-12-01): "here's your updated
 // plan", today's fee once, then each package's new fee and its change, and
 // "Your new fee starts on <date>. Your current plan continues until you sign."
@@ -385,9 +386,16 @@ export function renderCreatedProposalClientEmail(d) {
     ? d.expiresAt
       ? `Valid until ${escapeHtml(formatDateSast(d.expiresAt))}.`
       : 'Choose your package and sign online.'
-    : d.expiresAt
-      ? `Pick your package and sign online. Valid until ${escapeHtml(formatDateSast(d.expiresAt))}.`
-      : 'Pick your package and sign online.';
+    : multiple
+      ? d.expiresAt
+        ? `Pick your package and sign online. Valid until ${escapeHtml(formatDateSast(d.expiresAt))}.`
+        : 'Pick your package and sign online.'
+      : d.expiresAt
+        ? `Review your proposal and sign online. Valid until ${escapeHtml(formatDateSast(d.expiresAt))}.`
+        : 'Review your proposal and sign online.';
+  // One package (payroll only, or a staff proposal with one) has nothing to
+  // choose: "Review and sign" (N5, Zjak 2026-12-01). Renewals keep "Choose and sign".
+  const buttonLabel = !renewal && !multiple ? 'Review and sign' : 'Choose and sign';
   // Staff's personal note, in quotes and signed (PR 4). Line breaks kept.
   const note =
     staff && d.personalNote
@@ -419,7 +427,7 @@ export function renderCreatedProposalClientEmail(d) {
       ${table}
       <p style="margin:12px 0 0;font-size:13px;line-height:1.6;color:#4b5563;">${firstPaymentLine}</p>
       <p style="margin:20px 0 0;font-size:14px;line-height:1.6;color:#1f2937;">${validity}</p>
-      ${button(d.proposalUrl, 'Choose and sign')}
+      ${button(d.proposalUrl, buttonLabel)}
       <p style="margin:0 0 4px;font-size:12px;color:#6b7280;text-align:center;">Billed monthly in advance · cancel any time with 30 days&rsquo; notice</p>
       ${signOff()}`);
 }

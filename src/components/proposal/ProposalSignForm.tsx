@@ -30,6 +30,7 @@ const CANVAS_W = 600;
 const CANVAS_H = 200;
 const MAX_UPLOAD_BYTES = 8 * 1024 * 1024; // pre-downscale guard
 const UPLOAD_MAX_WIDTH = 600;
+const SLOW_REFRESH_MS = 15_000;
 
 const METHODS: { value: SignMethod; label: string; icon: typeof Type }[] = [
   { value: 'typed', label: 'Type', icon: Type },
@@ -63,6 +64,15 @@ export function ProposalSignForm({
   const [formError, setFormError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [done, setDone] = useState(false);
+  // The signed card normally gives way to the next steps within seconds. If
+  // the refresh hangs, offer a reload after 15 s: the signature is saved, and
+  // a reload shows the signed page (verifier note, Zjak 2026-12-01).
+  const [slowRefresh, setSlowRefresh] = useState(false);
+  useEffect(() => {
+    if (!done) return;
+    const t = window.setTimeout(() => setSlowRefresh(true), SLOW_REFRESH_MS);
+    return () => window.clearTimeout(t);
+  }, [done]);
   const router = useRouter();
 
   // Drawn signature
@@ -266,6 +276,18 @@ export function ProposalSignForm({
         </div>
         <p className="text-base font-semibold">That&rsquo;s signed</p>
         <p className="mt-1.5 text-sm text-muted-foreground">Loading your next steps&hellip;</p>
+        {slowRefresh && (
+          <p className="mt-3 text-sm text-muted-foreground">
+            Taking a while? Your signature is saved.{' '}
+            <button
+              type="button"
+              onClick={() => window.location.reload()}
+              className="cursor-pointer text-foreground underline underline-offset-2"
+            >
+              Reload this page
+            </button>
+          </p>
+        )}
       </div>
     );
   }

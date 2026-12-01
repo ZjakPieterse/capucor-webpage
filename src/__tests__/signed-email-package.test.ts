@@ -102,7 +102,7 @@ describe('signed renewal: closing line, page title, signing wait', () => {
     const form = srcFile('components/proposal/ProposalSignForm.tsx');
     expect(form).toContain('This takes up to 20 seconds. Please keep this page open.');
     expect(form).not.toMatch(/window\.scrollTo/);
-    expect(srcFile('components/proposal/SignedMoment.tsx')).toContain('<ScrollToTopOnMount />');
+    expect(srcFile('components/proposal/SignedMoment.tsx')).toContain('<SignedScrollToTop />');
   });
   it("signProposal's post-RPC re-read carries every field the signed emails read", () => {
     const m = srcFile('lib/portal/signProposal.ts').match(/\.select\('([^']+)'\)/);

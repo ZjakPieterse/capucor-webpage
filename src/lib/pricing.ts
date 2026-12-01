@@ -46,13 +46,13 @@ export interface ProposalLineItem {
 // ── The core service ─────────────────────────────────────────────────────────
 //
 // Accounting and bookkeeping are the core of every package (calculator-v2).
-// Proposals still store and price them as two services on their own ladders;
-// every surface shows them as one "Monthly accounting" line (decision
-// 2026-10-06, calculator review answers).
+// Proposals store and price them as two services on their own ladders, and
+// every surface lists them as two lines, Accounting and Bookkeeping (Zjak,
+// 2026-12-01: "shown separately everywhere"; this replaces the one "Monthly
+// accounting" line of the 2026-10-06 decision). Proposals sent before keep
+// their frozen one-line snapshot.
 
 export const CORE_SERVICE_SLUGS = ['accounting', 'bookkeeping'] as const;
-export const CORE_LINE_SLUG = 'core';
-export const CORE_LINE_NAME = 'Monthly accounting';
 
 /**
  * Null when the selection carries the core service (accounting and
@@ -82,31 +82,6 @@ export function payrollOnlyError(
 ): string | null {
   const ok = services.length === 1 && services[0] === 'payroll' && typeof brackets.payroll === 'number';
   return ok ? null : 'Payroll on its own needs only payroll and a number of employees.';
-}
-
-/**
- * Shows accounting and bookkeeping as one "Monthly accounting" line, summing
- * their prices (a folded add-on already inside either is kept) and joining
- * their band labels. Other lines pass through in order; the core line takes
- * the first core line's place. With only one core line present it is renamed
- * in place, so a proposal never shows the two-service split.
- */
-export function mergeCoreLines(items: ProposalLineItem[]): ProposalLineItem[] {
-  const isCore = (i: ProposalLineItem) => (CORE_SERVICE_SLUGS as readonly string[]).includes(i.slug);
-  const core = items.filter(isCore);
-  if (core.length === 0) return items;
-  const merged: ProposalLineItem = {
-    slug: CORE_LINE_SLUG,
-    name: CORE_LINE_NAME,
-    label: core.map((i) => i.label).filter(Boolean).join(' · ') || null,
-    price: core.reduce((sum, i) => sum + i.price, 0),
-  };
-  const out: ProposalLineItem[] = [];
-  for (const item of items) {
-    if (!isCore(item)) out.push(item);
-    else if (item === core[0]) out.push(merged);
-  }
-  return out;
 }
 
 // "10 Mil – 15 Mil" → "R10m to R15m"; "350 Mil+" → "R350m+"; "0 – 1 Mil" → "R0 to R1m".
@@ -146,7 +121,9 @@ export function formatBandLabel(serviceSlug: string, label: string | null): stri
 // One priced line per selected service, for the proposal summary, email, and
 // proposal page. Enterprise / unconfigured selections are skipped (they carry
 // no self-serve price). Shares its price source with monthlyTotal so the lines
-// always sum to the displayed total.
+// always sum to the displayed total. Accounting and Bookkeeping come first, in
+// that order, then the rest as selected, so every surface lists the lines alike
+// whatever order the services arrive in.
 export function buildLineItems(
   selectedSlugs: string[],
   bracketSelections: Record<string, BracketValue>,
@@ -155,7 +132,12 @@ export function buildLineItems(
   allBrackets: Pick<Bracket, 'service_slug' | 'ordinal' | 'label' | 'basic_price' | 'pro_price' | 'premium_price'>[]
 ): ProposalLineItem[] {
   const items: ProposalLineItem[] = [];
-  for (const slug of selectedSlugs) {
+  const core = CORE_SERVICE_SLUGS as readonly string[];
+  const ordered = [
+    ...core.filter((slug) => selectedSlugs.includes(slug)),
+    ...selectedSlugs.filter((slug) => !core.includes(slug)),
+  ];
+  for (const slug of ordered) {
     const sel = bracketSelections[slug];
     if (sel === 'enterprise' || sel === undefined) continue;
     const bracket = allBrackets.find((x) => x.service_slug === slug && x.ordinal === sel);
@@ -301,8 +283,8 @@ function titleCase(slug: string): string {
 }
 
 // Every line a proposal shows, in order: the service lines (a folded add-on
-// priced inside its service, accounting plus bookkeeping as one "Monthly
-// accounting" line), then one line per add-on. `addonSlugs` is the package's
+// priced inside its service; accounting and bookkeeping as their own lines),
+// then one line per add-on. `addonSlugs` is the package's
 // token list (addonsForTier). The one source for the first proposal email, the
 // proposal page, signing and the PDF (all via priceProposalSelection) and the
 // retried proposal emails (scripts/reconcile-deliveries.mjs), so every surface
@@ -317,7 +299,7 @@ export function buildProposalLineItems(
   const serviceCatalogue = services.map((slug) => ({ slug, name: titleCase(slug) }));
   const serviceLines = buildLineItems(services, bracketSelections, tierSlug, serviceCatalogue, allBrackets);
   return [
-    ...mergeCoreLines(foldAddonsIntoLines(serviceLines, addonSlugs, tierSlug)),
+    ...foldAddonsIntoLines(serviceLines, addonSlugs, tierSlug),
     ...buildAddonLineItems(addonSlugs, tierSlug),
   ];
 }

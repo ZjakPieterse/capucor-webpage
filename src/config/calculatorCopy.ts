@@ -23,7 +23,7 @@ export const PLAN_CHOICE_COPY = {
     },
     payroll: {
       title: 'Payroll only',
-      body: 'Payslips and your monthly PAYE, UIF and COIDA, nothing else.',
+      body: 'Payslips, your monthly PAYE and UIF, and your annual COIDA return.',
     },
   } satisfies Record<CalculatorPlan, { title: string; body: string }>,
   other: { lead: 'Need something else?', action: 'Let’s talk', href: '/contact' },
@@ -50,7 +50,7 @@ export const QUESTION_COPY = {
   },
   payroll: {
     title: 'Do you need payroll services?',
-    why: 'Payslips every month, plus your monthly PAYE, UIF and COIDA submissions.',
+    why: 'Payslips every month, your monthly PAYE and UIF submissions, and your annual COIDA return.',
   },
   employees: {
     title: 'How many employees are on your payroll?',

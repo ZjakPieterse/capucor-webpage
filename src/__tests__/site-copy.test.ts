@@ -105,7 +105,7 @@ describe('calculator journey (design review C2, Zjak 2026-10-25)', () => {
       revenue: 'Your turnover sets the size of your compliance and reporting work, and so your fee.',
       transactions: 'Count every bank line, invoice, supplier bill and journal. This sets your monthly processing allowance.',
       vat: 'If you are, your VAT returns are included. Your answer does not change the price.',
-      payroll: 'Payslips every month, plus your monthly PAYE, UIF and COIDA submissions.',
+      payroll: 'Payslips every month, your monthly PAYE and UIF submissions, and your annual COIDA return.',
       employees: 'Count everyone paid through payroll each month. Your headcount sets the payroll fee.',
     });
     expect(QUESTION_COPY.transactions.title).toBe('How many transactions do you have each month?');
@@ -118,7 +118,8 @@ describe('the proposal reads as a light document (design review G2, Zjak 2026-10
     expect(src('components/proposal/ProposalChooser.tsx')).toMatch(/document-paper/);
     expect(src('components/proposal/ProposalChooser.tsx')).not.toMatch(/hover:/);
     const sections = src('components/proposal/ProposalSections.tsx');
-    expect(sections).toContain('capucor-logo-on-light.png');
+    expect(sections).toContain('<ProposalLogo />');
+    expect(src('components/proposal/ProposalLogo.tsx')).toContain('capucor-logo-on-light.png');
     expect(sections).not.toMatch(/hover:/);
     expect(src('app/globals.css')).toContain('.document-paper {');
   });

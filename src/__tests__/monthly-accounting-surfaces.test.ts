@@ -17,8 +17,10 @@ import {
 } from '@/lib/email/messages.mjs';
 import type { Bracket, Service, Tier } from '@/types';
 
-// calculator-v2 review, batch 2: one "Monthly accounting" line on every surface,
-// and proposals sent with the retired Xero invoicing charge still price as signed.
+// Accounting and Bookkeeping as their own lines on every surface (Zjak,
+// 2026-12-01: "shown separately everywhere"; until then one "Monthly
+// accounting" line), and proposals sent with the retired Xero invoicing charge
+// still price as signed.
 
 const ROWS = [
   { service_slug: 'accounting', ordinal: 5, label: '10 Mil – 15 Mil', basic_price: 1625, pro_price: 2125, premium_price: 3425 },
@@ -41,13 +43,14 @@ const OLD_BASIC = {
 };
 
 describe('a proposal sent with the retired xero-invoicing token', () => {
-  it('still prices exactly as signed, the R 200 inside Monthly accounting', async () => {
+  it('still prices exactly as signed, the R 200 inside the Accounting line', async () => {
     const priced = await priceProposalSelection(adminWith(ROWS), OLD_BASIC);
     if (!priced.ok) throw new Error(priced.error);
     expect(priced.data.monthlyTotalZAR).toBe(1625 + 2250 + 200);
     expect(priced.data.addonSlugs).toEqual(['xero-invoicing']);
     expect(priced.data.lineItems).toEqual([
-      { slug: 'core', name: 'Monthly accounting', label: 'R10m to R15m · up to 200 transactions', price: 4075 },
+      { slug: 'accounting', name: 'Accounting', label: 'R10m to R15m', price: 1825 },
+      { slug: 'bookkeeping', name: 'Bookkeeping', label: 'up to 200 transactions', price: 2250 },
     ]);
   });
 
@@ -77,9 +80,10 @@ describe('a proposal sent with the retired xero-invoicing token', () => {
       { services: [], brackets: ROWS as unknown as Bracket[] },
       priced.data,
     );
-    expect(html).toContain('Monthly accounting');
+    expect(html).not.toContain('Monthly accounting');
+    expect(html).toMatch(/Accounting[\s\S]*R10m to R15m[\s\S]*R\u00a01\u00a0825/);
+    expect(html).toMatch(/Bookkeeping[\s\S]*up to 200 transactions[\s\S]*R\u00a02\u00a0250/);
     expect(html).toContain('R\u00a04\u00a0075');
-    expect(html).not.toMatch(/>Accounting<|>Bookkeeping</);
     // First payment dated from the signature (F23): signed 2 November → 1 December.
     expect(html).toMatch(/First payment due:<\/strong> 1 December 2026/);
   });
@@ -108,7 +112,9 @@ describe('a signed proposal above R50m in revenue (R350m+)', () => {
       { services: [], brackets: TOP as unknown as Bracket[] },
       priced.data,
     );
-    expect(html).toContain('R350m+ · up to 200 transactions');
+    expect(html).toContain('R350m+');
+    expect(html).toContain('up to 200 transactions');
+    expect(html).not.toContain('R350m+ · up to 200 transactions');
     expect(html).toContain('R\u00a010\u00a0900');
     expect(html).not.toMatch(/R ?10,900/);
   });
@@ -122,7 +128,7 @@ describe('the signing page and calculator summary (ProposalSummary)', () => {
   ] as Service[];
   const tiers = [{ slug: 'pro', name: 'Pro' }] as Tier[];
 
-  it('shows one Monthly accounting line with plain band labels and the payroll line', () => {
+  it('lists Accounting and Bookkeeping as their own priced lines, with plain band labels and the payroll line', () => {
     const html = renderToStaticMarkup(
       createElement(ProposalSummary, {
         services,
@@ -132,29 +138,10 @@ describe('the signing page and calculator summary (ProposalSummary)', () => {
         selectedBrackets: { accounting: 5, bookkeeping: 7, payroll: 1003 },
         tierSlug: 'pro',
         selectedAddons: [],
-      }),
-    );
-    expect(html).toContain('Monthly accounting');
-    expect(html).toContain('R10m to R15m · up to 200 transactions');
-    expect(html).toContain('R\u00a05\u00a0050');
-    expect(html).toContain('3 employees');
-    expect(html).not.toMatch(/>Accounting<|>Bookkeeping</);
-  });
-
-  it('with splitCore (the review step), lists Accounting and Bookkeeping as their own priced lines', () => {
-    const html = renderToStaticMarkup(
-      createElement(ProposalSummary, {
-        services,
-        brackets: ROWS as unknown as Bracket[],
-        tiers,
-        selectedServices: ['accounting', 'bookkeeping', 'payroll'],
-        selectedBrackets: { accounting: 5, bookkeeping: 7, payroll: 1003 },
-        tierSlug: 'pro',
-        selectedAddons: [],
-        splitCore: true,
       }),
     );
     expect(html).not.toContain('Monthly accounting');
+    expect(html).toContain('3 employees');
     expect(html).toContain('Accounting<span class="text-muted-foreground"> · R10m to R15m</span>');
     expect(html).toContain('Bookkeeping<span class="text-muted-foreground"> · up to 200 transactions</span>');
     expect(html).toContain('R\u00a02\u00a0125');
