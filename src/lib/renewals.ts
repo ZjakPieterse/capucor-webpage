@@ -104,3 +104,42 @@ export function dayMonth(day: string): string {
     timeZone: 'UTC',
   });
 }
+
+/** The client a renewal belongs to: the plan it replaces, else the legacy engagement-letter ref. */
+export function renewalChainKey(r: { id: string; supersedes_id: string | null; replaces_legacy_ref: string | null }): string {
+  if (r.supersedes_id) return `plan:${r.supersedes_id}`;
+  if (r.replaces_legacy_ref) return `legacy:${r.replaces_legacy_ref.trim()}`;
+  return `self:${r.id}`;
+}
+
+export type SiblingRenewal = {
+  id: string;
+  status: string;
+  sent_at: string | null;
+  signed_at: string | null;
+  expires_at: string | null;
+  supersedes_id: string | null;
+  replaces_legacy_ref: string | null;
+};
+
+const SIGNED = new Set(['signed', 'paid', 'active', 'superseded']);
+
+/**
+ * True when the client has answered through another renewal: one to the same
+ * client was signed, or a newer one is open. Two legacy renewals can be open
+ * at once (only reviews of a plan in force are withdrawn on re-send), so a
+ * reminder must check its siblings, never chase a client who signed
+ * (verifier, PR 5).
+ */
+export function answeredBySibling(row: SiblingRenewal, siblings: SiblingRenewal[], now: Date): boolean {
+  const key = renewalChainKey(row);
+  const sent = row.sent_at ? new Date(row.sent_at).getTime() : 0;
+  return siblings.some((s) => {
+    if (s.id === row.id || renewalChainKey(s) !== key) return false;
+    if (s.signed_at && SIGNED.has(s.status)) return true;
+    const open =
+      (s.status === 'sent' || s.status === 'viewed') &&
+      (!s.expires_at || new Date(s.expires_at).getTime() > now.getTime());
+    return open && !!s.sent_at && new Date(s.sent_at).getTime() > sent;
+  });
+}

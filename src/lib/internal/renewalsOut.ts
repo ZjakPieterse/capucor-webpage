@@ -8,11 +8,18 @@
 // same client (legacy: the same engagement-letter reference; a signed plan:
 // the same plan it replaces) or the client signs. A withdrawn renewal
 // (superseded) or a voided one is not shown. An unanswered renewal drops off
-// 180 days after it expired.
+// 180 days after it expired (legacy renewals are never pruned and reviews of a
+// plan are kept with their plan_reviews row, so the 90-day unsigned-proposal
+// prune does not cut this short).
 import 'server-only';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '@/types/db';
-import { REMINDER_DAYS, REMINDER_EVENTS, pauseFromDate, reminderStageForEvent, renewalDay, type ReminderStage } from '@/lib/renewals';
+import {
+  REMINDER_DAYS,
+  REMINDER_EVENTS,
+  answeredBySibling,
+  pauseFromDate,
+  renewalChainKey, reminderStageForEvent, renewalDay, type ReminderStage } from '@/lib/renewals';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 export const SIGNED_SHOWN_DAYS = 30;
@@ -47,8 +54,7 @@ export type RenewalOut = {
   reminders: { stage: ReminderStage; at: string; status: string }[];
 };
 
-const chainKey = (r: RenewalRow) =>
-  r.supersedes_id ? `plan:${r.supersedes_id}` : r.replaces_legacy_ref ? `legacy:${r.replaces_legacy_ref.trim().toLowerCase()}` : `self:${r.id}`;
+const chainKey = renewalChainKey;
 
 /** Pure: which renewals to show, in what state. Flags first, then open, then signed. */
 export function buildRenewalsOut(rows: RenewalRow[], records: ReminderRecord[], now: Date): RenewalOut[] {
@@ -84,6 +90,8 @@ export function buildRenewalsOut(rows: RenewalRow[], records: ReminderRecord[], 
     if (isSigned(r)) {
       if (t - new Date(r.signed_at!).getTime() <= SIGNED_SHOWN_DAYS * DAY_MS) state = { kind: 'signed', signedAt: r.signed_at! };
     } else if (isOpen(r)) {
+      // Answered through another renewal to the same client: not shown.
+      if (answeredBySibling(r, rows, now)) continue;
       state = { kind: 'open', opened: r.status === 'viewed', day: renewalDay(r.sent_at, now) };
     } else if (isExpired(r)) {
       const replaced = (latestLive.get(chainKey(r)) ?? 0) > new Date(r.sent_at).getTime();

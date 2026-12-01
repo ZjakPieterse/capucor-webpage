@@ -18,6 +18,7 @@ import { proposalUrlFor } from '@/lib/internal/staffProposalEmail';
 import {
   REMINDER_DAYS,
   REMINDER_EVENTS,
+  answeredBySibling,
   reminderDue,
   reminderIdempotencyKey,
   reminderStageForEvent,
@@ -29,6 +30,8 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 export type ReminderRunResult = {
   /** Open renewals at least 7 days old. */
   checked: number;
+  /** Skipped: the client signed or was sent a newer renewal. */
+  answeredElsewhere: number;
   sent: Record<ReminderStage, number>;
   /** Sends the provider did not accept now; the retry runner picks them up. */
   pending: number;
@@ -39,11 +42,13 @@ export async function sendRenewalReminders(
   now: Date,
   send: typeof sendEmail = sendEmail,
 ): Promise<ReminderRunResult> {
-  const result: ReminderRunResult = { checked: 0, sent: { day7: 0, day14: 0 }, pending: 0 };
+  const result: ReminderRunResult = { checked: 0, answeredElsewhere: 0, sent: { day7: 0, day14: 0 }, pending: 0 };
 
   const { data: open, error } = await admin
     .from('proposals')
-    .select('id, token, ref_number, first_name, business_name, email, sent_at, expires_at, effective_from')
+    .select(
+      'id, token, ref_number, first_name, business_name, email, status, sent_at, expires_at, signed_at, effective_from, supersedes_id, replaces_legacy_ref',
+    )
     .eq('kind', 'review')
     .in('status', ['sent', 'viewed'])
     .gt('expires_at', now.toISOString())
@@ -51,8 +56,22 @@ export async function sendRenewalReminders(
     .order('sent_at', { ascending: true })
     .limit(200);
   if (error) throw error;
-  const rows = (open ?? []).filter((r) => !!r.sent_at);
-  result.checked = rows.length;
+  const candidates = (open ?? []).filter((r) => !!r.sent_at);
+  result.checked = candidates.length;
+  if (candidates.length === 0) return result;
+
+  // Never chase a client who answered through another renewal (signed one, or
+  // was sent a newer one): two legacy renewals can be open at once.
+  const { data: siblings, error: sErr } = await admin
+    .from('proposals')
+    .select('id, status, sent_at, signed_at, expires_at, supersedes_id, replaces_legacy_ref')
+    .eq('kind', 'review')
+    .in('status', ['sent', 'viewed', 'signed', 'paid', 'active', 'superseded'])
+    .gte('sent_at', new Date(now.getTime() - 400 * DAY_MS).toISOString())
+    .limit(1000);
+  if (sErr) throw sErr;
+  const rows = candidates.filter((r) => !answeredBySibling(r, siblings ?? [], now));
+  result.answeredElsewhere = candidates.length - rows.length;
   if (rows.length === 0) return result;
 
   const { data: records, error: dErr } = await admin

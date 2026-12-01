@@ -84,6 +84,7 @@ const proposal = {
   first_name: 'Anna',
   business_name: 'Fynbos Traders',
   email: 'anna@example.test',
+  status: 'viewed',
   sent_at: '2027-01-29T08:00:00Z',
   expires_at: '2027-02-19T08:00:00Z',
   effective_from: '2027-03-01',
@@ -117,10 +118,10 @@ describe('reminder emails (wording approved by Zjak 2026-12-01)', () => {
 });
 
 describe('retry runner: reminders rebuild identically, and never chase a closed renewal', () => {
-  const retry = (stored: Record<string, unknown>, event_type: string) =>
+  const retry = (stored: Record<string, unknown>, event_type: string, siblings: unknown[] = []) =>
     buildDeliveryMessage(
       { source_type: 'proposal', source_id: proposal.id, event_type, recipient: proposal.email, created_at: '2027-02-05T06:00:00Z' },
-      { one: vi.fn(async () => stored), request: vi.fn(), deliveryStatusAt: vi.fn() },
+      { one: vi.fn(async () => stored), request: vi.fn(async () => siblings), deliveryStatusAt: vi.fn() },
       { marketingUrl: siteConfig.marketingUrl },
     );
   const open = { ...proposal, kind: 'review', status: 'viewed', expires_at: new Date(Date.now() + 5 * DAY).toISOString() };
@@ -138,22 +139,35 @@ describe('retry runner: reminders rebuild identically, and never chase a closed 
       code: RENEWAL_CLOSED_CODE,
     });
   });
+  it('the client signed another renewal to the same engagement letter: closed without sending', async () => {
+    const legacy = { ...open, supersedes_id: null, replaces_legacy_ref: 'EL-1' };
+    const twin = { id: 'twin', status: 'signed', sent_at: proposal.sent_at, signed_at: '2027-02-02T08:00:00Z', expires_at: null, supersedes_id: null, replaces_legacy_ref: 'EL-1' };
+    await expect(retry(legacy, 'proposal.reminder_day14_client', [legacy, twin])).rejects.toMatchObject({
+      code: RENEWAL_CLOSED_CODE,
+    });
+    expect(await retry(legacy, 'proposal.reminder_day14_client', [legacy])).toEqual(
+      buildRenewalReminderMessage('day14', legacy, url),
+    );
+  });
 });
 
 describe('the reminder run', () => {
   const now = at('2027-02-12T10:00:00Z'); // day 14, the 12:00 SAST run
-  function admin(rows: Record<string, unknown>[], records: Record<string, unknown>[]) {
+  function admin(rows: Record<string, unknown>[], records: Record<string, unknown>[] = []) {
     const calls: Record<string, unknown[]> = {};
-    const chain = (table: string, data: unknown) => {
+    const chain = (table: string, all: Record<string, unknown>[]) => {
       const q: Record<string, unknown> = {};
-      for (const m of ['select', 'eq', 'in', 'gt', 'lte', 'order']) {
+      let statuses: unknown[] | null = null;
+      const result = () => ({ data: statuses ? all.filter((r) => statuses!.includes(r.status)) : all, error: null });
+      for (const m of ['select', 'eq', 'in', 'gt', 'gte', 'lte', 'order']) {
         q[m] = (...args: unknown[]) => {
           (calls[`${table}.${m}`] ??= []).push(args);
+          if (m === 'in' && args[0] === 'status') statuses = args[1] as unknown[];
           return q;
         };
       }
-      q.limit = () => Promise.resolve({ data, error: null });
-      q.then = (res: (v: unknown) => unknown) => Promise.resolve({ data, error: null }).then(res);
+      q.limit = () => Promise.resolve(result());
+      q.then = (res: (v: unknown) => unknown) => Promise.resolve(result()).then(res);
       return q;
     };
     return {
@@ -167,7 +181,7 @@ describe('the reminder run', () => {
     sendEmailMock.mockReset().mockResolvedValue(accepted);
     const a = admin([proposal], [{ source_id: proposal.id, event_type: 'proposal.reminder_day7_client' }]);
     const result = await sendRenewalReminders(a.client as never, now);
-    expect(result).toEqual({ checked: 1, sent: { day7: 0, day14: 1 }, pending: 0 });
+    expect(result).toEqual({ checked: 1, answeredElsewhere: 0, sent: { day7: 0, day14: 1 }, pending: 0 });
     const call = sendEmailMock.mock.calls[0]![0];
     expect(call).toMatchObject({
       sourceType: 'proposal',
@@ -198,7 +212,19 @@ describe('the reminder run', () => {
   it('counts a send the provider did not take as pending (the runner retries it)', async () => {
     sendEmailMock.mockReset().mockResolvedValue({ deliveryStatus: 'pending', deliveryId: 'd', providerId: null, errorCode: 'x', errorMessage: 'x' });
     const a = admin([proposal], []);
-    expect(await sendRenewalReminders(a.client as never, now)).toEqual({ checked: 1, sent: { day7: 0, day14: 0 }, pending: 1 });
+    expect(await sendRenewalReminders(a.client as never, now)).toEqual({ checked: 1, answeredElsewhere: 0, sent: { day7: 0, day14: 0 }, pending: 1 });
+  });
+
+  it('never reminds a client who signed another renewal, or was sent a newer one (verifier finding)', async () => {
+    sendEmailMock.mockReset().mockResolvedValue(accepted);
+    const legacy = { ...proposal, status: 'sent', signed_at: null, supersedes_id: null, replaces_legacy_ref: 'EL-1' };
+    const signedTwin = { ...legacy, id: 'twin', status: 'signed', signed_at: '2027-02-02T08:00:00Z', sent_at: '2027-01-30T08:00:00Z' };
+    const r1 = await sendRenewalReminders(admin([legacy, signedTwin]).client as never, now);
+    expect(r1).toMatchObject({ answeredElsewhere: 1, sent: { day7: 0, day14: 0 } });
+    const newerOpen = { ...legacy, id: 'newer', sent_at: '2027-02-01T08:00:00Z', expires_at: '2027-02-22T08:00:00Z' };
+    expect((await sendRenewalReminders(admin([legacy, newerOpen]).client as never, now)).answeredElsewhere).toBe(1);
+    const otherClient = { ...signedTwin, replaces_legacy_ref: 'EL-2' };
+    expect((await sendRenewalReminders(admin([legacy, otherClient]).client as never, now)).sent.day14).toBe(1);
   });
 });
 
@@ -228,7 +254,7 @@ describe('Renewals list on Plans in force', () => {
   });
 
   it('the flag clears when a fresh renewal goes to the same client', () => {
-    const fresh = row({ id: 'r2', status: 'sent', sent_at: '2027-02-24T08:00:00Z', expires_at: '2027-03-17T08:00:00Z', replaces_legacy_ref: ' el-1 ' });
+    const fresh = row({ id: 'r2', status: 'sent', sent_at: '2027-02-24T08:00:00Z', expires_at: '2027-03-17T08:00:00Z', replaces_legacy_ref: 'EL-1' });
     const out = buildRenewalsOut([row({ status: 'expired' }), fresh], [], now);
     expect(out.map((r) => r.row.id)).toEqual(['r2']);
     expect(out[0]!.state).toMatchObject({ kind: 'open', opened: false, day: 1 });
@@ -239,6 +265,12 @@ describe('Renewals list on Plans in force', () => {
     const b = row({ id: 'r2', status: 'signed', signed_at: '2027-02-24T09:00:00Z', sent_at: '2027-02-23T08:00:00Z', replaces_legacy_ref: null, supersedes_id: 'plan-1' });
     const out = buildRenewalsOut([a, b], [], now);
     expect(out.map((r) => [r.row.id, r.state.kind])).toEqual([['r2', 'signed']]);
+  });
+
+  it('an open renewal the client answered through another one is not listed', () => {
+    const older = row({ status: 'sent', expires_at: '2027-03-01T08:00:00Z' });
+    const signed = row({ id: 'r2', status: 'signed', signed_at: '2027-02-20T08:00:00Z', sent_at: '2027-02-01T08:00:00Z' });
+    expect(buildRenewalsOut([older, signed], [], now).map((r) => r.row.id)).toEqual(['r2']);
   });
 
   it('a renewal to another client does not clear the flag', () => {

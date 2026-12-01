@@ -53,7 +53,7 @@ import {
 import { addonsForTier, buildProposalLineItems } from '../src/lib/pricing.ts';
 import { tierDisplayName } from '../src/config/tiers.ts';
 import { createdEmailContent, createdEmailRowFields, parseOptions } from '../src/lib/proposalOptions.ts';
-import { reminderStageForEvent } from '../src/lib/renewals.ts';
+import { answeredBySibling, reminderStageForEvent } from '../src/lib/renewals.ts';
 
 export const MAX_ATTEMPTS = 6;
 export const LEASE_MS = 60_000;
@@ -777,7 +777,7 @@ async function buildProposalMessage(row, db, marketingUrl, options = {}) {
   const proposal = await db.one(
     'proposals',
     row.source_id,
-    'id,token,ref_number,first_name,last_name,business_name,email,status,services,brackets,tier_slug,addons,total_charge_zar,monthly_total_zar,sent_at,expires_at,signed_at,proposal_pdf_drive_id,options,issued_by,personal_note,effective_from,kind,previous_monthly_zar',
+    'id,token,ref_number,first_name,last_name,business_name,email,status,services,brackets,tier_slug,addons,total_charge_zar,monthly_total_zar,sent_at,expires_at,signed_at,proposal_pdf_drive_id,options,issued_by,personal_note,effective_from,kind,previous_monthly_zar,supersedes_id,replaces_legacy_ref',
   );
   const proposalUrl = `${marketingUrl}/proposal/${proposal.token}`;
   const refSuffix = proposal.ref_number ? ` (${proposal.ref_number})` : '';
@@ -847,11 +847,28 @@ async function buildProposalMessage(row, db, marketingUrl, options = {}) {
   // (/api/cron/renewal-reminders), only while the renewal is still open.
   const reminderStage = reminderStageForEvent(row.event_type);
   if (reminderStage) {
-    const open =
+    let open =
       proposal.kind === 'review' &&
       (proposal.status === 'sent' || proposal.status === 'viewed') &&
       !!proposal.expires_at &&
       new Date(proposal.expires_at).getTime() > Date.now();
+    // The client may have answered through another renewal (signed it, or was
+    // sent a newer one): the same check as the cron (answeredBySibling).
+    const chain = proposal.supersedes_id
+      ? { supersedes_id: `eq.${proposal.supersedes_id}` }
+      : proposal.replaces_legacy_ref
+        ? { replaces_legacy_ref: `eq.${proposal.replaces_legacy_ref}` }
+        : null;
+    if (open && chain) {
+      const siblings = await db.request('proposals', {
+        params: {
+          select: 'id,status,sent_at,signed_at,expires_at,supersedes_id,replaces_legacy_ref',
+          kind: 'eq.review',
+          ...chain,
+        },
+      });
+      if (answeredBySibling(proposal, siblings ?? [], new Date())) open = false;
+    }
     if (!open) {
       throw new PermanentDeliveryError(
         RENEWAL_CLOSED_CODE,
