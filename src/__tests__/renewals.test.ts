@@ -141,7 +141,7 @@ describe('retry runner: reminders rebuild identically, and never chase a closed 
   });
   it('the client signed another renewal to the same engagement letter: closed without sending', async () => {
     const legacy = { ...open, supersedes_id: null, replaces_legacy_ref: 'EL-1' };
-    const twin = { id: 'twin', status: 'signed', sent_at: proposal.sent_at, signed_at: '2027-02-02T08:00:00Z', expires_at: null, supersedes_id: null, replaces_legacy_ref: 'EL-1' };
+    const twin = { id: 'twin', status: 'signed', sent_at: proposal.sent_at, signed_at: '2027-02-02T08:00:00Z', expires_at: null, supersedes_id: null, replaces_legacy_ref: 'el-1' };
     await expect(retry(legacy, 'proposal.reminder_day14_client', [legacy, twin])).rejects.toMatchObject({
       code: RENEWAL_CLOSED_CODE,
     });
@@ -254,7 +254,7 @@ describe('Renewals list on Plans in force', () => {
   });
 
   it('the flag clears when a fresh renewal goes to the same client', () => {
-    const fresh = row({ id: 'r2', status: 'sent', sent_at: '2027-02-24T08:00:00Z', expires_at: '2027-03-17T08:00:00Z', replaces_legacy_ref: 'EL-1' });
+    const fresh = row({ id: 'r2', status: 'sent', sent_at: '2027-02-24T08:00:00Z', expires_at: '2027-03-17T08:00:00Z', replaces_legacy_ref: ' el-1 ' });
     const out = buildRenewalsOut([row({ status: 'expired' }), fresh], [], now);
     expect(out.map((r) => r.row.id)).toEqual(['r2']);
     expect(out[0]!.state).toMatchObject({ kind: 'open', opened: false, day: 1 });

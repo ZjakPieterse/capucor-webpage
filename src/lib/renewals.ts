@@ -108,7 +108,8 @@ export function dayMonth(day: string): string {
 /** The client a renewal belongs to: the plan it replaces, else the legacy engagement-letter ref. */
 export function renewalChainKey(r: { id: string; supersedes_id: string | null; replaces_legacy_ref: string | null }): string {
   if (r.supersedes_id) return `plan:${r.supersedes_id}`;
-  if (r.replaces_legacy_ref) return `legacy:${r.replaces_legacy_ref.trim()}`;
+  // The reference is typed by hand each time: match it case-insensitively.
+  if (r.replaces_legacy_ref) return `legacy:${r.replaces_legacy_ref.trim().toLowerCase()}`;
   return `self:${r.id}`;
 }
 

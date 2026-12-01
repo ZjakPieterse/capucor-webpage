@@ -854,10 +854,12 @@ async function buildProposalMessage(row, db, marketingUrl, options = {}) {
       new Date(proposal.expires_at).getTime() > Date.now();
     // The client may have answered through another renewal (signed it, or was
     // sent a newer one): the same check as the cron (answeredBySibling).
+    // A legacy reference is typed by hand, so its siblings are matched in
+    // code (case-insensitive, renewalChainKey), not by an exact filter.
     const chain = proposal.supersedes_id
       ? { supersedes_id: `eq.${proposal.supersedes_id}` }
       : proposal.replaces_legacy_ref
-        ? { replaces_legacy_ref: `eq.${proposal.replaces_legacy_ref}` }
+        ? { replaces_legacy_ref: 'not.is.null' }
         : null;
     if (open && chain) {
       const siblings = await db.request('proposals', {
