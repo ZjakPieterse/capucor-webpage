@@ -485,14 +485,18 @@
   }
 }
 
-/* ── PRIMARY (quiet) button hover: no lift, no shine ──────────────────────
-   Resets the premium lift/glow back to the resting state. */
+/* ── Quiet (secondary / outline / ghost / link) buttons: no lift, no shine,
+   no glow. The cyan drop shadow belongs to filled CTAs only; on a secondary
+   button it read as a green haze (Zjak, 2026-12-01). Hover is border + tint
+   only (.btn-outline-hover). */
+.premium-button.btn-quiet {
+  box-shadow: none;
+}
+
 @media all {
-  .btn-quiet:hover {
+  .premium-button.btn-quiet:hover {
     transform: none;
-    box-shadow:
-      0 1px 0 color-mix(in oklch, white 18%, transparent) inset,
-      0 12px 30px -18px color-mix(in oklch, var(--primary) 70%, transparent);
+    box-shadow: none;
   }
 }
 

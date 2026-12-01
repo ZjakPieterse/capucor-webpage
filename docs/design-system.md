@@ -25,6 +25,9 @@ implements them. When the two disagree, the brand guide wins and this file or th
   decoration.
 - **At most one gradient button (`gradient-cta`) per screen-height.** Everything else nearby is
   the outline button or a link.
+- **Outline / quiet buttons carry no shadow or glow** (Zjak, 2026-12-01): at rest a plain
+  bordered button; on hover only a cyan border and light tint (`.btn-outline-hover`), no lift.
+  The cyan drop shadow on `.premium-button` is for filled CTAs only.
 - **Section sub-headers stay within two lines on desktop.**
 - **No uppercase eyebrow labels** above headings (decided 2026-10-08).
 - **What cyan may mark** (design review A1–A3, 2026-10-25): the primary button, focus rings,
