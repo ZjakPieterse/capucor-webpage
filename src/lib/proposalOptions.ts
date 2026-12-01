@@ -34,9 +34,48 @@ export type ProposalOption = {
   addon_prices: Record<string, number>;
   /** The tokens ticked when the proposal opens: the visitor's picks for this package. */
   default_addons: string[];
-  /** The visitor's own package: pre-selected on the page, marked "Your choice". */
+  /**
+   * The package the page opens on. Calculator: the visitor's own, marked "Your
+   * choice". Staff-issued (PR 4): the Recommended one, else the client's
+   * current package, else the first, with no "Your choice" badge.
+   */
   preselected?: boolean;
+  /** Staff marked it "Recommended" (internal builder, PR 4). */
+  recommended?: boolean;
+  /** The client's package today (a review or a legacy client): "Your current package". */
+  current?: boolean;
 };
+
+/**
+ * Who signs the personal note on a staff-issued proposal. internal.capucor.com
+ * is Zjak's alone (Access policy; widening it is out of scope, proposal-journey
+ * spec), so the note is his.
+ */
+export const STAFF_NOTE_FROM = 'Zjak Pieterse';
+
+/** Staff-issued proposals stay open 21 days (decision 2026-11-30 item 18); the calculator's 7. */
+export const STAFF_PROPOSAL_TTL_DAYS = 21;
+
+/**
+ * The "Proposal emailed" fields that come from the row rather than the
+ * snapshot: the staff-issued wording and note, and a review's start date. The
+ * Worker and the retry runner both spread this, so a retry rebuilds the same
+ * email (reconcile-deliveries.mjs selects these columns).
+ */
+export function createdEmailRowFields(row: {
+  issued_by?: string | null;
+  personal_note?: string | null;
+  effective_from?: string | null;
+}): { staffIssued: boolean; personalNote: string | null; noteFrom: string | null; effectiveFrom: string | null } {
+  const staffIssued = !!row.issued_by;
+  const note = staffIssued && row.personal_note ? row.personal_note : null;
+  return {
+    staffIssued,
+    personalNote: note,
+    noteFrom: note ? STAFF_NOTE_FROM : null,
+    effectiveFrom: row.effective_from ?? null,
+  };
+}
 
 // The extras a client can tick on the proposal page: every add-on offered on
 // the add-ons step (not hidden), each per-unit add-on at every count from 1 to
@@ -185,6 +224,8 @@ export function parseOptions(value: unknown): ProposalOption[] | null {
         ? o.default_addons.filter((t): t is string => typeof t === 'string')
         : [],
       ...(o.preselected === true && { preselected: true }),
+      ...(o.recommended === true && { recommended: true }),
+      ...(o.current === true && { current: true }),
     });
   }
   return out;
@@ -198,7 +239,7 @@ export function parseOptions(value: unknown): ProposalOption[] | null {
  * retried email matches the first one even after the row is signed.
  */
 export function createdEmailContent(options: ProposalOption[]): {
-  options: { tierName: string; monthlyZAR: number; preselected: boolean }[];
+  options: { tierName: string; monthlyZAR: number; preselected: boolean; recommended: boolean; current: boolean }[];
   lineItems: ProposalLineItem[];
   totalChargeZAR: number;
   extrasIncluded: boolean;
@@ -209,6 +250,8 @@ export function createdEmailContent(options: ProposalOption[]): {
       tierName: tierDisplayName(o.tier_slug),
       monthlyZAR: optionMonthly(o, o.default_addons),
       preselected: o === pre,
+      recommended: o.recommended === true,
+      current: o.current === true,
     })),
     lineItems: optionLineItems(pre, pre.default_addons),
     totalChargeZAR: optionMonthly(pre, pre.default_addons),

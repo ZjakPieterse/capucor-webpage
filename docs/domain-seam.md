@@ -41,6 +41,7 @@ staff area is internal.capucor.com (decision 2026-10-15, plan-review-tool), belo
   pass. They get 403, never the page, because they cannot produce a JWT signed by our Access team
   for our AUD. The 404 only keeps the routes out of sight. Never relax the JWT check because of it.
 - **Data:** proposals via the admin client only; public pricing tables still via the anon client.
+- **What is on it** (proposal-journey PR 4): Plans in force (Verify, Review, Void; review cadence and next review date, `plan_settings`, 009) and **New proposal** (`/internal-tools/new`): a prospect from a phone call, a legacy client keyed in once, or a review of a plan in force (`?review=<id>`). Ladder prices only, via `priceProposalOptions`; staff-issued proposals carry `issued_by`, `recommended_tier`, `personal_note` and expire after 21 days. Preview (`/api/internal-tools/proposals/preview`) writes nothing; Send (`…/send`) re-prices, stores and emails with the same builders the retry runner uses (`createdEmailRowFields` + `createdEmailContent`), withdraws a review already open for the plan and never returns the proposal link.
 - **Scope guard:** proposals and plan reviews only. Whether it becomes the operating-model
   "cockpit" is an open decision in the owner's workspace — don't grow it into PM software.
 

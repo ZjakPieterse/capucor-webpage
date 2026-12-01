@@ -9,7 +9,7 @@ import { getClientIp } from '@/lib/getClientIp';
 import { ProposalChooser, type ChooserOption } from '@/components/proposal/ProposalChooser';
 import { Button } from '@/components/ui/button';
 import { buildFairUsage, outOfScopeItems } from '@/lib/schedule';
-import { parseOptions } from '@/lib/proposalOptions';
+import { STAFF_NOTE_FROM, parseOptions } from '@/lib/proposalOptions';
 import { priceProposalSelection } from '@/lib/proposalPricing';
 import { siteConfig } from '@/config/site';
 import { firstPaymentDue } from '@/lib/utils';
@@ -53,6 +53,9 @@ interface ProposalRow {
   signed_email_sent_at: string | null;
   /** The frozen packages (PR 3); null on a row sent before options. */
   options: Json;
+  /** Staff-issued (PR 4): the issuer's email, and their optional note. */
+  issued_by: string | null;
+  personal_note: string | null;
 }
 
 const SIGNED_STATUSES = new Set(['signed', 'paid', 'active']);
@@ -74,7 +77,7 @@ async function loadProposal(token: string): Promise<LoadResult> {
   const { data, error } = await admin
     .from('proposals')
     .select(
-      'id, ref_number, version, first_name, last_name, business_name, email, services, brackets, tier_slug, addons, monthly_total_zar, vat_zar, total_charge_zar, status, sent_at, expires_at, signed_at, signature_name, signature_method, signature_image, effective_from, signed_email_sent_at, options',
+      'id, ref_number, version, first_name, last_name, business_name, email, services, brackets, tier_slug, addons, monthly_total_zar, vat_zar, total_charge_zar, status, sent_at, expires_at, signed_at, signature_name, signature_method, signature_image, effective_from, signed_email_sent_at, options, issued_by, personal_note',
     )
     .eq('token', token)
     .maybeSingle();
@@ -262,6 +265,10 @@ export default async function ProposalPage({
         }}
         token={token}
         defaultName={`${row.first_name} ${row.last_name}`.trim()}
+        staffIssued={!!row.issued_by}
+        note={
+          row.issued_by && row.personal_note ? { text: row.personal_note, from: STAFF_NOTE_FROM } : null
+        }
       />
 
       <p className="mt-6 text-center text-xs text-muted-foreground">

@@ -76,8 +76,8 @@ describe('options snapshot helpers', () => {
   it('builds the created-email content from the snapshot, the pre-selected option marked', () => {
     const c = createdEmailContent([pro, premium]);
     expect(c.options).toEqual([
-      { tierName: 'Pro', monthlyZAR: 2250, preselected: true },
-      { tierName: 'Premium', monthlyZAR: 2500, preselected: false },
+      { tierName: 'Pro', monthlyZAR: 2250, preselected: true, recommended: false, current: false },
+      { tierName: 'Premium', monthlyZAR: 2500, preselected: false, recommended: false, current: false },
     ]);
     expect(c.totalChargeZAR).toBe(2250);
     expect(c.extrasIncluded).toBe(true);

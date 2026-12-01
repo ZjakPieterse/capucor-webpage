@@ -21,7 +21,11 @@ const header = {
   version: 1,
 };
 
-function render(options: ChooserOption[], services: string[]) {
+function render(
+  options: ChooserOption[],
+  services: string[],
+  extra: { staffIssued?: boolean; note?: { text: string; from: string } | null } = {},
+) {
   return renderToStaticMarkup(
     createElement(ProposalChooser, {
       options,
@@ -31,6 +35,7 @@ function render(options: ChooserOption[], services: string[]) {
       firstPayment: { date: '1 January 2027', note: null },
       token: 't'.repeat(32),
       defaultName: 'Jan Botha',
+      ...extra,
     }),
   );
 }
@@ -72,5 +77,25 @@ describe('ProposalChooser', () => {
     const html = render([{ option: payroll, fairUsage: [] }], ['payroll']);
     expect(html).toContain('here’s your payroll proposal');
     expect(html).not.toMatch(/Choose your package|Optional extras|role="radio"/);
+  });
+
+  it('staff-issued (PR 4): the note at the top, Recommended and the current package badged, no "Your choice"', () => {
+    const html = render(
+      [
+        { ...opt('basic', 4000), current: true },
+        { ...opt('pro', 5750, true), recommended: true },
+        opt('premium', 8900),
+      ].map((option) => ({ option, fairUsage: [] })),
+      ['accounting', 'bookkeeping'],
+      { staffIssued: true, note: { text: 'Good <speaking>\nPro fits.', from: 'Zjak Pieterse' } },
+    );
+    expect(html).toContain('A note from Zjak Pieterse');
+    expect(html).toContain('Good &lt;speaking&gt;');
+    expect(html).toContain('Recommended');
+    expect(html).toContain('Your current package');
+    expect(html).not.toContain('Your choice');
+    expect(html.indexOf('A note from')).toBeLessThan(html.indexOf('Choose your package'));
+    // Opens on the Recommended package.
+    expect(html).toMatch(/aria-checked="true"[^>]*>[\s\S]*?Pro</);
   });
 });

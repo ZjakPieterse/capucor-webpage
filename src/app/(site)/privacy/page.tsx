@@ -63,6 +63,12 @@ const ACTIVITIES: Activity[] = [
     why: 'To prepare and send your proposal, and to keep an accurate record of what we offered and to whom. We note when you open the proposal so we know whether to follow up.',
   },
   {
+    title: 'When we prepare a proposal for you after a call',
+    collect:
+      'Your first name, surname, business name and email address, the answers you give us on the call (your volumes, VAT and payroll), the packages and extras we price for you, and any personal note we add. For an existing client we also note your current fee, the engagement letter the proposal replaces, and how often we review your plan.',
+    why: 'To prepare and send the proposal you asked for on the call, and to plan your reviews. We tell you on the call that a proposal is coming.',
+  },
+  {
     title: 'When you sign a proposal',
     collect:
       'The package and extras you choose, the name you sign with, your signature (typed, drawn or uploaded), your confirmation that you may sign for the business, the terms version, the time, and your IP address. Later, we add a note when onboarding has checked your business and identity, or when we cancel a signature you tell us you did not make, with when, who and why.',
@@ -102,7 +108,7 @@ const OPERATORS = [
 
 const RETENTION = [
   `Enquiries and resource requests that don’t lead to an engagement: deleted automatically after ${LEAD_RETENTION_MONTHS} months.`,
-  `Proposals that are not signed: they expire after 7 days, and we delete them ${UNSIGNED_PROPOSAL_RETENTION_DAYS} days after that. A proposal sent as part of a plan review for an existing client is kept with that client’s records.`,
+  `Proposals that are not signed: they expire after 7 days (21 days for one we prepare after a call), and we delete them ${UNSIGNED_PROPOSAL_RETENTION_DAYS} days after that. A proposal sent as part of a plan review for an existing client is kept with that client’s records.`,
   'Signed proposals and the records of our work for you: for the length of our engagement and afterwards for as long as the law requires us to keep them (generally five years).',
   `Requests about your information, and our record of how we handled them: ${DATA_REQUEST_RETENTION_YEARS} years.`,
   `Records of the emails we sent you and whether they were delivered: ${EMAIL_DELIVERY_RETENTION_MONTHS} months. For a signed proposal, the record of the signed copy we sent is kept with the signed proposal.`,
