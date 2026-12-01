@@ -9,7 +9,7 @@ export const IN_FORCE_STATUSES = ['signed', 'active'] as const;
 export function plansInForceQuery(admin: SupabaseClient<Database>) {
   return admin
     .from('proposals')
-    .select('id, ref_number, business_name, tier_slug, monthly_total_zar, signed_at, status, verified_at')
+    .select('id, ref_number, business_name, tier_slug, monthly_total_zar, signed_at, status, verified_at, plan_root_id')
     .in('status', [...IN_FORCE_STATUSES])
     .is('superseded_by_id', null)
     .order('signed_at', { ascending: true, nullsFirst: true });
@@ -25,6 +25,8 @@ export type PlanInForce = {
   status: string;
   /** Onboarding checked CIPC and identity (008). Null = unverified. */
   verified_at: string | null;
+  /** The client's chain (008); keys plan_settings (009). */
+  plan_root_id: string | null;
 };
 
 // South Africa is UTC+2 all year (no DST), so SA calendar maths is UTC maths

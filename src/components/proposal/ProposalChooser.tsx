@@ -59,6 +59,10 @@ export interface ChooserProps {
   firstPayment: { date: string; note: string | null };
   token: string;
   defaultName: string;
+  /** Issued on internal.capucor.com (PR 4): no "Your choice" badge. */
+  staffIssued?: boolean;
+  /** Staff's personal note, shown at the top (PR 4, Zjak 2026-12-01). */
+  note?: { text: string; from: string } | null;
 }
 
 // The extras a client can tick (every add-on offered on the add-ons step).
@@ -82,6 +86,8 @@ export function ProposalChooser({
   firstPayment,
   token,
   defaultName,
+  staffIssued = false,
+  note = null,
 }: ChooserProps) {
   const initial = options.find((o) => o.option.preselected) ?? options[0]!;
   const [tierSlug, setTierSlug] = useState(initial.option.tier_slug);
@@ -165,6 +171,13 @@ export function ProposalChooser({
         <div className="space-y-8 p-6 sm:p-8 lg:p-12">
           <p className="text-base leading-relaxed text-foreground">{intro}</p>
 
+          {note && (
+            <figure className="rounded-xl border border-border bg-muted/40 p-4 sm:p-5">
+              <figcaption className="mb-1.5 text-xs font-semibold text-muted-foreground">A note from {note.from}</figcaption>
+              <blockquote className="whitespace-pre-line text-sm leading-relaxed text-foreground">{note.text}</blockquote>
+            </figure>
+          )}
+
           {choosing && (
             <section ref={packagesRef} aria-labelledby="choose-package">
               <h2 id="choose-package" className="mb-3 text-sm font-semibold text-foreground">
@@ -202,11 +215,23 @@ export function ProposalChooser({
                     >
                       <span className="flex items-center justify-between gap-2">
                         <span className="text-base font-semibold">{tierDisplayName(o.tier_slug)}</span>
-                        {o.preselected && (
-                          <span className="rounded-md bg-primary/10 px-2 py-0.5 text-xs font-semibold text-primary">
-                            Your choice
-                          </span>
-                        )}
+                        <span className="flex flex-wrap justify-end gap-1">
+                          {o.current && (
+                            <span className="rounded-md bg-muted px-2 py-0.5 text-xs font-semibold text-foreground">
+                              Your current package
+                            </span>
+                          )}
+                          {o.recommended && (
+                            <span className="rounded-md bg-primary/10 px-2 py-0.5 text-xs font-semibold text-primary">
+                              Recommended
+                            </span>
+                          )}
+                          {o.preselected && !staffIssued && (
+                            <span className="rounded-md bg-primary/10 px-2 py-0.5 text-xs font-semibold text-primary">
+                              Your choice
+                            </span>
+                          )}
+                        </span>
                       </span>
                       <span className="mt-1 text-xl font-bold tabular-nums">{formatZAR(price)}</span>
                       <span className="text-xs text-muted-foreground">a month</span>

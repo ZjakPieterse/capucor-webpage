@@ -1,0 +1,101 @@
+import type { Metadata } from 'next';
+import Link from 'next/link';
+import { requireInternalPage } from '@/lib/internal/guard';
+import { firstOfNextMonth, loadPlanInForce } from '@/lib/internal/staffProposal';
+import { logError } from '@/lib/log';
+import { parseAddonToken } from '@/lib/pricing';
+import { addonSlugsFromStored, bracketMapFromStored } from '@/lib/portal/proposalJson';
+import { createSupabaseAdminClient } from '@/lib/supabase/admin';
+import { createSupabaseAnonClient } from '@/lib/supabase/anon';
+import { PRICING_ADDONS, addonIncludedInTier } from '@/config/tiers';
+import { ProposalBuilder, type BuilderInitial } from '@/components/internal/ProposalBuilder';
+import type { Bracket } from '@/types';
+
+export const metadata: Metadata = { title: 'New proposal' };
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+// The internal builder (proposal-journey PR 4, approved by Zjak 2026-12-01):
+// a new prospect from a phone call, a legacy client keyed in once, or — from
+// Plans in force → Review — a review of a plan in force, pre-filled.
+export default async function NewProposalPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ review?: string }>;
+}) {
+  await requireInternalPage();
+  const { review } = await searchParams;
+
+  // Public pricing rows: the anon client (the admin client is for proposals).
+  const { data: bracketData, error: bracketErr } = await createSupabaseAnonClient()
+    .from('brackets')
+    .select('*')
+    .in('service_slug', ['accounting', 'bookkeeping', 'payroll'])
+    .order('display_order');
+  if (bracketErr) logError('internal.builder_brackets_failed', bracketErr);
+  const brackets = ((bracketData ?? []) as Bracket[]).filter((b) => !b.is_enterprise);
+
+  let initial: BuilderInitial = { mode: 'new' };
+  let reviewMissing = false;
+  if (review) {
+    const plan = UUID.test(review) ? await loadPlanInForce(createSupabaseAdminClient(), review).catch(() => null) : null;
+    if (!plan) {
+      reviewMissing = true;
+    } else {
+      const services = plan.services ?? [];
+      const stored = bracketMapFromStored(plan.brackets, plan.id);
+      const addons = addonSlugsFromStored(plan.addons, plan.id);
+      const map: Record<string, number> = {};
+      for (const [k, v] of Object.entries(stored)) if (typeof v === 'number') map[k] = v;
+      initial = {
+        mode: 'review',
+        reviewOf: {
+          id: plan.id,
+          refNumber: plan.ref_number,
+          tierSlug: plan.tier_slug,
+          monthlyZAR: Number(plan.monthly_total_zar),
+        },
+        firstName: plan.first_name,
+        lastName: plan.last_name,
+        businessName: plan.business_name,
+        email: plan.email,
+        plan: services.includes('accounting') ? 'accounting' : 'payroll',
+        brackets: map,
+        needsPayroll: services.includes('payroll'),
+        vatRegistered: !addons.some((t) => parseAddonToken(t).slug === 'not-vat-registered'),
+        // The extras they pay for today (not scope flags or ones the package includes).
+        addons: addons.filter((t) => {
+          const a = PRICING_ADDONS.find((x) => x.slug === parseAddonToken(t).slug);
+          return !!a && !a.scopeFlag && !a.hidden && !addonIncludedInTier(a, plan.tier_slug);
+        }),
+      };
+    }
+  }
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <h1 className="text-2xl font-semibold">
+          {initial.mode === 'review' ? `Review: ${initial.businessName}` : 'New proposal'}
+        </h1>
+        <p className="text-sm text-muted-foreground">
+          {initial.mode === 'review'
+            ? `Replaces ${initial.reviewOf?.refNumber ?? 'the plan in force'} when the client signs; until then it stays in force.`
+            : 'Prices come from the ladder. Preview first: nothing is sent until you press Send.'}
+        </p>
+      </div>
+      {reviewMissing ? (
+        <p className="rounded-lg border border-border p-4 text-sm">
+          That plan is no longer in force.{' '}
+          <Link href="/internal-tools" className="text-primary underline underline-offset-2">
+            Back to Plans in force
+          </Link>
+        </p>
+      ) : bracketErr || brackets.length === 0 ? (
+        <p className="rounded-lg border border-border p-4 text-sm">Could not load the price ladder. Refresh to try again.</p>
+      ) : (
+        <ProposalBuilder brackets={brackets} initial={initial} earliestStart={firstOfNextMonth(new Date())} />
+      )}
+    </div>
+  );
+}

@@ -275,23 +275,35 @@ export function renderCreatedProposalClientEmail(d) {
   });
   const options = Array.isArray(d.options) ? d.options : [];
   const multiple = options.length > 1;
+  const staff = d.staffIssued === true;
   const cell = 'padding:8px 0;color:#1f2937;font-size:14px;';
   const priceCell = `${cell}text-align:right;white-space:nowrap;`;
+  // Staff-issued (PR 4, Zjak 2026-12-01): "(recommended)" and "(your current
+  // package)" mark the packages; the calculator's "(your choice)" does not.
+  const marker = (o) => {
+    const marks = [];
+    if (o.current) marks.push('your current package');
+    if (o.recommended) marks.push('recommended');
+    if (!staff && o.preselected) marks.push('your choice');
+    return marks.length
+      ? `<span style="color:#6b7280;font-weight:400;"> (${marks.join(', ')})</span>`
+      : '';
+  };
   const table = multiple
     ? `<table style="width:100%;border-collapse:collapse;margin:0 0 8px;">${options
         .map(
           (o) => `
         <tr>
-          <td style="${cell}${o.preselected ? 'font-weight:700;' : ''}">${escapeHtml(o.tierName)}${
-            o.preselected ? '<span style="color:#6b7280;font-weight:400;"> (your choice)</span>' : ''
-          }</td>
+          <td style="${cell}${o.preselected ? 'font-weight:700;' : ''}">${escapeHtml(o.tierName)}${marker(o)}</td>
           <td style="${priceCell}${o.preselected ? 'font-weight:700;' : ''}">${formatZAR(o.monthlyZAR)} a month</td>
         </tr>`,
         )
         .join('')}
       </table>${
         d.extrasIncluded
-          ? '\n      <p style="margin:0 0 8px;font-size:13px;color:#6b7280;">Prices include the extras you chose.</p>'
+          ? `\n      <p style="margin:0 0 8px;font-size:13px;color:#6b7280;">Prices include the extras ${
+              staff ? 'we discussed' : 'you chose'
+            }.</p>`
           : ''
       }`
     : `<table style="width:100%;border-collapse:collapse;margin:0 0 8px;">${d.lineItems
@@ -309,9 +321,18 @@ export function renderCreatedProposalClientEmail(d) {
       <table style="width:100%;border-collapse:collapse;border-top:1px solid #e5e7eb;margin-top:8px;padding-top:8px;">
         <tr><td style="padding:8px 0;color:#111827;font-size:16px;font-weight:700;">Total monthly charge</td><td style="padding:8px 0;text-align:right;color:#111827;font-size:16px;font-weight:700;">${formatZAR(d.totalChargeZAR)}</td></tr>
       </table>`;
-  const intro = multiple
+  const count = options.length === 3 ? 'three' : 'two';
+  const intro = staff
+    ? multiple
+      ? `Thanks for speaking with us. Here is your proposal for <strong>${escapeHtml(d.businessName)}</strong>:
+        we&rsquo;ve priced ${count} packages for your business. Choose the one that suits you, add any extras and
+        sign online. There&rsquo;s no payment to get started.`
+      : `Thanks for speaking with us. Here is your proposal for <strong>${escapeHtml(d.businessName)}</strong>:
+        a summary of your ${escapeHtml(options[0]?.tierName ?? d.tierName ?? '')} package is below. Open your proposal
+        to review the full details and sign online. There&rsquo;s no payment to get started.`
+    : multiple
     ? `Thanks for building a subscription for <strong>${escapeHtml(d.businessName)}</strong>. We&rsquo;ve priced
-        ${options.length === 3 ? 'three' : 'two'} packages for your answers. Choose the one that suits you, add any extras and
+        ${count} packages for your answers. Choose the one that suits you, add any extras and
         sign online. There&rsquo;s no payment to get started.`
     : `Thanks for building a subscription for <strong>${escapeHtml(d.businessName)}</strong>. Below is a summary
         of your ${escapeHtml(options[0]?.tierName ?? d.tierName ?? '')} package. Open your proposal to review the full details and
@@ -319,14 +340,35 @@ export function renderCreatedProposalClientEmail(d) {
   const validity = d.expiresAt
     ? `Pick your package and sign online. Valid until ${escapeHtml(formatDateSast(d.expiresAt))}.`
     : 'Pick your package and sign online.';
+  // Staff's personal note, in quotes and signed (PR 4). Line breaks kept.
+  const note =
+    staff && d.personalNote
+      ? `<div style="margin:0 0 24px;padding:12px 16px;border-left:3px solid #e5e7eb;font-size:14px;line-height:1.6;color:#1f2937;">
+        &ldquo;${escapeHtml(d.personalNote).replace(/\r?\n/g, '<br>')}&rdquo;
+        <div style="margin-top:6px;font-size:13px;color:#6b7280;">&mdash; ${escapeHtml(d.noteFrom ?? '')}</div>
+      </div>`
+      : '';
+  // A review or legacy client states the fee's start date (a 1st, 004); it
+  // rolls to the 1st after signing when signed on or after it (sign_proposal).
+  const effectiveFrom = d.effectiveFrom ? new Date(`${String(d.effectiveFrom).slice(0, 10)}T00:00:00Z`) : null;
+  const firstPaymentLine =
+    effectiveFrom && effectiveFrom > firstOfNextMonthSast(d.firstDebitFrom)
+      ? `Your fee starts on <strong>${effectiveFrom.toLocaleDateString('en-ZA', {
+          day: 'numeric',
+          month: 'long',
+          year: 'numeric',
+          timeZone: 'UTC',
+        })}</strong> if you sign before then; your first payment is due that day.`
+      : `Your first payment is due on the 1st of the month after you sign: <strong>${firstDebitDate}</strong> if you sign in ${signingMonth}.`;
   return clientShell(`${brand()}
       ${reference(d.refNumber)}
       <h1 style="margin:0 0 12px;font-size:20px;line-height:1.3;color:#111827;">Hi ${escapeHtml(d.firstName)}, here&rsquo;s your proposal</h1>
       <p style="margin:0 0 24px;font-size:14px;line-height:1.6;color:#4b5563;">
         ${intro}
       </p>
+      ${note}
       ${table}
-      <p style="margin:12px 0 0;font-size:13px;line-height:1.6;color:#4b5563;">Your first payment is due on the 1st of the month after you sign: <strong>${firstDebitDate}</strong> if you sign in ${signingMonth}.</p>
+      <p style="margin:12px 0 0;font-size:13px;line-height:1.6;color:#4b5563;">${firstPaymentLine}</p>
       <p style="margin:20px 0 0;font-size:14px;line-height:1.6;color:#1f2937;">${validity}</p>
       ${button(d.proposalUrl, 'Choose and sign')}
       <p style="margin:0 0 4px;font-size:12px;color:#6b7280;text-align:center;">Billed monthly in advance · cancel any time with 30 days&rsquo; notice</p>
@@ -340,9 +382,14 @@ export function renderCreatedProposalOwnerText(d) {
   const options = Array.isArray(d.options) ? d.options : [];
   const chosen = options.find((o) => o.preselected) ?? options[0];
   const others = options.filter((o) => o !== chosen);
+  const staff = d.staffIssued === true;
+  const why = staff
+    ? [chosen?.current && 'current package', chosen?.recommended && 'recommended'].filter(Boolean).join(', ') ||
+      'pre-selected'
+    : 'their choice';
   const packageLines = chosen
     ? [
-        `Package: ${chosen.tierName}${others.length ? ' (their choice)' : ''}, ${formatZAR(chosen.monthlyZAR)} a month`,
+        `Package: ${chosen.tierName}${others.length ? ` (${why})` : ''}, ${formatZAR(chosen.monthlyZAR)} a month`,
         ...(others.length
           ? [
               `+${others.length} other option${others.length === 1 ? '' : 's'}: ${others
@@ -353,7 +400,9 @@ export function renderCreatedProposalOwnerText(d) {
       ]
     : [`Package: ${d.tierName}`];
   return [
-    'A new proposal was generated from the pricing calculator.',
+    staff
+      ? 'You sent a proposal from internal.capucor.com.'
+      : 'A new proposal was generated from the pricing calculator.',
     '',
     `Reference: ${d.refNumber ?? '(pending)'}`,
     `Name: ${d.fullName}`,
@@ -364,6 +413,7 @@ export function renderCreatedProposalOwnerText(d) {
     ...d.lineItems.map((line) => `  · ${line.name}${line.label ? ` (${line.label})` : ''}: ${formatZAR(line.price)}`),
     '',
     `Total monthly charge: ${formatZAR(d.totalChargeZAR)}`,
+    ...(staff && d.personalNote ? ['', 'Your note:', d.personalNote] : []),
     '',
     `Proposal link: ${d.proposalUrl}`,
   ].join('\n');

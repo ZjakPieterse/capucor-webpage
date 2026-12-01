@@ -1,12 +1,14 @@
 'use client';
 
 import { useState } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Button } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 
-// Verify and Void for one plan in force (proposal-journey PR 1). Staff only:
-// the page and both API routes sit behind the Cloudflare Access gate.
+// Verify, Review and Void for one plan in force (Verify and Void from
+// proposal-journey PR 1; Review opens the builder pre-filled, PR 4). Staff only:
+// the pages and the API routes sit behind the Cloudflare Access gate.
 export function PlanActions({
   proposalId,
   verified,
@@ -90,6 +92,12 @@ export function PlanActions({
             Verify
           </Button>
         )}
+        <Link
+          href={`/internal-tools/new?review=${proposalId}`}
+          className={buttonVariants({ size: 'sm', variant: 'outline' })}
+        >
+          Review
+        </Link>
         <Button type="button" size="sm" variant="ghost" disabled={busy} onClick={() => setVoiding(true)}>
           Void
         </Button>

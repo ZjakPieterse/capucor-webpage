@@ -2021,6 +2021,38 @@ export type Database = {
           },
         ]
       }
+      plan_settings: {
+        Row: {
+          cadence: string
+          next_review_on: string | null
+          plan_root_id: string
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          cadence?: string
+          next_review_on?: string | null
+          plan_root_id: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          cadence?: string
+          next_review_on?: string | null
+          plan_root_id?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "plan_settings_plan_root_id_fkey"
+            columns: ["plan_root_id"]
+            isOneToOne: true
+            referencedRelation: "proposals"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       practice_services: {
         Row: {
           active: boolean

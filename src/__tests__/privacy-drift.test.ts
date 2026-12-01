@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+vi.mock('server-only', () => ({}));
 import nextConfig from '../../next.config';
 import {
   DataRequestSchema,
@@ -9,6 +10,8 @@ import {
   SignProposalSchema,
 } from '@/lib/validations';
 import { CONSENT_VERSION, PRIVACY_POLICY_UPDATED } from '@/lib/consent';
+import { StaffProposalSchema } from '@/lib/internal/staffProposal';
+import { PlanSettingsSchema } from '@/lib/internal/planSettings';
 
 // PRIVACY DRIFT GUARD (privacy notice v2, Zjak 2026-11-06).
 //
@@ -32,6 +35,9 @@ describe('privacy drift guard', () => {
       proposalRequest: keys(ProposalRequestSchema),
       signProposal: keys(SignProposalSchema),
       dataRequest: keys(DataRequestSchema),
+      // Staff-only (internal.capucor.com, PR 4): what Zjak keys in after a call.
+      staffProposal: keys(StaffProposalSchema),
+      planSettings: keys(PlanSettingsSchema),
     }).toMatchInlineSnapshot(`
       {
         "dataRequest": [
@@ -50,6 +56,11 @@ describe('privacy drift guard', () => {
           "phone",
           "source",
           "website",
+        ],
+        "planSettings": [
+          "cadence",
+          "nextReviewOn",
+          "planRootId",
         ],
         "proposalRequest": [
           "addons",
@@ -74,6 +85,24 @@ describe('privacy drift guard', () => {
           "tierSlug",
           "token",
           "website",
+        ],
+        "staffProposal": [
+          "addons",
+          "brackets",
+          "businessName",
+          "effectiveFrom",
+          "email",
+          "firstName",
+          "lastName",
+          "legacy",
+          "mode",
+          "needsPayroll",
+          "personalNote",
+          "plan",
+          "recommendedTier",
+          "reviewOf",
+          "tiers",
+          "vatRegistered",
         ],
       }
     `);
@@ -104,7 +133,7 @@ describe('privacy drift guard', () => {
     expect(page).not.toMatch(/new Date\(/);
     expect(page).toContain('PRIVACY_POLICY_UPDATED');
     expect({ CONSENT_VERSION, PRIVACY_POLICY_UPDATED }).toEqual({
-      CONSENT_VERSION: 'v7',
+      CONSENT_VERSION: 'v8',
       PRIVACY_POLICY_UPDATED: '1 December 2026',
     });
   });

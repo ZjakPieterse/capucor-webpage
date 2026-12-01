@@ -50,7 +50,7 @@ import {
 // files keep to relative imports and erasable TypeScript (see pricing.ts).
 import { addonsForTier, buildProposalLineItems } from '../src/lib/pricing.ts';
 import { tierDisplayName } from '../src/config/tiers.ts';
-import { createdEmailContent, parseOptions } from '../src/lib/proposalOptions.ts';
+import { createdEmailContent, createdEmailRowFields, parseOptions } from '../src/lib/proposalOptions.ts';
 
 export const MAX_ATTEMPTS = 6;
 export const LEASE_MS = 60_000;
@@ -770,7 +770,7 @@ async function buildProposalMessage(row, db, marketingUrl, options = {}) {
   const proposal = await db.one(
     'proposals',
     row.source_id,
-    'id,token,ref_number,first_name,last_name,business_name,email,status,services,brackets,tier_slug,addons,total_charge_zar,monthly_total_zar,sent_at,expires_at,signed_at,proposal_pdf_drive_id,options',
+    'id,token,ref_number,first_name,last_name,business_name,email,status,services,brackets,tier_slug,addons,total_charge_zar,monthly_total_zar,sent_at,expires_at,signed_at,proposal_pdf_drive_id,options,issued_by,personal_note,effective_from',
   );
   const proposalUrl = `${marketingUrl}/proposal/${proposal.token}`;
   const refSuffix = proposal.ref_number ? ` (${proposal.ref_number})` : '';
@@ -784,9 +784,12 @@ async function buildProposalMessage(row, db, marketingUrl, options = {}) {
     // the Worker's first send did, even after the row is signed; an older row
     // re-prices its stored selection as before.
     const snapshot = parseOptions(proposal.options);
+    // Staff-issued wording, note and start date (PR 4) come from the row.
+    const rowFields = createdEmailRowFields(proposal);
     const common = snapshot
       ? {
           ...createdEmailContent(snapshot),
+          ...rowFields,
           refNumber: proposal.ref_number,
           businessName: proposal.business_name,
           proposalUrl,
@@ -794,6 +797,7 @@ async function buildProposalMessage(row, db, marketingUrl, options = {}) {
       : {
           refNumber: proposal.ref_number,
           businessName: proposal.business_name,
+          ...rowFields,
           tierName: tierDisplayName(proposal.tier_slug),
           lineItems: await proposalLineItems(proposal, db),
           totalChargeZAR: Number(proposal.total_charge_zar),

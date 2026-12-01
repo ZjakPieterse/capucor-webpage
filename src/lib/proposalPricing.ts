@@ -75,6 +75,10 @@ export interface OptionsInput {
   preselectedTier: string;
   /** The visitor's add-on tokens (incl. answer-driven scope flags). */
   addons: string[];
+  /** Staff builder (PR 4): the package marked Recommended, if any. */
+  recommendedTier?: string | null;
+  /** Staff builder (PR 4): the client's package today (review or legacy), if offered. */
+  currentTier?: string | null;
 }
 
 export type OptionsResult =
@@ -126,6 +130,8 @@ export async function priceProposalOptions(
       addon_prices: addonPrices,
       default_addons: defaults,
       ...(tierSlug === input.preselectedTier && { preselected: true }),
+      ...(tierSlug === input.recommendedTier && { recommended: true }),
+      ...(tierSlug === input.currentTier && { current: true }),
     });
   }
   const preselected = options.find((o) => o.preselected);

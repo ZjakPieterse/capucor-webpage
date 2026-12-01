@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { requireInternalPage } from '@/lib/internal/guard';
 
 // Staff-only area, served on internal.capucor.com (next.config.ts rewrites that
@@ -16,7 +17,15 @@ export default async function InternalLayout({ children }: { children: React.Rea
     <div className="flex-1 flex flex-col">
       <header className="border-b border-border">
         <div className="mx-auto max-w-6xl px-4 py-3 flex items-center justify-between gap-4 text-sm">
-          <span className="font-semibold">Capucor internal</span>
+          <nav className="flex items-center gap-4">
+            <span className="font-semibold">Capucor internal</span>
+            <Link href="/internal-tools" className="text-muted-foreground underline underline-offset-4">
+              Plans in force
+            </Link>
+            <Link href="/internal-tools/new" className="text-muted-foreground underline underline-offset-4">
+              New proposal
+            </Link>
+          </nav>
           {email ? <span className="text-muted-foreground">{email}</span> : null}
         </div>
       </header>

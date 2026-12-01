@@ -58,6 +58,8 @@ export interface UnsignedProposalRow {
   signed_at: string | null;
   expires_at: string | null;
   created_at: string;
+  /** A legacy client's review (004): kept with that client's records, as /privacy says. */
+  replaces_legacy_ref?: string | null;
 }
 
 export function cutoffIso(now: Date, days: number): string {
@@ -67,6 +69,9 @@ export function cutoffIso(now: Date, days: number): string {
 /** True when an unsigned proposal is past its retention period. */
 export function isPrunableProposal(row: UnsignedProposalRow, now: Date): boolean {
   if (row.signed_at) return false;
+  // A legacy client's review proposal (internal builder, PR 4) has no
+  // plan_reviews row to keep it; /privacy keeps an existing client's reviews.
+  if (row.replaces_legacy_ref) return false;
   // An old row with no expiry is still signable while sent or viewed (the
   // sign route treats a null expiry as open): never prune it.
   if (!row.expires_at && (row.status === 'sent' || row.status === 'viewed')) return false;
@@ -180,7 +185,7 @@ async function pruneUnsignedProposals(supabase: AnyClient, now: Date): Promise<S
   // safe database pre-filter; the exact rule is isPrunableProposal.
   const { data, error } = await supabase
     .from('proposals')
-    .select('id, status, signed_at, expires_at, created_at')
+    .select('id, status, signed_at, expires_at, created_at, replaces_legacy_ref')
     .is('signed_at', null)
     .in('status', [...UNSIGNED_PROPOSAL_STATUSES])
     .lt('created_at', cutoffIso(now, UNSIGNED_PROPOSAL_RETENTION_DAYS))
@@ -200,7 +205,7 @@ async function pruneUnsignedProposals(supabase: AnyClient, now: Date): Promise<S
     ...(await referenced(supabase, 'plan_reviews', 'new_proposal_id', ids)),
   ]);
   const prunable = ids.filter((id) => !kept.has(id));
-  // kept = scanned rows the rules keep (plan reviews, open legacy rows).
+  // kept = scanned rows the rules keep (plan reviews, legacy-client reviews, open legacy rows).
   return deleteByIds(supabase, 'proposals', prunable, scanned - prunable.length);
 }
 

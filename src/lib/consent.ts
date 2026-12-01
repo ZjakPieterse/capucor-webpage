@@ -15,11 +15,15 @@
 //   cancellation (void), with when, who and why.
 //   v7 (2026-12-01): options proposals (PR 3): signing records the package and
 //   extras the signer chose.
+//   v8 (2026-12-01): proposals Capucor prepares after a call (internal
+//   builder, PR 4): the call answers, any personal note, an existing client's
+//   current fee and engagement-letter reference, the review cadence, and the
+//   21-day validity.
 // The e-signature consent on /proposal/<token> is separate and unchanged.
 //
 // Add a new language code here when localised copy ships.
 
-export const CONSENT_VERSION = 'v7';
+export const CONSENT_VERSION = 'v8';
 // Shown as "Last updated" on /privacy. A fixed date, never new Date().
 export const PRIVACY_POLICY_UPDATED = '1 December 2026';
 export const CONSENT_LANGUAGE = 'en-ZA';

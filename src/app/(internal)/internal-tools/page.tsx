@@ -5,7 +5,9 @@ import { logError } from '@/lib/log';
 import { createSupabaseAdminClient } from '@/lib/supabase/admin';
 import { formatZAR } from '@/lib/utils';
 import { PlanActions } from '@/components/internal/PlanActions';
-import { addMonths, plansInForceQuery, type PlanInForce } from '@/lib/internal/plansInForce';
+import { PlanCadence } from '@/components/internal/PlanCadence';
+import { plansInForceQuery, type PlanInForce } from '@/lib/internal/plansInForce';
+import { defaultNextReview, loadPlanSettings } from '@/lib/internal/planSettings';
 
 // absolute: a layout's title template does not apply to a page in its own segment.
 export const metadata: Metadata = { title: { absolute: 'Plans in force | Capucor internal' } };
@@ -17,20 +19,25 @@ const dateFmt = new Intl.DateTimeFormat('en-ZA', {
   timeZone: 'Africa/Johannesburg',
 });
 
-// Read-only. A plan is in force when it is signed or active (pre-2026-10-07
-// portal provisioning promoted signed plans to 'active') and nothing has
-// superseded it (Zjak, 2026-10-15). Review due = signed date + 3 months; the
-// last-review date joins once migration 004 (plan_reviews) is applied.
-// Verified / Verify / Void (proposal-journey PR 1): signing has no identity
-// check, so onboarding verifies; unverified plans stay out of the renewal
-// round, and Void answers "Didn't sign this? Reply and we'll cancel it".
+// A plan is in force when it is signed or active (pre-2026-10-07 portal
+// provisioning promoted signed plans to 'active') and nothing has superseded
+// it (Zjak, 2026-10-15). Verified / Verify / Void (proposal-journey PR 1):
+// signing has no identity check, so onboarding verifies; unverified plans stay
+// out of the renewal round, and Void answers "Didn't sign this? Reply and
+// we'll cancel it". Cadence and next review (PR 4, migration 009): annual by
+// default (1 March), quarterly where selected; Review opens the builder.
 export default async function PlansInForcePage() {
   await requireInternalPage();
 
-  const { data, error } = await plansInForceQuery(createSupabaseAdminClient());
+  const admin = createSupabaseAdminClient();
+  const { data, error } = await plansInForceQuery(admin);
   if (error) logError('internal.plans_in_force_failed', error);
   const plans: PlanInForce[] = data ?? [];
+  const roots = plans.map((p) => p.plan_root_id ?? p.id);
+  const settings = await loadPlanSettings(admin, roots);
+  if (settings.error) logError('internal.plan_settings_load_failed', settings.error);
   const now = new Date();
+  const today = new Date(now.getTime() + 2 * 60 * 60 * 1000).toISOString().slice(0, 10);
 
   return (
     <div className="space-y-6">
@@ -40,6 +47,7 @@ export default async function PlansInForcePage() {
           {error
             ? 'Could not load plans.'
             : `${plans.length} plans, oldest first. ${plans.filter((p) => !p.verified_at).length} unverified.`}
+          {settings.error ? ' Could not load review settings; showing defaults.' : ''}
         </p>
       </div>
 
@@ -50,10 +58,10 @@ export default async function PlansInForcePage() {
               <tr>
                 <th className="px-3 py-2 font-medium">Ref</th>
                 <th className="px-3 py-2 font-medium">Business</th>
-                <th className="px-3 py-2 font-medium">Tier</th>
+                <th className="px-3 py-2 font-medium">Package</th>
                 <th className="px-3 py-2 font-medium text-right">Monthly (excl. VAT)</th>
                 <th className="px-3 py-2 font-medium">Signed</th>
-                <th className="px-3 py-2 font-medium">Review due</th>
+                <th className="px-3 py-2 font-medium">Review</th>
                 <th className="px-3 py-2 font-medium">Verified</th>
                 <th className="px-3 py-2 font-medium">Actions</th>
               </tr>
@@ -61,10 +69,12 @@ export default async function PlansInForcePage() {
             <tbody>
               {plans.map((p) => {
                 const signed = p.signed_at ? new Date(p.signed_at) : null;
-                const due = signed ? addMonths(signed, 3) : null;
-                const overdue = due !== null && due <= now;
+                const root = p.plan_root_id ?? p.id;
+                const setting = settings.data.get(root);
+                const cadence = setting?.cadence ?? 'annual';
+                const next = setting?.next_review_on ?? defaultNextReview(cadence, p.signed_at, now);
                 return (
-                  <tr key={p.id} className="border-t border-border">
+                  <tr key={p.id} className="border-t border-border align-top">
                     <td className="px-3 py-2 font-mono whitespace-nowrap">{p.ref_number ?? '—'}</td>
                     <td className="px-3 py-2">{p.business_name}</td>
                     <td className="px-3 py-2 whitespace-nowrap">{tierDisplayName(p.tier_slug)}</td>
@@ -72,9 +82,15 @@ export default async function PlansInForcePage() {
                       {formatZAR(Number(p.monthly_total_zar))}
                     </td>
                     <td className="px-3 py-2 whitespace-nowrap">{signed ? dateFmt.format(signed) : '—'}</td>
-                    <td className={`px-3 py-2 whitespace-nowrap${overdue ? ' font-semibold' : ''}`}>
-                      {due ? dateFmt.format(due) : '—'}
-                      {overdue ? ' (due)' : ''}
+                    <td className="px-3 py-2">
+                      <PlanCadence
+                        planRootId={root}
+                        cadence={cadence}
+                        nextReviewOn={next}
+                        isDefaultDate={!setting?.next_review_on}
+                        due={next !== null && next <= today}
+                        business={p.business_name}
+                      />
                     </td>
                     <td className="px-3 py-2 whitespace-nowrap">
                       {p.verified_at ? (
