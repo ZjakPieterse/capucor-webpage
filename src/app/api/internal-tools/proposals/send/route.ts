@@ -54,12 +54,24 @@ export async function POST(req: NextRequest) {
       .eq('supersedes_id', p.reviewed.id)
       .in('status', ['sent', 'viewed'])
       .maybeSingle();
-    const { error: wErr } = open
-      ? await admin.from('proposals').update({ status: 'superseded' }).eq('id', open.id).eq('status', open.status)
-      : { error: null };
+    const { data: changed, error: wErr } = open
+      ? await admin
+          .from('proposals')
+          .update({ status: 'superseded' })
+          .eq('id', open.id)
+          .eq('status', open.status)
+          .select('id')
+      : { data: [], error: null };
     if (oErr || wErr) {
       console.error('[INTERNAL] withdraw open review error:', dbErrorSummary(oErr ?? wErr));
       return Response.json({ error: 'Could not withdraw the review already out. Try again.' }, { status: 500 });
+    }
+    // Signed (or changed) between the read and the withdraw: stop, send nothing.
+    if (open && (changed ?? []).length === 0) {
+      return Response.json(
+        { error: 'The review already out changed while sending (it may just have been signed). Refresh Plans in force.' },
+        { status: 409 },
+      );
     }
     if (open) withdrawn = { id: open.id, status: open.status as 'sent' | 'viewed' };
   }

@@ -100,6 +100,10 @@ describe('isPrunableProposal', () => {
     expect(isPrunableProposal(row({ expires_at: daysAgo(89) }), NOW)).toBe(false);
     expect(isPrunableProposal(row({ expires_at: daysAgo(91) }), NOW)).toBe(true);
   });
+
+  it('keeps a legacy-client review proposal (PR 4), as /privacy says', () => {
+    expect(isPrunableProposal(row({ replaces_legacy_ref: 'EL-2023 Acme' }), NOW)).toBe(false);
+  });
   it('never prunes a signed proposal', () => {
     expect(isPrunableProposal(row({ status: 'superseded', signed_at: daysAgo(500), expires_at: daysAgo(500) }), NOW)).toBe(false);
   });

@@ -46,6 +46,7 @@ let ops: Op[];
 let planInForce: Record<string, unknown> | null;
 let openReview: { id: string; status: string } | null;
 let settingsPlan: { id: string } | null;
+let withdrawRows: { id: string }[];
 
 function respond(st: Op) {
   if (st.table === 'brackets') return { data: BRACKETS, error: null };
@@ -56,12 +57,13 @@ function respond(st: Op) {
     if (st.cols === 'id') return { data: settingsPlan, error: null };
   }
   if (st.table === 'proposals' && st.op === 'insert') return { data: { id: NEW_ID, ref_number: REF }, error: null };
+  if (st.table === 'proposals' && st.op === 'update' && st.cols === 'id') return { data: withdrawRows, error: null };
   return { data: null, error: null };
 }
 
 function chain(st: Op) {
   const c: Record<string, unknown> = {
-    select: (cols: string) => ((st.cols = st.op === 'select' ? cols : st.cols), c),
+    select: (cols: string) => ((st.cols = cols), c),
     eq: (...a: unknown[]) => (st.filters.push(['eq', ...a]), c),
     in: (...a: unknown[]) => (st.filters.push(['in', ...a]), c),
     is: (...a: unknown[]) => (st.filters.push(['is', ...a]), c),
@@ -127,6 +129,7 @@ beforeEach(() => {
   planInForce = null;
   openReview = null;
   settingsPlan = { id: PLAN_ID };
+  withdrawRows = [{ id: OPEN_ID }];
   sendEmailMock.mockResolvedValue({
     deliveryStatus: 'accepted',
     deliveryId: 'd1',
@@ -279,6 +282,8 @@ describe('send: a legacy client keyed in once', () => {
     expect(sent('proposal.created_client')!.message.html).toContain('Your fee starts on <strong>1 March 2027</strong>');
     ops = [];
     expect((await send({ ...legacy, effectiveFrom: '2026-12-01' })).status).toBe(422);
+    expect((await send({ ...legacy, effectiveFrom: '2027-13-01' })).status).toBe(422);
+    expect((await send({ ...legacy, effectiveFrom: '2028-04-01' })).status).toBe(422);
     expect(inserted()).toBeUndefined();
   });
 
@@ -308,6 +313,15 @@ describe('send: a review of a plan in force', () => {
     const res = await send(review);
     expect(res.status).toBe(409);
     expect(ops.filter((o) => o.op !== 'select')).toEqual([]);
+    expect(sendEmailMock).not.toHaveBeenCalled();
+  });
+
+  it('409 and nothing sent when the open review is signed while sending', async () => {
+    planInForce = plan;
+    openReview = { id: OPEN_ID, status: 'sent' };
+    withdrawRows = [];
+    expect((await send(review)).status).toBe(409);
+    expect(inserted()).toBeUndefined();
     expect(sendEmailMock).not.toHaveBeenCalled();
   });
 

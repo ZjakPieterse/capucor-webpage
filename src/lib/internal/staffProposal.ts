@@ -64,7 +64,7 @@ export const StaffProposalSchema = z
     /** The 1st of the month the fee starts (legacy and review). */
     effectiveFrom: z
       .string()
-      .regex(/^\d{4}-\d{2}-01$/, 'The fee starts on the 1st of a month')
+      .regex(/^\d{4}-(0[1-9]|1[0-2])-01$/, 'The fee starts on the 1st of a month')
       .optional(),
   })
   .strict()
@@ -226,6 +226,12 @@ export async function prepareStaffProposal(
     effectiveFrom = input.effectiveFrom ?? earliest;
     if (effectiveFrom < earliest) {
       return { ok: false, error: `The fee can start on ${earliest} at the earliest.`, status: 422 };
+    }
+    // At most 15 months ahead (the builder's list); a hand-made request gets no further.
+    const [ey, em] = earliest.split('-').map(Number);
+    const latest = new Date(Date.UTC(ey!, em! - 1 + 14, 1)).toISOString().slice(0, 10);
+    if (effectiveFrom > latest) {
+      return { ok: false, error: `The fee can start on ${latest} at the latest.`, status: 422 };
     }
   }
 
