@@ -180,7 +180,7 @@ describe('processProposalFulfilment', () => {
     });
     expect(client.message).toMatchObject({
       to: 'pat@example.com',
-      subject: 'Your Capucor proposal is signed',
+      subject: expect.stringMatching(/^Your Capucor proposal is signed/),
     });
     expect(owner).toMatchObject({
       eventType: 'proposal.signed_owner',

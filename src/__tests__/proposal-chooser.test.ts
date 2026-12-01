@@ -99,3 +99,33 @@ describe('ProposalChooser', () => {
     expect(html).toMatch(/aria-checked="true"[^>]*>[\s\S]*?Pro</);
   });
 });
+
+// PR 6 live test (1 Dec): a calculator proposal without payroll showed
+// "Payroll processing" on the Basic card. The cards list only lines for the
+// services the client chose, as the calculator's package step does.
+describe('ProposalChooser package cards', () => {
+  const opts = () =>
+    [opt('basic', 4000), opt('pro', 5750, true), opt('premium', 8900)].map((option) => ({ option, fairUsage: [] }));
+  it('no payroll chosen: no card lists Payroll processing', () => {
+    expect(render(opts(), ['accounting', 'bookkeeping'])).not.toContain('Payroll processing');
+  });
+  it('payroll chosen: the Basic card lists it', () => {
+    const html = render(opts(), ['accounting', 'bookkeeping', 'payroll']);
+    const cards = html.slice(0, html.indexOf('Optional extras'));
+    expect(cards).toContain('Payroll processing');
+  });
+});
+
+// F2 (Zjak, 1 Dec): a staff-issued client answered no questions.
+describe('ProposalChooser intro', () => {
+  const opts = () =>
+    [opt('basic', 4000), opt('pro', 5750, true), opt('premium', 8900)].map((option) => ({ option, fairUsage: [] }));
+  it('staff-issued: priced for your business', () => {
+    const html = render(opts(), ['accounting', 'bookkeeping'], { staffIssued: true });
+    expect(html).toContain('priced for your business.');
+    expect(html).not.toContain('priced for your answers');
+  });
+  it('calculator: priced for your answers', () => {
+    expect(render(opts(), ['accounting', 'bookkeeping'])).toContain('priced for your answers.');
+  });
+});

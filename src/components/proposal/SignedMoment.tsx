@@ -25,13 +25,17 @@ export function SignedMoment({
   title,
   detail,
   deliveryPending = false,
+  renewalSteps,
 }: {
   title: string;
   /** "Signed by … on …", when known. */
   detail?: string | null;
   /** The signed email has not been accepted yet (signed_email_sent_at is null). */
   deliveryPending?: boolean;
+  /** A signed renewal: its own steps and no checklist button (PR 6 F5). */
+  renewalSteps?: readonly string[];
 }) {
+  const steps = renewalSteps ?? SIGNED_NEXT_STEPS;
   return (
     <div
       className="document-paper mx-auto max-w-2xl overflow-hidden rounded-2xl border border-border p-6 sm:p-8 lg:p-10"
@@ -45,7 +49,7 @@ export function SignedMoment({
       <h2 className="mt-6 text-base font-semibold">What happens next</h2>
       <ol className="mt-3 space-y-3">
         {/* Step 1 says "in your inbox" only once the signed email was accepted. */}
-        {(deliveryPending ? [SIGNED_COPY_ON_ITS_WAY, ...SIGNED_NEXT_STEPS.slice(1)] : SIGNED_NEXT_STEPS).map((step, i) => (
+        {(deliveryPending ? [SIGNED_COPY_ON_ITS_WAY, ...steps.slice(1)] : steps).map((step, i) => (
           <li key={step} className="flex gap-3 text-base leading-relaxed">
             <span
               aria-hidden
@@ -58,14 +62,16 @@ export function SignedMoment({
         ))}
       </ol>
 
-      <Button
-        nativeButton={false}
-        render={<Link href="/resources/onboarding-checklist" />}
-        size="lg"
-        className="mt-6 w-full sm:w-auto"
-      >
-        Start gathering what we&rsquo;ll need
-      </Button>
+      {!renewalSteps && (
+        <Button
+          nativeButton={false}
+          render={<Link href="/resources/onboarding-checklist" />}
+          size="lg"
+          className="mt-6 w-full sm:w-auto"
+        >
+          Start gathering what we&rsquo;ll need
+        </Button>
+      )}
 
       <p className="mt-6 border-t border-border pt-4 text-sm leading-relaxed text-muted-foreground">
         {SIGNED_NOT_YOU_PAGE}

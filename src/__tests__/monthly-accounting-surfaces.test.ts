@@ -193,7 +193,8 @@ describe('emails after signing (F10, F25)', () => {
   it('the client message says "signed" and goes to the address as signed', () => {
     const m = buildSignedClientMessage(proposal);
     expect(m.to).toBe('Pat@Example.com');
-    expect(m.subject).toBe('Your Capucor proposal is signed');
+    // F7 (PR 6): the subject carries the reference.
+    expect(m.subject).toBe('Your Capucor proposal is signed (FT-2026-10-0001)');
     expect(m.replyTo).toBe('team@capucor.com');
     expect(m.html).not.toMatch(/portal|log ?in/i);
     // Same reference line as the proposal email, so the two pair up (F11).

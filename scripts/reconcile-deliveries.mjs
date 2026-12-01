@@ -777,7 +777,7 @@ async function buildProposalMessage(row, db, marketingUrl, options = {}) {
   const proposal = await db.one(
     'proposals',
     row.source_id,
-    'id,token,ref_number,first_name,last_name,business_name,email,status,services,brackets,tier_slug,addons,total_charge_zar,monthly_total_zar,sent_at,expires_at,signed_at,proposal_pdf_drive_id,options,issued_by,personal_note,effective_from,kind,previous_monthly_zar,supersedes_id,replaces_legacy_ref',
+    'id,token,ref_number,first_name,last_name,business_name,email,status,services,brackets,tier_slug,addons,total_charge_zar,monthly_total_zar,sent_at,expires_at,signed_at,proposal_pdf_drive_id,signature_name,options,issued_by,personal_note,effective_from,kind,previous_monthly_zar,supersedes_id,replaces_legacy_ref',
   );
   const proposalUrl = `${marketingUrl}/proposal/${proposal.token}`;
   const refSuffix = proposal.ref_number ? ` (${proposal.ref_number})` : '';

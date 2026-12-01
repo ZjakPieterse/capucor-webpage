@@ -328,7 +328,7 @@ describe('email retries', () => {
     expect(url).toBe(RESEND_URL);
     expect(init.headers['Idempotency-Key']).toBe(due.idempotency_key);
     const sent = JSON.parse(init.body);
-    expect(sent).toMatchObject({ to: CLIENT_EMAIL, subject: 'Your Capucor proposal is signed' });
+    expect(sent).toMatchObject({ to: CLIENT_EMAIL, subject: expect.stringMatching(/^Your Capucor proposal is signed/) });
     expect(sent.attachments).toEqual([
       { content: PDF_BASE64, filename: 'Capucor proposal FT-2026-10-0001.pdf' },
     ]);
