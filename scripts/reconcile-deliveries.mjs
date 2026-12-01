@@ -1225,7 +1225,9 @@ async function main() {
         // A closed email (retired event, voided proposal) is synced onto its
         // fulfilment stage as permanently_failed with the same code
         // (sync_proposal_fulfilment_email); it was closed on purpose, so it is
-        // not listed as a failure here either.
+        // not listed as a failure here either. Known gap: the row holds one
+        // last_error_code, so a real pdf failure followed by a closed email
+        // drops off this list (it still failed the run when it happened).
         and: `(or(pdf_status.eq.permanently_failed,client_email_status.eq.permanently_failed,owner_email_status.eq.permanently_failed),or(last_error_code.is.null,last_error_code.not.in.(${[...CLOSED_CODES].join(',')})))`,
         order: 'updated_at.asc',
         limit: 100,

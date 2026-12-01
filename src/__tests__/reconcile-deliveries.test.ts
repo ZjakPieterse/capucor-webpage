@@ -270,6 +270,26 @@ describe('fulfilment stages', () => {
     expect(outcomes).toEqual(['client_email_retired']);
   });
 
+  it('treats a retired owner email the same way, and a real failure still counts', async () => {
+    const withCode = (code: string) =>
+      fakeDb({
+        one: vi.fn(async (table: string) =>
+          table === 'proposal_fulfilment'
+            ? { client_email_delivery_id: null, owner_email_delivery_id: DELIVERY_ID }
+            : table === 'email_deliveries'
+              ? { id: DELIVERY_ID, status: 'permanently_failed', last_error_code: code }
+              : proposalRow,
+        ),
+      });
+    const retired = withCode('event_retired');
+    retired.claims.push({ stage: 'owner_email' });
+    expect(await reconcileFulfilmentOne(retired, PROPOSAL_ID, config)).toEqual(['owner_email_retired']);
+
+    const failed = withCode('max_attempts_exhausted');
+    failed.claims.push({ stage: 'owner_email' });
+    expect(await reconcileFulfilmentOne(failed, PROPOSAL_ID, config)).toEqual(['owner_email_permanently_failed']);
+  });
+
   it('does not act on a stage it does not know', async () => {
     const db = fakeDb();
     db.claims.push({ stage: 'portal' });
