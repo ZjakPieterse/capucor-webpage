@@ -3,6 +3,7 @@ export const WEBSITE_SENDER: string;
 export const PRIVACY_SENDER: string;
 export const EMAIL_REPLY_TO: string;
 export function formatZAR(amount: number): string;
+export function formatDateSast(iso: string): string;
 export function stableStringify(value: unknown): string;
 export function renderLeadOwnerText(data: object): string;
 export interface LeadOwnerEmail {
@@ -16,6 +17,23 @@ export function renderDataRequestPendingOwnerText(data: object): string;
 export function renderDataRequestConfirmedOwnerText(data: object): string;
 export function renderCreatedProposalClientEmail(data: object): string;
 export function renderCreatedProposalOwnerText(data: object): string;
+export function createdClientSubject(refNumber: string | null, renewal?: boolean): string;
+export interface RenewalReminderSource {
+  first_name: string;
+  business_name: string;
+  ref_number: string | null;
+  email: string;
+  sent_at: string | null;
+  effective_from: string | null;
+  expires_at: string | null;
+}
+export function renewalReminderSubject(stage: 'day7' | 'day14', refNumber: string | null): string;
+export function renderRenewalReminderEmail(stage: 'day7' | 'day14', p: RenewalReminderSource, proposalUrl: string): string;
+export function buildRenewalReminderMessage(
+  stage: 'day7' | 'day14',
+  p: RenewalReminderSource,
+  proposalUrl: string,
+): { from: string; replyTo: string; to: string; subject: string; html: string };
 export function renderSignedClientEmail(data: object): string;
 export function renderSignedOwnerEmail(data: object): string;
 export const SIGNED_CLIENT_EVENT: 'proposal.signed_client';

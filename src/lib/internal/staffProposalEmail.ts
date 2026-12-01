@@ -6,6 +6,7 @@
 import 'server-only';
 import { siteConfig } from '@/config/site';
 import {
+  createdClientSubject,
   renderCreatedProposalClientEmail,
   renderCreatedProposalOwnerText,
 } from '@/lib/email/messages.mjs';
@@ -16,7 +17,7 @@ export function staffClientMessage(
   ctx: { refNumber: string | null; proposalUrl: string },
 ): { subject: string; html: string } {
   return {
-    subject: ctx.refNumber ? `Your Capucor proposal (${ctx.refNumber}) is ready` : 'Your Capucor proposal is ready',
+    subject: createdClientSubject(ctx.refNumber, p.email.renewal),
     html: renderCreatedProposalClientEmail({
       ...p.email,
       firstName: p.row.first_name,
@@ -34,7 +35,7 @@ export function staffOwnerMessage(
   ctx: { refNumber: string | null; proposalUrl: string; clientDeliveryStatus: string },
 ): { subject: string; text: string } {
   return {
-    subject: `New proposal: ${p.row.business_name}${ctx.refNumber ? ` (${ctx.refNumber})` : ''}`,
+    subject: `${p.email.renewal ? 'Renewal sent' : 'New proposal'}: ${p.row.business_name}${ctx.refNumber ? ` (${ctx.refNumber})` : ''}`,
     text: renderCreatedProposalOwnerText({
       ...p.email,
       refNumber: ctx.refNumber,

@@ -169,8 +169,8 @@ export function FeeChangesSection() {
       <div className="flex items-start gap-2.5">
         <RefreshCw className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
         <p className="text-base leading-relaxed text-foreground">
-          We review your engagement every quarter against your rolling average over the last 3 to 12
-          months. One busy month won&apos;t move your price and a quiet one won&apos;t count against you.
+          We review your engagement at least once a year, and quarterly where we agree it, against your
+          rolling average over the last 3 to 12 months. One busy month won&apos;t move your price and a quiet one won&apos;t count against you.
           Any change applies from the next billing cycle and is never back-dated.
         </p>
       </div>

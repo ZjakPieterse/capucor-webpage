@@ -11,6 +11,7 @@
 
 import { PRICING_ADDONS, addonIncludedInTier, tierDisplayName } from '../config/tiers.ts';
 import { addonTotal, addonsForTier, parseAddonToken, resolveAddons, type ProposalLineItem } from './pricing.ts';
+import { isRenewal } from './renewals.ts';
 
 /** One frozen service line (excl. add-ons): what the PDF and emails list. */
 // Type aliases, not interfaces, so a snapshot is assignable to the generated
@@ -58,7 +59,8 @@ export const STAFF_PROPOSAL_TTL_DAYS = 21;
 
 /**
  * The "Proposal emailed" fields that come from the row rather than the
- * snapshot: the staff-issued wording and note, and a review's start date. The
+ * snapshot: the staff-issued wording and note, a review's start date and, for
+ * a renewal (PR 5), today's fee. The
  * Worker and the retry runner both spread this, so a retry rebuilds the same
  * email (reconcile-deliveries.mjs selects these columns).
  */
@@ -66,14 +68,28 @@ export function createdEmailRowFields(row: {
   issued_by?: string | null;
   personal_note?: string | null;
   effective_from?: string | null;
-}): { staffIssued: boolean; personalNote: string | null; noteFrom: string | null; effectiveFrom: string | null } {
+  kind?: string | null;
+  previous_monthly_zar?: number | string | null;
+}): {
+  staffIssued: boolean;
+  personalNote: string | null;
+  noteFrom: string | null;
+  effectiveFrom: string | null;
+  /** A renewal (PR 5): "Your updated plan", today's fee beside each new one. */
+  renewal: boolean;
+  previousMonthlyZAR: number | null;
+} {
   const staffIssued = !!row.issued_by;
   const note = staffIssued && row.personal_note ? row.personal_note : null;
+  const renewal = isRenewal(row);
+  const previous = row.previous_monthly_zar;
   return {
     staffIssued,
     personalNote: note,
     noteFrom: note ? STAFF_NOTE_FROM : null,
     effectiveFrom: row.effective_from ?? null,
+    renewal,
+    previousMonthlyZAR: renewal && previous !== null && previous !== undefined ? Number(previous) : null,
   };
 }
 

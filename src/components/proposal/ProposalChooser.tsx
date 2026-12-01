@@ -31,6 +31,7 @@ import {
 } from '@/lib/proposalOptions';
 import { parseAddonToken } from '@/lib/pricing';
 import { cn, formatZAR } from '@/lib/utils';
+import { feeChangeText } from '@/lib/renewals';
 // Through the site's smooth scroller: a native scrollIntoView is swallowed by it.
 import { glideTo } from '@/lib/pageScroll';
 
@@ -63,6 +64,11 @@ export interface ChooserProps {
   staffIssued?: boolean;
   /** Staff's personal note, shown at the top (PR 4, Zjak 2026-12-01). */
   note?: { text: string; from: string } | null;
+  /**
+   * A renewal (PR 5, approved as drawn by Zjak 2026-12-01): "Your updated
+   * plan", today's fee once, and "Now R… · R… more" on each package.
+   */
+  renewal?: { previousMonthly: number | null; startDate: string | null } | null;
 }
 
 // The extras a client can tick (every add-on offered on the add-ons step).
@@ -88,6 +94,7 @@ export function ProposalChooser({
   defaultName,
   staffIssued = false,
   note = null,
+  renewal = null,
 }: ChooserProps) {
   const initial = options.find((o) => o.option.preselected) ?? options[0]!;
   const [tierSlug, setTierSlug] = useState(initial.option.tier_slug);
@@ -169,7 +176,17 @@ export function ProposalChooser({
         <DocumentHeader {...header} tierName={tierName} />
 
         <div className="space-y-8 p-6 sm:p-8 lg:p-12">
-          <p className="text-base leading-relaxed text-foreground">{intro}</p>
+          {renewal ? (
+            <div>
+              <h2 className="text-xl font-semibold tracking-tight">Your updated plan</h2>
+              <p className="mt-1 text-base leading-relaxed text-muted-foreground">
+                {renewal.startDate ? `New fees from ${renewal.startDate}. ` : ''}Your current plan continues until you
+                sign.{renewal.previousMonthly !== null ? ` You pay ${formatZAR(renewal.previousMonthly)} a month now.` : ''}
+              </p>
+            </div>
+          ) : (
+            <p className="text-base leading-relaxed text-foreground">{intro}</p>
+          )}
 
           {note && (
             <figure className="rounded-xl border border-border bg-muted/40 p-4 sm:p-5">
@@ -235,6 +252,11 @@ export function ProposalChooser({
                       </span>
                       <span className="mt-1 text-xl font-bold tabular-nums">{formatZAR(price)}</span>
                       <span className="text-xs text-muted-foreground">a month</span>
+                      {renewal && renewal.previousMonthly !== null && (
+                        <span className="mt-1 text-xs text-muted-foreground">
+                          Now {formatZAR(renewal.previousMonthly)} · {feeChangeText(price, renewal.previousMonthly, formatZAR)}
+                        </span>
+                      )}
                       <span className="mt-3 border-t border-border pt-3 text-sm">
                         {lead && <span className="mb-1.5 block text-xs text-muted-foreground">{lead}</span>}
                         <span className="block space-y-1">
@@ -376,10 +398,17 @@ export function ProposalChooser({
                 </div>
               </div>
               <FeesNotes tierSlug={option.tier_slug} />
-              <p className="mt-3 text-xs text-muted-foreground">
-                First payment due: <span className="font-medium text-foreground">{firstPayment.date}</span>
-                {firstPayment.note && ` ${firstPayment.note}`}
-              </p>
+              {renewal?.startDate ? (
+                <p className="mt-3 text-xs text-muted-foreground">
+                  Your new fee starts on <span className="font-medium text-foreground">{renewal.startDate}</span>. Your
+                  current plan continues until you sign.
+                </p>
+              ) : (
+                <p className="mt-3 text-xs text-muted-foreground">
+                  First payment due: <span className="font-medium text-foreground">{firstPayment.date}</span>
+                  {firstPayment.note && ` ${firstPayment.note}`}
+                </p>
+              )}
             </div>
 
             <FeeChangesSection />

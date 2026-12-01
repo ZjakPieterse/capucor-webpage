@@ -35,8 +35,10 @@ import {
   SIGNED_CLIENT_EVENT,
   SIGNED_OWNER_EVENT,
   WEBSITE_SENDER,
+  buildRenewalReminderMessage,
   buildSignedClientMessage,
   buildSignedOwnerMessage,
+  createdClientSubject,
   renderCreatedProposalClientEmail,
   renderCreatedProposalOwnerText,
   renderDataRequestConfirmationText,
@@ -51,6 +53,7 @@ import {
 import { addonsForTier, buildProposalLineItems } from '../src/lib/pricing.ts';
 import { tierDisplayName } from '../src/config/tiers.ts';
 import { createdEmailContent, createdEmailRowFields, parseOptions } from '../src/lib/proposalOptions.ts';
+import { reminderStageForEvent } from '../src/lib/renewals.ts';
 
 export const MAX_ATTEMPTS = 6;
 export const LEASE_MS = 60_000;
@@ -90,7 +93,11 @@ export const RETIRED_EVENT_CODE = 'event_retired';
 // "Didn't sign this? Reply and we'll cancel it" must not be followed by
 // another "That's signed".
 export const VOIDED_SOURCE_CODE = 'source_voided';
-const CLOSED_CODES = new Set([RETIRED_EVENT_CODE, VOIDED_SOURCE_CODE]);
+// A renewal reminder (PR 5) for a renewal that was signed, replaced, expired
+// or voided while it was still retrying: closed without sending. A reminder
+// must never chase a client who has already answered.
+export const RENEWAL_CLOSED_CODE = 'renewal_closed';
+const CLOSED_CODES = new Set([RETIRED_EVENT_CODE, VOIDED_SOURCE_CODE, RENEWAL_CLOSED_CODE]);
 export const RETIRED_EVENTS = new Set(['proposal.sign_confirmation_client']);
 
 const AMBIGUOUS_CODES = new Set([
@@ -770,7 +777,7 @@ async function buildProposalMessage(row, db, marketingUrl, options = {}) {
   const proposal = await db.one(
     'proposals',
     row.source_id,
-    'id,token,ref_number,first_name,last_name,business_name,email,status,services,brackets,tier_slug,addons,total_charge_zar,monthly_total_zar,sent_at,expires_at,signed_at,proposal_pdf_drive_id,options,issued_by,personal_note,effective_from',
+    'id,token,ref_number,first_name,last_name,business_name,email,status,services,brackets,tier_slug,addons,total_charge_zar,monthly_total_zar,sent_at,expires_at,signed_at,proposal_pdf_drive_id,options,issued_by,personal_note,effective_from,kind,previous_monthly_zar',
   );
   const proposalUrl = `${marketingUrl}/proposal/${proposal.token}`;
   const refSuffix = proposal.ref_number ? ` (${proposal.ref_number})` : '';
@@ -808,9 +815,7 @@ async function buildProposalMessage(row, db, marketingUrl, options = {}) {
         from: EMAIL_SENDER,
         replyTo: EMAIL_REPLY_TO,
         to: row.recipient,
-        subject: proposal.ref_number
-          ? `Your Capucor proposal (${proposal.ref_number}) is ready`
-          : 'Your Capucor proposal is ready',
+        subject: createdClientSubject(proposal.ref_number, rowFields.renewal),
         html: renderCreatedProposalClientEmail({
           ...common,
           firstName: proposal.first_name,
@@ -828,7 +833,7 @@ async function buildProposalMessage(row, db, marketingUrl, options = {}) {
     return {
       from: WEBSITE_SENDER,
       to: row.recipient,
-      subject: `New proposal: ${proposal.business_name}${refSuffix}`,
+      subject: `${rowFields.renewal ? 'Renewal sent' : 'New proposal'}: ${proposal.business_name}${refSuffix}`,
       text: renderCreatedProposalOwnerText({
         ...common,
         fullName: `${proposal.first_name} ${proposal.last_name}`.trim(),
@@ -836,6 +841,24 @@ async function buildProposalMessage(row, db, marketingUrl, options = {}) {
         clientDeliveryStatus,
       }),
     };
+  }
+
+  // Renewal reminders (PR 5): the same builder as the Worker's cron
+  // (/api/cron/renewal-reminders), only while the renewal is still open.
+  const reminderStage = reminderStageForEvent(row.event_type);
+  if (reminderStage) {
+    const open =
+      proposal.kind === 'review' &&
+      (proposal.status === 'sent' || proposal.status === 'viewed') &&
+      !!proposal.expires_at &&
+      new Date(proposal.expires_at).getTime() > Date.now();
+    if (!open) {
+      throw new PermanentDeliveryError(
+        RENEWAL_CLOSED_CODE,
+        'The renewal is no longer open; the reminder is not sent.',
+      );
+    }
+    return buildRenewalReminderMessage(reminderStage, proposal, proposalUrl);
   }
 
   if (
