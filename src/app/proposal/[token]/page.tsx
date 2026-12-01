@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { headers } from 'next/headers';
 import Link from 'next/link';
 import { SignedMoment } from '@/components/proposal/SignedMoment';
+import { ProposalLogo } from '@/components/proposal/ProposalLogo';
 import { createSupabaseAdminClient } from '@/lib/supabase/admin';
 import { createSupabaseAnonClient } from '@/lib/supabase/anon';
 import { checkRateLimit } from '@/lib/rate-limit';
@@ -189,7 +190,11 @@ export default async function ProposalPage({
   // acceptance and say what happens next.
   if (SIGNED_STATUSES.has(row.status)) {
     return (
-      <div className="mx-auto max-w-4xl px-6 py-16 lg:py-24">
+      <div className="mx-auto max-w-4xl px-6 pt-6 pb-16 sm:pt-16 lg:py-24">
+        {/* The layout has no header: the logo above the card brands it (N3). */}
+        <div className="mx-auto mb-4 sm:mb-6 max-w-2xl">
+          <ProposalLogo onDark />
+        </div>
         <SignedConfirmation row={row} />
         <p className="mt-6 text-center text-xs text-muted-foreground">
           Questions? Reply to your proposal email or{' '}
@@ -322,13 +327,9 @@ export default async function ProposalPage({
 }
 
 function SignedConfirmation({ row }: { row: ProposalRow }) {
-  const signedOn = row.signed_at
-    ? new Date(row.signed_at).toLocaleDateString('en-ZA', {
-        day: 'numeric',
-        month: 'long',
-        year: 'numeric',
-      })
-    : null;
+  // In SAST, like the emails: the Worker runs in UTC, so a signature between
+  // 00:00 and 02:00 SAST showed the day before (N7).
+  const signedOn = row.signed_at ? formatDateSast(row.signed_at) : null;
 
   // The signed moment: the same view as right after signing (the four next
   // steps and the checklist button).
@@ -362,6 +363,15 @@ function resendMailto(refNumber: string | null): string {
   return `mailto:${siteConfig.email.contact}?subject=${encodeURIComponent(subject)}`;
 }
 
+// A signed plan's replaced link: a question about the plan now in force, with
+// the old reference so we can find it (N6, Zjak 2026-12-01).
+function planQuestionMailto(refNumber: string | null): string {
+  const subject = refNumber
+    ? `Question about my updated plan (${refNumber})`
+    : 'Question about my updated plan';
+  return `mailto:${siteConfig.email.contact}?subject=${encodeURIComponent(subject)}`;
+}
+
 function ProposalUnavailable({
   reason,
   refNumber = null,
@@ -371,7 +381,9 @@ function ProposalUnavailable({
   refNumber?: string | null;
   replacedOn?: string | null;
 }) {
-  const on = replacedOn ? ` on ${formatDateSast(replacedOn)}` : '';
+  // Non-breaking spaces keep the date on one line ("on 1 December 2026"), so
+  // the title never ends a line on a lone "1" at phone width (N6).
+  const on = replacedOn ? ` on\u00a0${formatDateSast(replacedOn).replace(/ /g, '\u00a0')}` : '';
   const copy: Record<typeof reason, { title: string; body: string }> = {
     invalid: {
       title: 'Proposal not found',
@@ -414,6 +426,8 @@ function ProposalUnavailable({
 
   return (
     <div className="mx-auto flex min-h-[60vh] max-w-md flex-col items-center justify-center px-6 text-center">
+      {/* The layout has no header: the logo brands every unavailable state (N3). */}
+      <ProposalLogo onDark className="mb-8" />
       <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
       <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{body}</p>
       {/* A second route for someone whose link is gone (design review G3):
@@ -426,7 +440,7 @@ function ProposalUnavailable({
         </div>
       ) : reason === 'plan_replaced' ? (
         <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
-          <Button nativeButton={false} render={<a href={`mailto:${siteConfig.email.contact}`} />}>
+          <Button nativeButton={false} render={<a href={planQuestionMailto(refNumber)} />}>
             Email us
           </Button>
         </div>
@@ -455,12 +469,15 @@ function ProposalUnavailable({
           </Button>
         </div>
       )}
-      <p className="mt-4 text-xs text-muted-foreground">
-        Or email us at{' '}
-        <a href={`mailto:${siteConfig.email.contact}`} className="text-foreground underline underline-offset-2">
-          {siteConfig.email.contact}
-        </a>
-      </p>
+      {/* The replaced-plan state's button already emails us (N6). */}
+      {reason !== 'plan_replaced' && (
+        <p className="mt-4 text-xs text-muted-foreground">
+          Or email us at{' '}
+          <a href={`mailto:${siteConfig.email.contact}`} className="text-foreground underline underline-offset-2">
+            {siteConfig.email.contact}
+          </a>
+        </p>
+      )}
     </div>
   );
 }

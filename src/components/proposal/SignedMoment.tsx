@@ -7,7 +7,7 @@ import {
   SIGNED_NEXT_STEPS,
   SIGNED_NOT_YOU_PAGE,
 } from '@/lib/email/messages.mjs';
-import { ScrollToTopOnMount } from '@/components/proposal/ScrollToTopOnMount';
+import { SignedScrollToTop } from '@/components/proposal/SignedScrollToTop';
 
 // The signed moment: what the client sees on the signed proposal link
 // (proposal/[token]), including right after signing (ProposalSignForm
@@ -46,7 +46,7 @@ export function SignedMoment({
     <div
       className="document-paper mx-auto max-w-2xl overflow-hidden rounded-2xl border border-border p-6 sm:p-8 lg:p-10"
     >
-      <ScrollToTopOnMount />
+      <SignedScrollToTop />
       <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-full bg-primary/10 text-primary">
         <Check className="h-6 w-6" aria-hidden />
       </div>

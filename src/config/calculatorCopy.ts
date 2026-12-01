@@ -23,7 +23,7 @@ export const PLAN_CHOICE_COPY = {
     },
     payroll: {
       title: 'Payroll only',
-      body: 'Payslips and your monthly PAYE, UIF and COIDA, nothing else.',
+      body: 'Payslips, your monthly PAYE and UIF, and your annual COIDA return.',
     },
   } satisfies Record<CalculatorPlan, { title: string; body: string }>,
   other: { lead: 'Need something else?', action: 'Let’s talk', href: '/contact' },
@@ -50,7 +50,7 @@ export const QUESTION_COPY = {
   },
   payroll: {
     title: 'Do you need payroll services?',
-    why: 'Payslips every month, plus your monthly PAYE, UIF and COIDA submissions.',
+    why: 'Payslips every month, your monthly PAYE and UIF submissions, and your annual COIDA return.',
   },
   employees: {
     title: 'How many employees are on your payroll?',
@@ -68,8 +68,8 @@ export const ANSWER_RECAP_HEADING = 'Tailored to your business';
 export const FEATURED_BADGE = 'Recommended';
 export const FEATURED_TIER = 'pro';
 
-// The merged core line ("Monthly accounting") and its slugs live in
-// lib/pricing.ts, so every surface uses one name.
+// Accounting and Bookkeeping are their own lines on every surface; the core
+// service slugs live in lib/pricing.ts (CORE_SERVICE_SLUGS).
 
 // Every revenue, transaction and employee band is self-serve; only Premium goes
 // to a call (full-site audit decision 1, 2026-10-13, which retired the R50m

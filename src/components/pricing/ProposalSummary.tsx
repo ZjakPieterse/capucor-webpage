@@ -5,7 +5,6 @@ import {
   buildAddonLineItems,
   buildLineItems,
   foldAddonsIntoLines,
-  mergeCoreLines,
   monthlyTotal,
 } from '@/lib/pricing';
 import { tierDisplayName } from '@/config/tiers';
@@ -24,9 +23,6 @@ interface ProposalSummaryProps {
   monthlyZAR?: number;
   /** Replaces "Total monthly charge". */
   totalLabel?: string;
-  /** Lists accounting and bookkeeping as their own lines instead of one
-   *  "Monthly accounting" line (the review step, Zjak 2026-10-25). */
-  splitCore?: boolean;
   /** 'base' sets the lines at 16 px to match the paper proposal body (design
    *  review G2, Zjak 2026-10-26); the calculator and modal keep 'sm'. */
   textSize?: 'sm' | 'base';
@@ -47,7 +43,6 @@ export function ProposalSummary({
   selectedAddons = [],
   monthlyZAR,
   totalLabel = 'Total monthly charge',
-  splitCore = false,
   textSize = 'sm',
   className,
 }: ProposalSummaryProps) {
@@ -56,15 +51,15 @@ export function ProposalSummary({
   // Same add-on rule as the server: the package's included add-ons are listed too.
   const addons = addonsForTier(selectedAddons, tierSlug);
   // Same as the server: a folded add-on (the retired Xero invoicing charge on
-  // older proposals) is priced inside its service line, and accounting plus
-  // bookkeeping show as one "Monthly accounting" line unless splitCore.
+  // older proposals) is priced inside its service line. Accounting and
+  // bookkeeping are their own lines on every surface (Zjak, 2026-12-01).
   const serviceLines = foldAddonsIntoLines(
     buildLineItems(selectedServices, selectedBrackets, tierSlug, services, brackets),
     addons,
     tierSlug,
   );
   const lineItems = [
-    ...(splitCore ? serviceLines : mergeCoreLines(serviceLines)),
+    ...serviceLines,
     ...buildAddonLineItems(addons, tierSlug),
   ];
 

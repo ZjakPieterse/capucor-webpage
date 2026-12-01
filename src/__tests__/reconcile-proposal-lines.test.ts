@@ -121,7 +121,7 @@ describe('a retried proposal email matches the first send', () => {
     expect(retriedOwner).toEqual(firstOwner);
     // Not vacuous: the owner email has every add-on line (the scope flag is
     // not a line); the client email lists the three packages (PR 3).
-    for (const text of ['WhatsApp support', 'Category tracking', 'Personal tax returns', '3 people', 'Monthly accounting']) {
+    for (const text of ['WhatsApp support', 'Category tracking', 'Personal tax returns', '3 people', 'Accounting', 'Bookkeeping']) {
       expect(retriedOwner.text).toContain(text);
     }
     for (const text of ['Basic', 'Pro', 'Premium', '(your choice)', 'Prices include the extras you chose.', 'Choose and sign']) {
@@ -204,8 +204,8 @@ describe('a retried proposal email matches the first send', () => {
         firstDebitFrom: stored.sent_at,
       }),
     );
-    // Not vacuous: add-on lines beyond Monthly accounting and Payroll.
-    expect(priced.data.lineItems.length).toBeGreaterThan(2);
+    // Not vacuous: add-on lines beyond Accounting, Bookkeeping and Payroll.
+    expect(priced.data.lineItems.length).toBeGreaterThan(3);
     for (const line of priced.data.lineItems) expect(retried.html).toContain(line.name);
   });
 

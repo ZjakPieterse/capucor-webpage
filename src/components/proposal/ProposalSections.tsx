@@ -1,6 +1,5 @@
-import Image from 'next/image';
-import Link from 'next/link';
 import { Check, X, RefreshCw } from 'lucide-react';
+import { ProposalLogo } from '@/components/proposal/ProposalLogo';
 import type { FairUsageLine } from '@/lib/schedule';
 import { feesNotesFor, type TermsBlock } from '@/config/proposalTerms';
 import { ALLOWANCE_CHANGE_NOTE } from '@/config/serviceScope';
@@ -49,16 +48,7 @@ export function DocumentHeader({
     <div className="border-b border-border bg-primary/[0.04] p-6 sm:p-8 lg:px-12">
       <div className="flex items-start justify-between gap-4">
         <div>
-          <Link href="/" className="document-logo-link inline-flex items-center transition-opacity">
-            <Image
-              src="/brand/capucor-logo-on-light.png"
-              alt="Capucor Business Solutions"
-              height={40}
-              width={200}
-              className="h-8 w-auto"
-              style={{ width: 'auto' }}
-            />
-          </Link>
+          <ProposalLogo />
           <p className="mt-4 text-xs font-semibold text-muted-foreground">
             Proposal &amp; engagement for:
           </p>

@@ -3,12 +3,12 @@ import {
   addonTotal,
   addonsForTier,
   bracketPrice,
+  buildLineItems,
   addonToken,
   buildAddonLineItems,
   coreServiceError,
   foldAddonsIntoLines,
   formatBandLabel,
-  mergeCoreLines,
   monthlyTotal,
   hasEnterpriseService,
   notVatRegistered,
@@ -366,53 +366,37 @@ describe('not-VAT-registered scope flag', () => {
   });
 });
 
-// ─── Monthly accounting: one core line on every surface ──────────────────────
+// ─── Accounting and Bookkeeping: their own lines on every surface ────────────
+// (Zjak, 2026-12-01: "shown separately everywhere")
 
-describe('mergeCoreLines', () => {
-  const lines = [
-    { slug: 'accounting', name: 'Accounting', label: 'R1m to R2.5m', price: 1000 },
-    { slug: 'bookkeeping', name: 'Bookkeeping', label: 'up to 75 transactions', price: 850.5 },
-    { slug: 'payroll', name: 'Payroll', label: '3 employees', price: 450 },
+describe('buildLineItems: Accounting and Bookkeeping lines', () => {
+  const services = [
+    { slug: 'accounting', name: 'Accounting' },
+    { slug: 'bookkeeping', name: 'Bookkeeping' },
+    { slug: 'payroll', name: 'Payroll' },
   ];
-  const sum = (xs: { price: number }[]) => xs.reduce((s, x) => s + x.price, 0);
+  const rows = [
+    { service_slug: 'accounting', ordinal: 5, label: '10 Mil – 15 Mil', basic_price: 1625, pro_price: 2125, premium_price: 3425 },
+    { service_slug: 'bookkeeping', ordinal: 7, label: 'Up to 200', basic_price: 2250, pro_price: 2925, premium_price: 4725 },
+    { service_slug: 'payroll', ordinal: 1003, label: 'Employees: 3', basic_price: 450, pro_price: 450, premium_price: 450 },
+  ];
+  const brackets = { accounting: 5, bookkeeping: 7, payroll: 1003 };
 
-  it('shows accounting and bookkeeping as one "Monthly accounting" line with the summed price', () => {
-    const merged = mergeCoreLines(lines);
-    expect(merged.map((l) => l.slug)).toEqual(['core', 'payroll']);
-    expect(merged[0]).toEqual({
-      slug: 'core',
-      name: 'Monthly accounting',
-      label: 'R1m to R2.5m · up to 75 transactions',
-      price: 1850.5,
-    });
-    expect(sum(merged)).toBe(sum(lines));
+  it('lists Accounting then Bookkeeping, then the rest, whatever the selection order', () => {
+    const lines = buildLineItems(['payroll', 'bookkeeping', 'accounting'], brackets, 'basic', services, rows);
+    expect(lines.map((l) => l.name)).toEqual(['Accounting', 'Bookkeeping', 'Payroll']);
+    expect(lines.map((l) => l.price)).toEqual([1625, 2250, 450]);
   });
 
-  it('renames a lone core line rather than showing the split', () => {
-    const merged = mergeCoreLines(lines.filter((l) => l.slug !== 'bookkeeping'));
-    expect(merged[0]).toMatchObject({ slug: 'core', name: 'Monthly accounting', price: 1000 });
-  });
-
-  it('leaves a selection without core alone', () => {
-    const payrollOnly = lines.filter((l) => l.slug === 'payroll');
-    expect(mergeCoreLines(payrollOnly)).toEqual(payrollOnly);
-  });
-
-  it('a Basic proposal sent with the retired Xero charge still totals as signed, inside the one line', () => {
-    const served = [
-      { slug: 'accounting', name: 'Accounting', label: 'R10m to R15m', price: 1625 },
-      { slug: 'bookkeeping', name: 'Bookkeeping', label: 'up to 200 transactions', price: 2250 },
-    ];
+  it('a Basic proposal sent with the retired Xero charge still totals as signed, inside the Accounting line', () => {
+    const served = buildLineItems(['accounting', 'bookkeeping'], brackets, 'basic', services, rows);
     const addons = addonsForTier(['xero-invoicing'], 'basic');
     expect(addons).toEqual(['xero-invoicing']);
-    const merged = [
-      ...mergeCoreLines(foldAddonsIntoLines(served, addons, 'basic')),
-      ...buildAddonLineItems(addons, 'basic'),
-    ];
-    expect(merged).toEqual([
-      { slug: 'core', name: 'Monthly accounting', label: 'R10m to R15m · up to 200 transactions', price: 4075 },
+    const lines = [...foldAddonsIntoLines(served, addons, 'basic'), ...buildAddonLineItems(addons, 'basic')];
+    expect(lines).toEqual([
+      { slug: 'accounting', name: 'Accounting', label: 'R10m to R15m', price: 1825 },
+      { slug: 'bookkeeping', name: 'Bookkeeping', label: 'up to 200 transactions', price: 2250 },
     ]);
-    expect(sum(merged)).toBe(1625 + 2250 + addonTotal(addons, 'basic'));
     expect(addonTotal(addons, 'basic')).toBe(200);
   });
 });

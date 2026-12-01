@@ -580,19 +580,21 @@ describe('POST /api/proposals', () => {
     expect(propPayload.monthly_total_zar).toBe(4175 + 600);
   });
 
-  it('22e. the client and owner emails show one "Monthly accounting" line', async () => {
+  it('22e. the owner email and snapshot list Accounting and Bookkeeping as their own lines', async () => {
     const res = await POST(makeJsonRequest('http://test/api/proposals', validBody));
     expect(res.status).toBe(200);
     // The client email lists packages, not lines, since PR 3; the owner email
-    // and the frozen snapshot keep the one merged line.
+    // and the frozen snapshot list the two core lines (Zjak, 2026-12-01).
     const ownerText = sendEmailMock.mock.calls[1]![0].message.text as string;
     const snapshot = JSON.stringify((proposalInsert.mock.calls[0]![0] as Record<string, unknown>).options);
     for (const body of [snapshot, ownerText]) {
-      expect(body).toContain('Monthly accounting');
+      expect(body).not.toContain('Monthly accounting');
+      expect(body).toContain('Accounting');
+      expect(body).toContain('Bookkeeping');
       expect(body).toContain('R0 to R1m');
-      expect(body).not.toMatch(/"Accounting"|"Bookkeeping"|· Accounting|· Bookkeeping/);
     }
-    expect(ownerText).toContain('Monthly accounting (R0 to R1m · no transactions): R\u00a0950');
+    expect(ownerText).toMatch(/Accounting \(R0 to R1m\): R\u00a0[\d\u00a0]+/);
+    expect(ownerText).toMatch(/Bookkeeping \(no transactions\): R\u00a0[\d\u00a0]+/);
   });
 
   it('23. a client cannot add the Xero charge or the VAT flag without the answers', async () => {

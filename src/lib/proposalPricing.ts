@@ -169,8 +169,8 @@ export async function priceProposalSelection(
   const totalChargeZAR = monthlyTotalZAR;
 
   // A folded add-on (the retired Xero invoicing charge, on proposals sent
-  // before 2026-10-06) is priced inside its service line, and accounting plus
-  // bookkeeping show as one "Monthly accounting" line on every surface. The
+  // before 2026-10-06) is priced inside its service line, and accounting and
+  // bookkeeping are their own lines on every surface (Zjak, 2026-12-01). The
   // lines still sum to the total. The retry runner builds the same lines.
   const lineItems = buildProposalLineItems(input.services, input.brackets, input.tierSlug, addonSlugs, bracketRows);
 

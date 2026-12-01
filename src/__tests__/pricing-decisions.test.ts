@@ -13,8 +13,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '@/types/db';
 import {
-  CORE_LINE_NAME,
-  CORE_LINE_SLUG,
   addonTotal,
   addonsForTier,
   buildAddonLineItems,
@@ -131,32 +129,35 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-// ── Package structure: one core line, summed from two ladders ───────────────
+// ── Package structure: Accounting and Bookkeeping, two lines from two ladders ─
+// (one "Monthly accounting" line until Zjak, 2026-12-01: "shown separately
+// everywhere")
 
 describe('core service (calculator-v2 package structure 1; review answers 2)', () => {
-  it.each(TIER_ORDER)('on %s, accounting plus bookkeeping is one "Monthly accounting" line at the summed price', async (tier) => {
+  it.each(TIER_ORDER)('on %s, accounting and bookkeeping are their own lines, summing to the total', async (tier) => {
     const d = await price({ tierSlug: tier });
     const acc = ROWS.find((r) => r.service_slug === 'accounting' && r.ordinal === 1)!;
     const bk = ROWS.find((r) => r.service_slug === 'bookkeeping' && r.ordinal === 12)!;
     const key = `${tier}_price` as 'basic_price' | 'pro_price' | 'premium_price';
     // Premium also lists WhatsApp support, included at no charge (2026-10-18, kept 2026-10-24).
     expect(d.lineItems.filter((l) => l.slug !== 'whatsapp-support')).toEqual([
-      { slug: CORE_LINE_SLUG, name: CORE_LINE_NAME, label: 'R0 to R1m · up to 300 transactions', price: acc[key] + bk[key] },
+      { slug: 'accounting', name: 'Accounting', label: 'R0 to R1m', price: acc[key] },
+      { slug: 'bookkeeping', name: 'Bookkeeping', label: 'up to 300 transactions', price: bk[key] },
     ]);
     expect(d.lineItems.filter((l) => l.slug === 'whatsapp-support').map((l) => l.price)).toEqual(tier === 'premium' ? [0] : []);
     expect(d.monthlyTotalZAR).toBe(acc[key] + bk[key]);
   });
 
-  it('the core line comes first whatever order the services arrive in', async () => {
+  it('Accounting and Bookkeeping come first, in that order, whatever order the services arrive in', async () => {
     const d = await price({ tierSlug: 'basic', services: ['payroll', 'bookkeeping', 'accounting'], brackets: { ...CORE, payroll: 1005 } });
-    expect(d.lineItems.map((l) => l.slug)).toEqual(['payroll', CORE_LINE_SLUG]);
+    expect(d.lineItems.map((l) => l.slug)).toEqual(['accounting', 'bookkeeping', 'payroll']);
     expect(sum(d.lineItems)).toBe(d.monthlyTotalZAR);
   });
 
   it('a dormant business still pays the dormant accounting price (bookkeeping dormant is R0)', async () => {
     const d = await price({ tierSlug: 'basic', brackets: { accounting: 0, bookkeeping: 0 } });
     expect(d.monthlyTotalZAR).toBe(500);
-    expect(d.lineItems[0]!.label).toBe('Dormant · no transactions');
+    expect(d.lineItems.map((l) => l.label)).toEqual(['Dormant', 'no transactions']);
   });
 });
 
@@ -203,7 +204,7 @@ describe('retired bracket rows (pricing figures, "How it is implemented")', () =
 
   it('a stored ordinal with no row at all is left out rather than priced at zero', async () => {
     const d = await price({ tierSlug: 'basic', services: ['accounting', 'bookkeeping', 'payroll'], brackets: { ...CORE, payroll: 9999 } });
-    expect(d.lineItems.map((l) => l.slug)).toEqual([CORE_LINE_SLUG]);
+    expect(d.lineItems.map((l) => l.slug)).toEqual(['accounting', 'bookkeeping']);
   });
 
   it('a selection with no priced bracket is refused (422); a fetch error is a 500', async () => {
@@ -337,11 +338,12 @@ describe('VAT and Xero answers (package structure 8; review answers 1)', () => {
 // ── Legacy tokens on proposals already sent ────────────────────────────────
 
 describe('legacy slugs on proposals already sent (tweaks round 1 item 7; review answers 1)', () => {
-  it('Basic with the retired Xero charge: +R200 inside the one core line, no line of its own', async () => {
+  it('Basic with the retired Xero charge: +R200 inside the Accounting line, no line of its own', async () => {
     const plain = await price({ tierSlug: 'basic' });
     const legacy = await price({ tierSlug: 'basic', addons: ['xero-invoicing'] });
     expect(legacy.monthlyTotalZAR - plain.monthlyTotalZAR).toBe(200);
-    expect(legacy.lineItems).toEqual([{ ...plain.lineItems[0]!, price: plain.lineItems[0]!.price + 200 }]);
+    expect(legacy.lineItems).toEqual([{ ...plain.lineItems[0]!, price: plain.lineItems[0]!.price + 200 }, plain.lineItems[1]]);
+    expect(plain.lineItems[0]!.slug).toBe('accounting');
   });
 
   it('Pro or Premium with the retired Xero token: no charge and the token is dropped', async () => {
