@@ -23,11 +23,6 @@ describe('calculator split wiring', () => {
     expect(src('app/(site)/pricing/page.tsx')).toMatch(/export const revalidate = 3600/);
   });
 
-  it('links the first screen of each plan to the other plan', () => {
-    expect(calc).toMatch(/step === FIRST_STEP_OF\[currentPlan\]/);
-    expect(calc).toMatch(/footer=\{planSwitch\}/);
-  });
-
   it('service pages open the matching plan', () => {
     expect(src('components/services/ServiceCtaPair.tsx')).toMatch(/\/pricing\?plan=\$\{plan\}/);
     expect(src('components/services/ServiceHero.tsx')).toMatch(/service\.slug === "payroll" \? "payroll" : "accounting"/);
@@ -36,7 +31,4 @@ describe('calculator split wiring', () => {
     expect(src('app/(site)/bookkeeping/page.tsx')).toMatch(/<ServiceCtaPair centered plan="accounting" \/>/);
   });
 
-  it('shows the phone total bar on add-ons, not over "Accept and sign" on review (PR 0 finding 3)', () => {
-    expect(calc).toMatch(/\{step === 'addons' && \(\s*\n\s*<MobileTotalBar/);
-  });
 });

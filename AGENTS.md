@@ -45,8 +45,12 @@ OpenNext · Vitest. Node 24 (`.nvmrc` and CI in step).
 | Payment code | [`docs/payments.md`](docs/payments.md) |
 | Homepage content slots | [`docs/pending-content.md`](docs/pending-content.md) |
 
-Checks before a PR: `npm run lint`, `npm test`, `npm run build:cf:offline` (credential-free
-OpenNext build).
+Checks: while working, run only the affected test files (`npx vitest run <file>`). Before a PR,
+`npm run lint`, `npm test` once with failures-only output (`npm test -- --reporter=dot`) and
+`npm run build:cf:offline` (credential-free OpenNext build); CI is the gate, so don't re-run the
+suite once it is green. Tests guard behaviour and contracts on risky code (money, terms, POPIA,
+DB, email, deploy), never layout or non-promise wording; a broken test is updated or deleted,
+never duplicated (the owner's risk-based-checks rule, 2026-12-01).
 
 ## Build and deploy (Cloudflare)
 

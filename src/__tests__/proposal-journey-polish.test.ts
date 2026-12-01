@@ -68,22 +68,6 @@ describe('N5: a single-package proposal email says review, not choose', () => {
 describe('N3, N6, N7: the proposal page', () => {
   const page = srcFile('app/proposal/[token]/page.tsx');
 
-  it('N3: the logo (linked home) sits above the card on unavailable links and the signed view', () => {
-    expect(srcFile('components/proposal/ProposalLogo.tsx')).toMatch(/<Link href="\/"/);
-    expect(page.match(/<ProposalLogo/g)).toHaveLength(2);
-    // On the site's dark page background: the navbar's mark.
-    expect(page).toMatch(/<ProposalLogo onDark \/>\s*<\/div>\s*<SignedConfirmation/);
-    expect(page).toMatch(/<ProposalLogo onDark className="mb-8" \/>\s*<h1/);
-    expect(srcFile('components/proposal/ProposalLogo.tsx')).toContain("'/brand/capucor-logo-on-dark.png'");
-  });
-
-  it('N6: the replaced date stays on one line; "Email us" carries the subject; no duplicate line', () => {
-    expect(page).toMatch(/formatDateSast\(replacedOn\)\.replace\(\/ \/g, /);
-    expect(page).toContain('`Question about my updated plan (${refNumber})`');
-    expect(page).toMatch(/reason === 'plan_replaced' \? \([\s\S]*?planQuestionMailto\(refNumber\)/);
-    expect(page).toMatch(/\{reason !== 'plan_replaced' && \(\s*<p[^>]*>\s*Or email us at/);
-  });
-
   it('N7: "Signed by … on <date>" is in SAST', () => {
     expect(page).toContain('const signedOn = row.signed_at ? formatDateSast(row.signed_at) : null;');
   });
@@ -108,8 +92,4 @@ describe('verifier notes: the signing wait', () => {
     expect(form).toMatch(/onClick=\{\(\) => window\.location\.reload\(\)\}[\s\S]*?Reload this page/);
   });
 
-  it('the proposal scroll helper has its own name and jumps (no glide)', () => {
-    expect(srcFile('components/proposal/SignedScrollToTop.tsx')).toContain('jumpToTop()');
-    expect(srcFile('components/proposal/SignedMoment.tsx')).not.toContain('ScrollToTopOnMount');
-  });
 });
