@@ -142,6 +142,7 @@ export const REVIEW_GET_PROPOSAL = {
 export const PROPOSAL_FORM_COPY = {
   title: 'Get your proposal',
   body: 'Tell us where to send it. You’ll choose your package and sign from the email. No payment required to get started.',
+  payrollBody: 'Tell us where to send it. You’ll review and sign from the email. No payment required to get started.',
   submit: 'Email me my proposal',
   submitting: 'Sending your proposal...',
   sentTitle: 'Check your inbox',

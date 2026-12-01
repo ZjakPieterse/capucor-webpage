@@ -242,7 +242,7 @@ export function ActivateProposalModal({
                 {PROPOSAL_FORM_COPY.title}
               </DialogTitle>
               <DialogDescription>
-                {PROPOSAL_FORM_COPY.body}
+                {selectedTier === PAYROLL_ONLY_TIER ? PROPOSAL_FORM_COPY.payrollBody : PROPOSAL_FORM_COPY.body}
               </DialogDescription>
             </DialogHeader>
 
