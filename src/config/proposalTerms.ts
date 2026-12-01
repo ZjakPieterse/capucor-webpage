@@ -17,7 +17,10 @@ import { PAYROLL_ONLY_TIER } from '@/config/tiers';
  */
 // 2026.3 (Zjak, 2026-11-05): AI assistants such as Claude named as sub-processors.
 // 2026.4 (Zjak, 2026-11-28): OpenAI (ChatGPT) added beside Claude (ChatGPT Business, DPA).
-export const TERMS_VERSION = '2026.4';
+// 2026.5 (Zjak, 2026-12-01): plan review at least once a year (quarterly where
+// agreed), and the pause term for an unanswered plan renewal (proposal-journey
+// decision items 19 and 21, PR 5).
+export const TERMS_VERSION = '2026.5';
 
 /** The contracting entity, named on the terms page and the signed PDF (Zjak, 2026-10-26). */
 export const CAPUCOR_LEGAL = {
@@ -118,10 +121,11 @@ export const PROPOSAL_TERMS: TermsBlock[] = [
   },
   {
     id: 'period-review',
-    heading: 'Period of engagement and quarterly review',
+    heading: 'Period of engagement and plan review',
     paragraphs: [
       'This engagement starts on the day you sign this proposal and runs month to month until either of us ends it. There is no fixed term and no lock-in.',
-      'We review the engagement every quarter. Your fee and allowances are set against your rolling average over the last 3 to 12 months, so one busy month does not move your price and a quiet one is not held against you. Any change applies from the next billing cycle and is never back-dated.',
+      'We review the engagement at least once a year, and quarterly where we agree it. Your fee and allowances are set against your rolling average over the last 3 to 12 months, so one busy month does not move your price and a quiet one is not held against you. Any change applies from the next billing cycle and is never back-dated.',
+      "If you don't respond to your plan renewal after two reminders, we may pause all work except your statutory submissions (EMP201, VAT201, provisional tax and CIPC annual returns) until you do.",
     ],
   },
   {
@@ -132,7 +136,7 @@ export const PROPOSAL_TERMS: TermsBlock[] = [
       // the shared blocks name accounting, bookkeeping and payroll alike.
       'Each service in your schedule has an allowance tied to the bracket you chose for it, such as your annual turnover, your monthly transactions or the number of employees on your payroll. Work within those allowances is covered by your monthly fee.',
       'Work for the 3 months before you accept this proposal is included free of charge, provided it would have been in scope for those months. Anything older is out of scope and treated as catch-up work: we quote it, and start once you accept the quote in writing.',
-      'When work runs beyond your allowance, we measure it on the quarterly review against your rolling average rather than reacting to a single month, then adjust by agreement.',
+      'When work runs beyond your allowance, we measure it at your plan review against your rolling average rather than reacting to a single month, then adjust by agreement.',
     ],
   },
   {

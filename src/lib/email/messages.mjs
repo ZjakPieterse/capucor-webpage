@@ -13,6 +13,7 @@
 
 import { tierDisplayName } from '../../config/tiers.ts';
 import { addonSummary } from '../proposalOptions.ts';
+import { dayMonth, feeChangeText, longDay, pauseFromDate, saDay } from '../renewals.ts';
 
 export const EMAIL_SENDER = 'Capucor <noreply@capucor.com>';
 export const WEBSITE_SENDER = 'Capucor Website <noreply@capucor.com>';
@@ -255,10 +256,14 @@ export function formatDateSast(iso) {
 // fee, the visitor's own marked; a single-package proposal (payroll only)
 // keeps its line-by-line breakdown. Then the validity date as body text
 // directly above the one button, "Choose and sign" (F5, F8).
+// A renewal (PR 5, approved as drawn by Zjak 2026-12-01): "here's your updated
+// plan", today's fee once, then each package's new fee and its change, and
+// "Your new fee starts on <date>. Your current plan continues until you sign."
 // d: firstName, businessName, refNumber, proposalUrl, firstDebitFrom,
 //    expiresAt, options [{ tierName, monthlyZAR, preselected }],
 //    lineItems + totalChargeZAR (the pre-selected package), extrasIncluded,
-//    tierName (a row sent before options).
+//    tierName (a row sent before options); renewal, previousMonthlyZAR,
+//    effectiveFrom (createdEmailRowFields).
 export function renderCreatedProposalClientEmail(d) {
   // The signing page and the signed PDF date the first debit from the day the
   // client signs, so the email states that rule and gives the date for signing
@@ -276,8 +281,12 @@ export function renderCreatedProposalClientEmail(d) {
   const options = Array.isArray(d.options) ? d.options : [];
   const multiple = options.length > 1;
   const staff = d.staffIssued === true;
+  const renewal = d.renewal === true;
+  const previous = renewal && typeof d.previousMonthlyZAR === 'number' ? d.previousMonthlyZAR : null;
+  const startDay = renewal && d.effectiveFrom ? String(d.effectiveFrom).slice(0, 10) : null;
   const cell = 'padding:8px 0;color:#1f2937;font-size:14px;';
   const priceCell = `${cell}text-align:right;white-space:nowrap;`;
+  const headCell = 'padding:4px 0;color:#6b7280;font-size:12px;';
   // Staff-issued (PR 4, Zjak 2026-12-01): "(recommended)" and "(your current
   // package)" mark the packages; the calculator's "(your choice)" does not.
   const marker = (o) => {
@@ -289,57 +298,96 @@ export function renderCreatedProposalClientEmail(d) {
       ? `<span style="color:#6b7280;font-weight:400;"> (${marks.join(', ')})</span>`
       : '';
   };
-  const table = multiple
-    ? `<table style="width:100%;border-collapse:collapse;margin:0 0 8px;">${options
-        .map(
-          (o) => `
+  const extrasLine = d.extrasIncluded
+    ? `\n      <p style="margin:0 0 8px;font-size:13px;color:#6b7280;">Prices include the extras ${
+        staff ? 'we discussed' : 'you chose'
+      }.</p>`
+    : '';
+  let table;
+  if (multiple && previous !== null) {
+    // Renewal: today's fee once, then each package, its new fee and the change.
+    table = `<p style="margin:0 0 8px;font-size:13px;color:#4b5563;">You pay ${formatZAR(previous)} a month now.</p>
+      <table style="width:100%;border-collapse:collapse;margin:0 0 8px;">
+        <tr>
+          <td style="${headCell}">Package</td>
+          <td style="${headCell}text-align:right;">${startDay ? `From ${escapeHtml(dayMonth(startDay))}` : 'New fee'}</td>
+          <td style="${headCell}text-align:right;">Change</td>
+        </tr>${options
+          .map(
+            (o) => `
+        <tr>
+          <td style="${cell}${o.preselected ? 'font-weight:700;' : ''}">${escapeHtml(o.tierName)}${marker(o)}</td>
+          <td style="${priceCell}${o.preselected ? 'font-weight:700;' : ''}">${formatZAR(o.monthlyZAR)}</td>
+          <td style="${priceCell}color:#6b7280;padding-left:12px;">${feeChangeText(o.monthlyZAR, previous, formatZAR)}</td>
+        </tr>`,
+          )
+          .join('')}
+      </table>${extrasLine}`;
+  } else if (multiple) {
+    table = `<table style="width:100%;border-collapse:collapse;margin:0 0 8px;">${options
+      .map(
+        (o) => `
         <tr>
           <td style="${cell}${o.preselected ? 'font-weight:700;' : ''}">${escapeHtml(o.tierName)}${marker(o)}</td>
           <td style="${priceCell}${o.preselected ? 'font-weight:700;' : ''}">${formatZAR(o.monthlyZAR)} a month</td>
         </tr>`,
-        )
-        .join('')}
-      </table>${
-        d.extrasIncluded
-          ? `\n      <p style="margin:0 0 8px;font-size:13px;color:#6b7280;">Prices include the extras ${
-              staff ? 'we discussed' : 'you chose'
-            }.</p>`
-          : ''
-      }`
-    : `<table style="width:100%;border-collapse:collapse;margin:0 0 8px;">${d.lineItems
-        .map(
-          (line) => `
+      )
+      .join('')}
+      </table>${extrasLine}`;
+  } else {
+    table = `<table style="width:100%;border-collapse:collapse;margin:0 0 8px;">${d.lineItems
+      .map(
+        (line) => `
       <tr>
         <td style="${cell}">${escapeHtml(line.name)}${
           line.label ? `<span style="color:#6b7280;"> · ${escapeHtml(line.label)}</span>` : ''
         }</td>
         <td style="${priceCell}">${formatZAR(line.price)}</td>
       </tr>`,
-        )
-        .join('')}
+      )
+      .join('')}
       </table>
       <table style="width:100%;border-collapse:collapse;border-top:1px solid #e5e7eb;margin-top:8px;padding-top:8px;">
         <tr><td style="padding:8px 0;color:#111827;font-size:16px;font-weight:700;">Total monthly charge</td><td style="padding:8px 0;text-align:right;color:#111827;font-size:16px;font-weight:700;">${formatZAR(d.totalChargeZAR)}</td></tr>
-      </table>`;
+      </table>${
+        previous !== null
+          ? `
+      <p style="margin:0 0 8px;font-size:13px;color:#4b5563;">You pay ${formatZAR(previous)} a month now. Change: ${feeChangeText(d.totalChargeZAR, previous, formatZAR).toLowerCase()}.</p>`
+          : ''
+      }`;
+  }
   const count = options.length === 3 ? 'three' : 'two';
-  const intro = staff
+  const tierName = escapeHtml(options[0]?.tierName ?? d.tierName ?? '');
+  const business = `<strong>${escapeHtml(d.businessName)}</strong>`;
+  const intro = renewal
     ? multiple
-      ? `Thanks for speaking with us. Here is your proposal for <strong>${escapeHtml(d.businessName)}</strong>:
+      ? `It&rsquo;s time for your plan review. We&rsquo;ve priced ${count} packages for ${business}${
+          options.some((o) => o.current) ? ', with your current package marked' : ''
+        }. Choose the one that suits you, add any extras and sign online.`
+      : `It&rsquo;s time for your plan review. Here is your updated plan for ${business}: a summary of
+        your ${tierName} package is below. Open it to review the full details and sign online.`
+    : staff
+      ? multiple
+        ? `Thanks for speaking with us. Here is your proposal for ${business}:
         we&rsquo;ve priced ${count} packages for your business. Choose the one that suits you, add any extras and
         sign online. There&rsquo;s no payment to get started.`
-      : `Thanks for speaking with us. Here is your proposal for <strong>${escapeHtml(d.businessName)}</strong>:
-        a summary of your ${escapeHtml(options[0]?.tierName ?? d.tierName ?? '')} package is below. Open your proposal
+        : `Thanks for speaking with us. Here is your proposal for ${business}:
+        a summary of your ${tierName} package is below. Open your proposal
         to review the full details and sign online. There&rsquo;s no payment to get started.`
-    : multiple
-    ? `Thanks for building a subscription for <strong>${escapeHtml(d.businessName)}</strong>. We&rsquo;ve priced
+      : multiple
+        ? `Thanks for building a subscription for ${business}. We&rsquo;ve priced
         ${count} packages for your answers. Choose the one that suits you, add any extras and
         sign online. There&rsquo;s no payment to get started.`
-    : `Thanks for building a subscription for <strong>${escapeHtml(d.businessName)}</strong>. Below is a summary
-        of your ${escapeHtml(options[0]?.tierName ?? d.tierName ?? '')} package. Open your proposal to review the full details and
+        : `Thanks for building a subscription for ${business}. Below is a summary
+        of your ${tierName} package. Open your proposal to review the full details and
         sign online. There&rsquo;s no payment to get started.`;
-  const validity = d.expiresAt
-    ? `Pick your package and sign online. Valid until ${escapeHtml(formatDateSast(d.expiresAt))}.`
-    : 'Pick your package and sign online.';
+  const validity = renewal
+    ? d.expiresAt
+      ? `Valid until ${escapeHtml(formatDateSast(d.expiresAt))}.`
+      : 'Choose your package and sign online.'
+    : d.expiresAt
+      ? `Pick your package and sign online. Valid until ${escapeHtml(formatDateSast(d.expiresAt))}.`
+      : 'Pick your package and sign online.';
   // Staff's personal note, in quotes and signed (PR 4). Line breaks kept.
   const note =
     staff && d.personalNote
@@ -351,8 +399,9 @@ export function renderCreatedProposalClientEmail(d) {
   // A review or legacy client states the fee's start date (a 1st, 004); it
   // rolls to the 1st after signing when signed on or after it (sign_proposal).
   const effectiveFrom = d.effectiveFrom ? new Date(`${String(d.effectiveFrom).slice(0, 10)}T00:00:00Z`) : null;
-  const firstPaymentLine =
-    effectiveFrom && effectiveFrom > firstOfNextMonthSast(d.firstDebitFrom)
+  const firstPaymentLine = startDay
+    ? `Your new fee starts on <strong>${escapeHtml(longDay(startDay))}</strong>. Your current plan continues until you sign.`
+    : effectiveFrom && effectiveFrom > firstOfNextMonthSast(d.firstDebitFrom)
       ? `Your fee starts on <strong>${effectiveFrom.toLocaleDateString('en-ZA', {
           day: 'numeric',
           month: 'long',
@@ -362,7 +411,7 @@ export function renderCreatedProposalClientEmail(d) {
       : `Your first payment is due on the 1st of the month after you sign: <strong>${firstDebitDate}</strong> if you sign in ${signingMonth}.`;
   return clientShell(`${brand()}
       ${reference(d.refNumber)}
-      <h1 style="margin:0 0 12px;font-size:20px;line-height:1.3;color:#111827;">Hi ${escapeHtml(d.firstName)}, here&rsquo;s your proposal</h1>
+      <h1 style="margin:0 0 12px;font-size:20px;line-height:1.3;color:#111827;">Hi ${escapeHtml(d.firstName)}, here&rsquo;s your ${renewal ? 'updated plan' : 'proposal'}</h1>
       <p style="margin:0 0 24px;font-size:14px;line-height:1.6;color:#4b5563;">
         ${intro}
       </p>
@@ -373,6 +422,69 @@ export function renderCreatedProposalClientEmail(d) {
       ${button(d.proposalUrl, 'Choose and sign')}
       <p style="margin:0 0 4px;font-size:12px;color:#6b7280;text-align:center;">Billed monthly in advance · cancel any time with 30 days&rsquo; notice</p>
       ${signOff()}`);
+}
+
+// The "Proposal emailed" subject; a renewal reads "Your updated Capucor plan"
+// (PR 5). The Worker and the retry runner both use it.
+export function createdClientSubject(refNumber, renewal = false) {
+  if (renewal) return refNumber ? `Your updated Capucor plan (${refNumber})` : 'Your updated Capucor plan';
+  return refNumber ? `Your Capucor proposal (${refNumber}) is ready` : 'Your Capucor proposal is ready';
+}
+
+// The renewal reminders (PR 5, wording approved by Zjak 2026-12-01): short, no
+// price table, one button back to the proposal. Day 14 states the pause date
+// (pauseFromDate). The Worker's cron and the retry runner both build them here.
+// p: the proposal row (first_name, business_name, ref_number, email, token,
+//    sent_at, effective_from, expires_at).
+export function renewalReminderSubject(stage, refNumber) {
+  const what = stage === 'day14' ? 'Second reminder: your updated Capucor plan' : 'Reminder: your updated Capucor plan';
+  return refNumber ? `${what} (${refNumber})` : what;
+}
+
+export function renderRenewalReminderEmail(stage, p, proposalUrl) {
+  const business = `<strong>${escapeHtml(p.business_name)}</strong>`;
+  const validUntil = p.expires_at ? escapeHtml(formatDateSast(p.expires_at)) : null;
+  const startDay = p.effective_from ? String(p.effective_from).slice(0, 10) : null;
+  const para = 'margin:0 0 12px;font-size:14px;line-height:1.6;color:#4b5563;';
+  let heading;
+  let body;
+  if (stage === 'day14') {
+    const pause = pauseFromDate(p.effective_from ?? null, p.expires_at ?? null);
+    heading = `Hi ${escapeHtml(p.first_name)}, we still need your choice`;
+    body = `<p style="${para}">Your updated plan for ${business}${validUntil ? ` is valid until ${validUntil}` : ' is waiting for you'}.${
+      pause
+        ? ` If we don&rsquo;t hear from you, we may pause all work except your statutory submissions from ${escapeHtml(longDay(pause))}.`
+        : ''
+    } If something doesn&rsquo;t suit you, reply to this email and we&rsquo;ll talk it through.</p>`;
+  } else {
+    const sentOn = p.sent_at
+      ? new Date(`${saDay(p.sent_at)}T00:00:00Z`).toLocaleDateString('en-ZA', { day: 'numeric', month: 'long', timeZone: 'UTC' })
+      : null;
+    heading = `Hi ${escapeHtml(p.first_name)}, your updated plan is waiting`;
+    body = `<p style="${para}">We sent your updated plan for ${business}${sentOn ? ` on ${escapeHtml(sentOn)}` : ''}.${
+      startDay
+        ? ` Your new fee starts on ${escapeHtml(longDay(startDay))}. Your current plan continues until you sign.`
+        : ' Your current plan continues until you sign.'
+    } Choosing and signing takes about 2 minutes.</p>${
+      validUntil ? `\n      <p style="${para}">Valid until ${validUntil}.</p>` : ''
+    }`;
+  }
+  return clientShell(`${brand()}
+      ${reference(p.ref_number)}
+      <h1 style="margin:0 0 12px;font-size:20px;line-height:1.3;color:#111827;">${heading}</h1>
+      ${body}
+      ${button(proposalUrl, 'Choose and sign')}
+      ${signOff()}`);
+}
+
+export function buildRenewalReminderMessage(stage, p, proposalUrl) {
+  return {
+    from: EMAIL_SENDER,
+    replyTo: EMAIL_REPLY_TO,
+    to: p.email,
+    subject: renewalReminderSubject(stage, p.ref_number),
+    html: renderRenewalReminderEmail(stage, p, proposalUrl),
+  };
 }
 
 // d: refNumber, fullName, businessName, email, clientDeliveryStatus,
@@ -400,14 +512,20 @@ export function renderCreatedProposalOwnerText(d) {
       ]
     : [`Package: ${d.tierName}`];
   return [
-    staff
-      ? 'You sent a proposal from internal.capucor.com.'
-      : 'A new proposal was generated from the pricing calculator.',
+    d.renewal === true
+      ? 'You sent a renewal from internal.capucor.com.'
+      : staff
+        ? 'You sent a proposal from internal.capucor.com.'
+        : 'A new proposal was generated from the pricing calculator.',
     '',
     `Reference: ${d.refNumber ?? '(pending)'}`,
     `Name: ${d.fullName}`,
     `Business: ${d.businessName}`,
     `Email: ${d.email}`,
+    ...(d.renewal === true && typeof d.previousMonthlyZAR === 'number'
+      ? [`Current fee: ${formatZAR(d.previousMonthlyZAR)} a month`]
+      : []),
+    ...(d.renewal === true && d.effectiveFrom ? [`New fee starts: ${longDay(String(d.effectiveFrom))}`] : []),
     ...packageLines,
     `Client email: ${d.clientDeliveryStatus}`,
     ...d.lineItems.map((line) => `  · ${line.name}${line.label ? ` (${line.label})` : ''}: ${formatZAR(line.price)}`),

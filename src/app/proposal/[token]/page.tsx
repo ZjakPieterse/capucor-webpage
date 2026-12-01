@@ -13,6 +13,8 @@ import { STAFF_NOTE_FROM, parseOptions } from '@/lib/proposalOptions';
 import { priceProposalSelection } from '@/lib/proposalPricing';
 import { siteConfig } from '@/config/site';
 import { firstPaymentDue } from '@/lib/utils';
+import { isRenewal } from '@/lib/renewals';
+import { formatDateSast } from '@/lib/email/messages.mjs';
 import { addonSlugsFromStored, bracketMapFromStored } from '@/lib/portal/proposalJson';
 import type { Json } from '@/types/db';
 import type { Bracket, BracketValue, Service } from '@/types';
@@ -56,15 +58,18 @@ interface ProposalRow {
   /** Staff-issued (PR 4): the issuer's email, and their optional note. */
   issued_by: string | null;
   personal_note: string | null;
+  /** 'review' = a renewal (PR 5): "Your updated plan", today's fee beside each new one. */
+  kind: string;
+  previous_monthly_zar: number | null;
 }
 
 const SIGNED_STATUSES = new Set(['signed', 'paid', 'active']);
 
 type LoadResult =
   | { ok: true; row: ProposalRow }
-  | { ok: false; reason: UnavailableReason; refNumber?: string | null };
+  | { ok: false; reason: UnavailableReason; refNumber?: string | null; replacedOn?: string | null };
 
-type UnavailableReason = 'invalid' | 'expired' | 'void' | 'error' | 'ratelimited';
+type UnavailableReason = 'invalid' | 'expired' | 'expired_renewal' | 'replaced' | 'plan_replaced' | 'void' | 'error' | 'ratelimited';
 
 // Token-gated lookup + freshness check + Ignition-style "viewed" tracking. Kept
 // out of the component body so its time/side-effect calls don't trip the
@@ -77,7 +82,7 @@ async function loadProposal(token: string): Promise<LoadResult> {
   const { data, error } = await admin
     .from('proposals')
     .select(
-      'id, ref_number, version, first_name, last_name, business_name, email, services, brackets, tier_slug, addons, monthly_total_zar, vat_zar, total_charge_zar, status, sent_at, expires_at, signed_at, signature_name, signature_method, signature_image, effective_from, signed_email_sent_at, options, issued_by, personal_note',
+      'id, ref_number, version, first_name, last_name, business_name, email, services, brackets, tier_slug, addons, monthly_total_zar, vat_zar, total_charge_zar, status, sent_at, expires_at, signed_at, signature_name, signature_method, signature_image, effective_from, signed_email_sent_at, options, issued_by, personal_note, kind, previous_monthly_zar, superseded_by_id',
     )
     .eq('token', token)
     .maybeSingle();
@@ -89,7 +94,8 @@ async function loadProposal(token: string): Promise<LoadResult> {
   if (!data) return { ok: false, reason: 'invalid' };
   // The two `jsonb` columns arrive as `Json`; everything else is checked
   // against the schema by this assignment. See lib/portal/proposalJson.ts.
-  const raw: ProposalRaw = data;
+  const { superseded_by_id: supersededById, ...rest } = data;
+  const raw: ProposalRaw = rest;
   const row: ProposalRow = {
     ...raw,
     brackets: bracketMapFromStored(raw.brackets, raw.id),
@@ -107,13 +113,30 @@ async function loadProposal(token: string): Promise<LoadResult> {
     if (isPreSigned) {
       await admin.from('proposals').update({ status: 'expired' }).eq('id', row.id);
     }
-    return { ok: false, reason: 'expired', refNumber: row.ref_number };
+    // A renewal that expired leaves the old plan in force (spec §5, "Expired (review)").
+    return { ok: false, reason: isRenewal(row) ? 'expired_renewal' : 'expired', refNumber: row.ref_number };
   }
 
-  // A superseded proposal has been replaced by a newer revision. It shows the
-  // expired page until PR 4–5 adds "replaced on <date>" with the current plan.
+  // Replaced (PR 5, approved by Zjak 2026-12-01): an unsigned renewal withdrawn
+  // by a newer one says when the newer one was emailed; a signed plan replaced
+  // by a signed renewal says when that was signed. No link to the newer
+  // proposal: signing happens only from the link in its own email (item 22).
   if (row.status === 'superseded') {
-    return { ok: false, reason: 'expired', refNumber: row.ref_number };
+    let replacedOn: string | null = null;
+    if (supersededById) {
+      const { data: newer } = await admin
+        .from('proposals')
+        .select('sent_at, signed_at')
+        .eq('id', supersededById)
+        .maybeSingle();
+      replacedOn = (row.signed_at ? newer?.signed_at : newer?.sent_at) ?? null;
+    }
+    return {
+      ok: false,
+      reason: row.signed_at ? 'plan_replaced' : 'replaced',
+      refNumber: row.ref_number,
+      replacedOn,
+    };
   }
   // Voided by staff (a spam or mistaken signature, migration 008): never show
   // the sign form or the signed moment again.
@@ -150,7 +173,13 @@ export default async function ProposalPage({
 
   const result = await loadProposal(token);
   if (!result.ok) {
-    return <ProposalUnavailable reason={result.reason} refNumber={result.refNumber ?? null} />;
+    return (
+      <ProposalUnavailable
+        reason={result.reason}
+        refNumber={result.refNumber ?? null}
+        replacedOn={result.replacedOn ?? null}
+      />
+    );
   }
   const row = result.row;
 
@@ -269,6 +298,16 @@ export default async function ProposalPage({
         note={
           row.issued_by && row.personal_note ? { text: row.personal_note, from: STAFF_NOTE_FROM } : null
         }
+        renewal={
+          isRenewal(row)
+            ? {
+                previousMonthly: row.previous_monthly_zar === null ? null : Number(row.previous_monthly_zar),
+                // The 1st the new fee starts: effective_from while ahead, else
+                // the 1st after signing (sign_proposal rolls it the same way).
+                startDate: firstDebitDate,
+              }
+            : null
+        }
       />
 
       <p className="mt-6 text-center text-xs text-muted-foreground">
@@ -315,13 +354,23 @@ function freshProposalMailto(refNumber: string | null): string {
   return `mailto:${siteConfig.email.contact}?subject=${encodeURIComponent(subject)}`;
 }
 
+function resendMailto(refNumber: string | null): string {
+  const subject = refNumber
+    ? `Please resend my latest proposal (${refNumber})`
+    : 'Please resend my latest proposal';
+  return `mailto:${siteConfig.email.contact}?subject=${encodeURIComponent(subject)}`;
+}
+
 function ProposalUnavailable({
   reason,
   refNumber = null,
+  replacedOn = null,
 }: {
   reason: UnavailableReason;
   refNumber?: string | null;
+  replacedOn?: string | null;
 }) {
+  const on = replacedOn ? ` on ${formatDateSast(replacedOn)}` : '';
   const copy: Record<typeof reason, { title: string; body: string }> = {
     invalid: {
       title: 'Proposal not found',
@@ -330,6 +379,22 @@ function ProposalUnavailable({
     expired: {
       title: 'This proposal has expired',
       body: 'Ask us and we’ll send a new one.',
+    },
+    expired_renewal: {
+      title: 'This proposal has expired',
+      body: 'Your current plan continues unchanged. Ask us and we’ll send a new one.',
+    },
+    replaced: {
+      title: `This proposal was replaced${on}`,
+      body: replacedOn
+        ? 'We emailed you a newer one that day. Use the link in that email to choose and sign.'
+        : 'We emailed you a newer one. Use the link in that email to choose and sign.',
+    },
+    plan_replaced: {
+      title: `This plan was replaced${on}`,
+      body: replacedOn
+        ? 'You signed your updated plan that day. Your signed copy is in your inbox.'
+        : 'You signed your updated plan. Your signed copy is in your inbox.',
     },
     void: {
       title: 'This proposal was cancelled',
@@ -352,9 +417,21 @@ function ProposalUnavailable({
       <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{body}</p>
       {/* A second route for someone whose link is gone (design review G3):
           a fit call or an email, beside rebuilding the subscription. */}
-      {reason === 'expired' ? (
-        // Expired (and, until PR 4–5, superseded): the client already chose a
-        // package, so the first action is asking for a new copy (spec §5, F9).
+      {reason === 'replaced' ? (
+        <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+          <Button nativeButton={false} render={<a href={resendMailto(refNumber)} />}>
+            Ask us to resend it
+          </Button>
+        </div>
+      ) : reason === 'plan_replaced' ? (
+        <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+          <Button nativeButton={false} render={<a href={`mailto:${siteConfig.email.contact}`} />}>
+            Email us
+          </Button>
+        </div>
+      ) : reason === 'expired' || reason === 'expired_renewal' ? (
+        // Expired: the client already chose a package, so the first action is
+        // asking for a new copy (spec §5, F9).
         <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
           <Button nativeButton={false} render={<a href={freshProposalMailto(refNumber)} />}>
             Ask for a fresh proposal

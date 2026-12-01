@@ -279,7 +279,9 @@ describe('send: a legacy client keyed in once', () => {
   it('a later start month is stated in the email; an earlier one is refused', async () => {
     await send({ ...legacy, effectiveFrom: '2027-03-01' });
     expect(inserted().effective_from).toBe('2027-03-01');
-    expect(sent('proposal.created_client')!.message.html).toContain('Your fee starts on <strong>1 March 2027</strong>');
+    expect(sent('proposal.created_client')!.message.html).toContain(
+      'Your new fee starts on <strong>1 March 2027</strong>. Your current plan continues until you sign.',
+    );
     ops = [];
     expect((await send({ ...legacy, effectiveFrom: '2026-12-01' })).status).toBe(422);
     expect((await send({ ...legacy, effectiveFrom: '2027-13-01' })).status).toBe(422);
@@ -397,5 +399,69 @@ describe('plan settings', () => {
   it('firstOfNextMonth is on the SA calendar', () => {
     expect(firstOfNextMonth(new Date('2026-12-31T22:30:00Z'))).toBe('2027-02-01');
     expect(firstOfNextMonth(new Date('2026-12-31T21:30:00Z'))).toBe('2027-01-01');
+  });
+});
+
+// Renewals (proposal-journey PR 5, approved as drawn by Zjak 2026-12-01).
+describe('renewal email: "Your updated plan"', () => {
+  const legacy = {
+    ...base,
+    mode: 'legacy',
+    legacy: { currentTier: 'pro', currentMonthlyZar: 5800, engagementRef: 'EL-2023 Acme' },
+    effectiveFrom: '2027-03-01',
+  };
+
+  it('says updated plan, states today’s fee once and each package’s change, and the start date', async () => {
+    expect((await send(legacy)).status).toBe(200);
+    const msg = sent('proposal.created_client')!.message;
+    expect(msg.subject).toBe(`Your updated Capucor plan (${REF})`);
+    const html = msg.html as string;
+    expect(html).toContain('here&rsquo;s your updated plan</h1>');
+    expect(html).toContain('It&rsquo;s time for your plan review.');
+    expect(html).toContain(', with your current package marked.');
+    expect(html).not.toContain('Thanks for speaking with us');
+    expect(html.match(/You pay R 5 800 a month now\./g)).toHaveLength(1);
+    expect(html).toContain('From 1 March');
+    expect(html).toMatch(/R [\d ]+ (more|less)|Same fee/);
+    expect(html).toContain('Your new fee starts on <strong>1 March 2027</strong>. Your current plan continues until you sign.');
+    expect(html).toContain('Valid until 22 December 2026.');
+    expect(html).not.toContain('Pick your package and sign online.');
+    const owner = sent('proposal.created_owner')!.message;
+    expect(owner.subject).toBe(`Renewal sent: Acme <Trading> (${REF})`);
+    expect(owner.text).toContain('You sent a renewal from internal.capucor.com.');
+    expect(owner.text).toContain('Current fee: R 5 800 a month');
+    expect(owner.text).toContain('New fee starts: 1 March 2027');
+  });
+
+  it('"Other" package: no "current package marked", today’s fee still shown', async () => {
+    await send({ ...legacy, legacy: { ...legacy.legacy, currentTier: 'other' } });
+    const html = sent('proposal.created_client')!.message.html as string;
+    expect(html).not.toContain('with your current package marked');
+    expect(html).toContain('You pay R 5 800 a month now.');
+  });
+
+  it('a retried renewal email is identical to the first send (client and owner)', async () => {
+    await send(legacy);
+    const stored: Record<string, unknown> = { id: NEW_ID, ref_number: REF, ...inserted() };
+    const retry = (event_type: string, recipient: string) =>
+      buildDeliveryMessage(
+        { source_type: 'proposal', source_id: NEW_ID, event_type, recipient, created_at: stored.sent_at },
+        {
+          one: vi.fn(async () => stored),
+          request: vi.fn(async () => BRACKETS),
+          deliveryStatusAt: vi.fn(async () => 'accepted'),
+        },
+        { marketingUrl: siteConfig.marketingUrl },
+      );
+    expect(await retry('proposal.created_client', CLIENT)).toEqual(sent('proposal.created_client')!.message);
+    expect(await retry('proposal.created_owner', OWNER)).toEqual(sent('proposal.created_owner')!.message);
+  });
+
+  it('a new-prospect proposal keeps its own wording', async () => {
+    await send(base);
+    const msg = sent('proposal.created_client')!.message;
+    expect(msg.subject).toBe(`Your Capucor proposal (${REF}) is ready`);
+    expect(msg.html).not.toContain('updated plan');
+    expect(msg.html).not.toContain('a month now');
   });
 });

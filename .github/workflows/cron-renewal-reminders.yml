@@ -1,0 +1,33 @@
+name: Cron — renewal reminders
+
+# proposal-journey PR 5 — the day-7 and day-14 renewal reminders. Calls
+# /api/cron/renewal-reminders on production with the REVALIDATE_SECRET. Each
+# reminder is sent once per renewal, so a repeated or late run sends nothing
+# twice; two runs a day cover a dropped scheduled run (GitHub drops some).
+#
+# Why GitHub Actions and not a Cloudflare cron trigger? OpenNext for Cloudflare
+# exports a fetch-only Worker; there is no `scheduled()` hook to attach.
+
+on:
+  schedule:
+    # 06:00 and 10:00 UTC (08:00 and 12:00 SAST): in the client's working morning.
+    - cron: '0 6 * * *'
+    - cron: '0 10 * * *'
+  workflow_dispatch:
+
+jobs:
+  remind:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Hit /api/cron/renewal-reminders
+        env:
+          REVALIDATE_SECRET: ${{ secrets.REVALIDATE_SECRET }}
+        run: |
+          if [ -z "$REVALIDATE_SECRET" ]; then
+            echo "REVALIDATE_SECRET secret is not configured." >&2
+            exit 1
+          fi
+          response=$(curl --silent --show-error --fail-with-body \
+            --max-time 60 \
+            "https://capucor.com/api/cron/renewal-reminders?secret=$REVALIDATE_SECRET")
+          echo "$response"

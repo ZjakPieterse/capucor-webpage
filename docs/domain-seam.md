@@ -41,7 +41,7 @@ staff area is internal.capucor.com (decision 2026-10-15, plan-review-tool), belo
   pass. They get 403, never the page, because they cannot produce a JWT signed by our Access team
   for our AUD. The 404 only keeps the routes out of sight. Never relax the JWT check because of it.
 - **Data:** proposals via the admin client only; public pricing tables still via the anon client.
-- **What is on it** (proposal-journey PR 4): Plans in force (Verify, Review, Void; review cadence and next review date, `plan_settings`, 009) and **New proposal** (`/internal-tools/new`): a prospect from a phone call, a legacy client keyed in once, or a review of a plan in force (`?review=<id>`). Ladder prices only, via `priceProposalOptions`; staff-issued proposals carry `issued_by`, `recommended_tier`, `personal_note` and expire after 21 days. Preview (`/api/internal-tools/proposals/preview`) writes nothing; Send (`…/send`) re-prices, stores and emails with the same builders the retry runner uses (`createdEmailRowFields` + `createdEmailContent`), withdraws a review already open for the plan and never returns the proposal link.
+- **What is on it** (proposal-journey PR 4): Plans in force (Verify, Review, Void; review cadence and next review date, `plan_settings`, 009) and **New proposal** (`/internal-tools/new`): a prospect from a phone call, a legacy client keyed in once, or a review of a plan in force (`?review=<id>`). Ladder prices only, via `priceProposalOptions`; staff-issued proposals carry `issued_by`, `recommended_tier`, `personal_note` and expire after 21 days. Preview (`/api/internal-tools/proposals/preview`) writes nothing; Send (`…/send`) re-prices, stores and emails with the same builders the retry runner uses (`createdEmailRowFields` + `createdEmailContent`), withdraws a review already open for the plan and never returns the proposal link. **Renewals** (PR 5): any `kind = 'review'` proposal is a renewal; its email and page read "Your updated plan" with today's fee beside each new one (`createdEmailRowFields` carries `renewal` and `previousMonthlyZAR`), reminders go on day 7 and 14 (`proposal.reminder_day7_client` / `…day14_client`, rebuilt by the retry runner and closed unsent with `renewal_closed` once the renewal is no longer open), and the **Renewals** list at the top of Plans in force (`src/lib/internal/renewalsOut.ts`, read-only, no proposal links) flags an unanswered one "No response — pause from <date>" (`pauseFromDate`: the start date, or the day after expiry if later). Nothing pauses automatically. A replaced proposal link says when it was replaced and never links the newer one.
 - **Scope guard:** proposals and plan reviews only. Whether it becomes the operating-model
   "cockpit" is an open decision in the owner's workspace — don't grow it into PM software.
 
@@ -128,8 +128,9 @@ only. Copies elsewhere are not kept in step.
 
 ### Scheduled workflows
 
-This repo runs three scheduled workflows — the POPIA retention prune (daily; leads, unsigned proposals, data requests and email delivery records, see `src/lib/retention.ts`), the proposal expiry
-(daily) and the fulfilment/email retry runner (`cron-reconcile-deliveries.yml`, every ten
+This repo runs four scheduled workflows — the POPIA retention prune (daily; leads, unsigned proposals, data requests and email delivery records, see `src/lib/retention.ts`), the proposal expiry
+(daily), the renewal reminders (`cron-renewal-reminders.yml`, 08:00 and 12:00 SAST; day 7 and
+day 14 of every open renewal, each sent once, see `src/lib/renewalReminders.ts`) and the fulfilment/email retry runner (`cron-reconcile-deliveries.yml`, every ten
 minutes in weekday business hours and hourly otherwise; see the email section below). GitHub
 emails the owner when a run fails.
 

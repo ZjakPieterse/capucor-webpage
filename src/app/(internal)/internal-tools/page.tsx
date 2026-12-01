@@ -8,6 +8,8 @@ import { PlanActions } from '@/components/internal/PlanActions';
 import { PlanCadence } from '@/components/internal/PlanCadence';
 import { plansInForceQuery, type PlanInForce } from '@/lib/internal/plansInForce';
 import { defaultNextReview, loadPlanSettings } from '@/lib/internal/planSettings';
+import { loadRenewalsOut } from '@/lib/internal/renewalsOut';
+import { RenewalsTable } from '@/components/internal/RenewalsTable';
 
 // absolute: a layout's title template does not apply to a page in its own segment.
 export const metadata: Metadata = { title: { absolute: 'Plans in force | Capucor internal' } };
@@ -37,12 +39,20 @@ export default async function PlansInForcePage() {
   const settings = await loadPlanSettings(admin, roots);
   if (settings.error) logError('internal.plan_settings_load_failed', settings.error);
   const now = new Date();
+  // Renewals (PR 5): open, unanswered ("No response — pause from <date>") and
+  // recently signed, above the plans.
+  const renewals = await loadRenewalsOut(admin, now);
+  if (renewals.error) logError('internal.renewals_load_failed', renewals.error);
   const today = new Date(now.getTime() + 2 * 60 * 60 * 1000).toISOString().slice(0, 10);
 
   return (
     <div className="space-y-6">
+      <h1 className="text-2xl font-semibold">Plans in force</h1>
+
+      <RenewalsTable renewals={renewals.data} error={!!renewals.error} />
+
       <div>
-        <h1 className="text-2xl font-semibold">Plans in force</h1>
+        <h2 className="text-lg font-semibold">Plans</h2>
         <p className="text-sm text-muted-foreground">
           {error
             ? 'Could not load plans.'

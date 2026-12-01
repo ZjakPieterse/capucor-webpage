@@ -244,7 +244,7 @@ export function renderProposalDocumentHtml(d: ProposalDocumentData): string {
 
     <!-- Fee fairness -->
     <p style="${LABEL}">How your fee stays fair</p>
-    <p style="${PARA}">We review your engagement every quarter against your rolling average over the last 3 to 12 months. One busy month won&#39;t move your price and a quiet one won&#39;t count against you. Any change applies from the next billing cycle and is never back-dated.</p>
+    <p style="${PARA}">We review your engagement at least once a year, and quarterly where we agree it, against your rolling average over the last 3 to 12 months. One busy month won&#39;t move your price and a quiet one won&#39;t count against you. Any change applies from the next billing cycle and is never back-dated.</p>
 
     <!-- Responsibilities -->
     <p style="${LABEL}">What each of us does</p>
