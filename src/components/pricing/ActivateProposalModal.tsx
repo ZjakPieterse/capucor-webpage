@@ -255,7 +255,13 @@ export function ActivateProposalModal({
                 Open your proposal
               </Button>
             )}
-            <Button className="mt-6 w-full" onClick={() => handleOpenChange(false)}>
+            {/* One filled button (F17): when "Open your proposal" shows, it is
+                the primary action and Done steps back to an outline. */}
+            <Button
+              className="mt-6 w-full"
+              variant={delivery.deliveryStatus === 'pending' ? 'outline' : 'default'}
+              onClick={() => handleOpenChange(false)}
+            >
               Done
             </Button>
           </div>

@@ -16,6 +16,8 @@ vi.mock('@/lib/email/sendEmail', () => ({ sendEmail: vi.fn() }));
 
 import { sendEmail } from '@/lib/email/sendEmail';
 import { createHmac } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { archiveSignedProposal, fetchSignedProposalPdf } from '@/lib/portal/proposalPdf';
 import { processProposalFulfilment } from '@/lib/portal/fulfilment';
 import {
@@ -251,6 +253,23 @@ describe('fulfilment stages', () => {
     });
   });
 
+  it('records a voided proposal\'s closed email as retired, not a failure', async () => {
+    const db = fakeDb({
+      one: vi.fn(async (table: string) =>
+        table === 'proposal_fulfilment'
+          ? { client_email_delivery_id: DELIVERY_ID, owner_email_delivery_id: null }
+          : table === 'email_deliveries'
+            ? { id: DELIVERY_ID, status: 'permanently_failed', last_error_code: 'source_voided' }
+            : proposalRow,
+      ),
+    });
+    db.claims.push({ stage: 'client_email' });
+
+    const outcomes = await reconcileFulfilmentOne(db, PROPOSAL_ID, config);
+
+    expect(outcomes).toEqual(['client_email_retired']);
+  });
+
   it('does not act on a stage it does not know', async () => {
     const db = fakeDb();
     db.claims.push({ stage: 'portal' });
@@ -425,6 +444,12 @@ describe('retired events (one-step signing, proposal-journey PR 1)', () => {
       expect.any(String),
       expect.objectContaining({ status: 'permanently_failed', last_error_code: 'source_voided' }),
     );
+  });
+
+  it('leaves closed codes out of the fulfilment failures it lists on record', () => {
+    const script = readFileSync(join(process.cwd(), 'scripts/reconcile-deliveries.mjs'), 'utf8');
+    const query = script.slice(script.lastIndexOf("db.request('proposal_fulfilment'"));
+    expect(query.slice(0, 900)).toMatch(/last_error_code\.not\.in\.\(\$\{\[\.\.\.CLOSED_CODES\]/);
   });
 
   it('closes even an exhausted row as retired, and never fails the run for it', async () => {

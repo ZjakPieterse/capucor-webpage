@@ -545,7 +545,13 @@ export async function reconcileFulfilmentOne(db, proposalId, config) {
           errorMessage:
             delivery.last_error_message ?? 'Email delivery permanently failed.',
         });
-        outcomes.push(`${claim.stage}_permanently_failed`);
+        // Closed on purpose (e.g. the proposal was voided): not a failure,
+        // so it must not turn the run red.
+        outcomes.push(
+          CLOSED_CODES.has(delivery.last_error_code)
+            ? `${claim.stage}_retired`
+            : `${claim.stage}_permanently_failed`,
+        );
         break;
       }
       await finishFulfilmentStage(db, claim, 'retry_scheduled', {
@@ -1216,7 +1222,11 @@ async function main() {
     db.request('proposal_fulfilment', {
       params: {
         select: 'proposal_id,last_error_stage,last_error_code',
-        or: '(pdf_status.eq.permanently_failed,client_email_status.eq.permanently_failed,owner_email_status.eq.permanently_failed)',
+        // A closed email (retired event, voided proposal) is synced onto its
+        // fulfilment stage as permanently_failed with the same code
+        // (sync_proposal_fulfilment_email); it was closed on purpose, so it is
+        // not listed as a failure here either.
+        and: `(or(pdf_status.eq.permanently_failed,client_email_status.eq.permanently_failed,owner_email_status.eq.permanently_failed),or(last_error_code.is.null,last_error_code.not.in.(${[...CLOSED_CODES].join(',')})))`,
         order: 'updated_at.asc',
         limit: 100,
       },
