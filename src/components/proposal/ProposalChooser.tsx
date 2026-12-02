@@ -10,6 +10,7 @@ import { PackageCards, cardPrice } from '@/components/proposal/PackageCards';
 import { PackageCompare } from '@/components/proposal/PackageCompare';
 import { PACKAGES_COPY } from '@/config/calculatorCopy';
 import { ProposalExtras } from '@/components/proposal/ProposalExtras';
+import { CountUpZAR } from '@/components/proposal/CountUpZAR';
 import { ProposalDocument, type DocumentHeaderData } from '@/components/proposal/ProposalDocument';
 import { PAYROLL_ONLY_TIER, tierDisplayName } from '@/config/tiers';
 import { cumulativeInclusions, type FairUsageLine } from '@/lib/schedule';
@@ -303,7 +304,7 @@ export function ProposalChooser({
         <div className="proposal-pill" data-show={showPill} aria-hidden={!showPill}>
           <div className="flex items-center gap-3 whitespace-nowrap rounded-full border border-border bg-card/95 py-2 pl-5 pr-2 text-sm shadow-[0_18px_40px_-16px_#0f172a66] backdrop-blur">
             <span className="text-muted-foreground">{tierName}</span>
-            <span className="text-base font-semibold tabular-nums">{formatZAR(monthly)}</span>
+            <CountUpZAR amount={monthly} className="text-base font-semibold tabular-nums" />
             <span className="text-muted-foreground">a month</span>
             <Button
               size="sm"
