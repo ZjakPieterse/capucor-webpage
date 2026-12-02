@@ -136,6 +136,7 @@ export function BusinessStep({
   function toggle(field: 'vat' | 'payroll') {
     const key = field === 'vat' ? 'vatRegistered' : 'needsPayroll';
     const on = answers[key] === true;
+    const state = field === 'vat' ? BUSINESS_FIELD_COPY.vatState : BUSINESS_FIELD_COPY.payrollState;
     return (
       <button
         type="button"
@@ -155,7 +156,15 @@ export function BusinessStep({
         className="switch-row"
       >
         <span>{BUSINESS_FIELD_COPY[field]}</span>
-        <span aria-hidden className="switch-track" />
+        {/* The label stays put; a short word beside the switch confirms the
+            answer (Zjak, 2026-12-02). Hidden from screen readers, which
+            already hear the switch as on or off under one stable name. */}
+        <span className="flex shrink-0 items-center gap-3">
+          <span key={on ? 'on' : 'off'} aria-hidden className="switch-state">
+            {state[on ? 'on' : 'off']}
+          </span>
+          <span aria-hidden className="switch-track" />
+        </span>
       </button>
     );
   }
