@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { cn } from '@/lib/utils';
 import { formatBandLabel } from '@/lib/pricing';
+import { glideTo } from '@/lib/pageScroll';
 import { BUSINESS_FIELD_COPY } from '@/config/calculatorCopy';
 import type { Bracket, BracketValue, CalculatorAnswers } from '@/types';
 
@@ -19,6 +20,10 @@ import type { Bracket, BracketValue, CalculatorAnswers } from '@/types';
 export type BusinessField = 'revenue' | 'transactions' | 'vat' | 'payroll' | 'employees';
 
 const SERVICE_OF = { revenue: 'accounting', transactions: 'bookkeeping', employees: 'payroll' } as const;
+
+// The list always opens downwards; when it would run off the screen the page
+// glides up to show it (Zjak, 2 Dec mock-up fix). Roughly the list's height.
+const LIST_ROOM_PX = 340;
 
 // Band labels in plain form (F17): "R10m to R15m", "Up to 200 transactions".
 // The rows in brackets.label are unchanged.
@@ -80,13 +85,18 @@ export function BusinessStep({
     const label = BUSINESS_FIELD_COPY[field];
     const id = `field-${field}`;
     return (
-      <div className={cn('field-row', disabled && 'is-disabled')}>
+      <div data-row={field} className={cn('field-row', disabled && 'is-disabled')}>
         <span id={`${id}-label`} className="field-label mb-2 block text-sm font-medium text-foreground">
           {label}
         </span>
         <Select
           value={isSet ? String(value) : ''}
           onValueChange={(v) => onBracket(slug, Number(v))}
+          onOpenChange={(open) => {
+            if (!open) return;
+            const row = panel.current?.querySelector<HTMLElement>(`[data-row="${field}"]`);
+            if (row && row.getBoundingClientRect().bottom + LIST_ROOM_PX > window.innerHeight) glideTo(row);
+          }}
           disabled={disabled}
           items={Object.fromEntries(options.map((b) => [String(b.ordinal), optionLabel(b)]))}
         >
@@ -102,9 +112,15 @@ export function BusinessStep({
           >
             <SelectValue placeholder={BUSINESS_FIELD_COPY.placeholder} />
           </SelectTrigger>
-          {/* The list renders in a portal, so it sits above the buttons and
-              the next section (the 2 Dec mock-up fix). */}
-          <SelectContent align="start" className="max-h-80 rounded-xl p-1.5">
+          {/* The list renders in a portal below the field, so it sits above the
+              buttons and the next section (the 2 Dec mock-up fix). */}
+          <SelectContent
+            align="start"
+            alignItemWithTrigger={false}
+            collisionAvoidance={{ side: 'none' }}
+            sideOffset={6}
+            className="max-h-80 rounded-xl p-1.5"
+          >
             {options.map((b) => (
               <SelectItem key={b.id} value={String(b.ordinal)} className="rounded-lg py-2.5 pl-3 pr-9 text-base">
                 {optionLabel(b)}
