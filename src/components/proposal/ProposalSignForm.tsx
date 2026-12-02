@@ -5,7 +5,8 @@ import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { Loader2, Check, Type, PenLine, Upload, Eraser, ShieldCheck } from 'lucide-react';
+import { Loader2, Check, Type, PenLine, Upload, Eraser, ShieldCheck, Building2 } from 'lucide-react';
+import { cn, formatZAR } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -15,7 +16,7 @@ import { signatureFont } from '@/lib/signatureFont';
 import { siteConfig } from '@/config/site';
 import { RENDER_COLORS } from '@/config/renderColors';
 
-type SignMethod = 'typed' | 'drawn' | 'uploaded';
+export type SignMethod = 'typed' | 'drawn' | 'uploaded';
 
 // Local schema for the typed fields; the full payload (incl. the generated
 // image) is validated against SignProposalSchema before posting, and again on
@@ -49,12 +50,17 @@ export function ProposalSignForm({
   businessName,
   tierSlug,
   addons,
+  tierName,
+  monthly,
 }: {
   token: string;
   defaultName: string;
   businessName: string;
   tierSlug?: string;
   addons?: string[];
+  /** The chosen package and its monthly total, shown above the button (decision 5). */
+  tierName?: string;
+  monthly?: number;
 }) {
   const [method, setMethod] = useState<SignMethod>('typed');
   const [consentGiven, setConsentGiven] = useState(false);
@@ -226,16 +232,7 @@ export function ProposalSignForm({
     }
     if (!imageDataUrl) return; // method-specific error already set
 
-    const payload = {
-      token,
-      signatureName: name,
-      method,
-      imageDataUrl,
-      consentGiven: true as const,
-      authorityConfirmed: true as const,
-      ...(tierSlug && { tierSlug, addons: addons ?? [] }),
-      website: '',
-    };
+    const payload = buildSignPayload({ token, signatureName: name, method, imageDataUrl, tierSlug, addons });
     const parsed = SignProposalSchema.safeParse(payload);
     if (!parsed.success) {
       setFormError(parsed.error.issues[0]?.message ?? 'Please check your details and try again.');
@@ -292,47 +289,61 @@ export function ProposalSignForm({
     );
   }
 
+  const methodHint =
+    method === 'typed'
+      ? 'Your typed name becomes your signature.'
+      : method === 'drawn'
+        ? 'Use your mouse, trackpad, or finger.'
+        : null;
+  const caption = `Signed for ${businessName}${typedName.trim() ? ` by ${typedName.trim()}` : ''}, today`;
+
   return (
-    <div className="rounded-2xl border border-primary/30 bg-primary/[0.03] p-5">
-      <div className="flex items-center gap-2 text-sm font-semibold">
-        <PenLine className="h-4 w-4 text-primary" />
-        Accept and sign
-      </div>
-      <p className="mt-1.5 text-sm text-muted-foreground">
+    <div>
+      <p className="mb-5 mt-1.5 text-base text-muted-foreground">
         Type, draw, or upload your signature to accept this proposal. No payment is required to get started.
       </p>
 
-      <form onSubmit={onSubmit} className="mt-4 space-y-4" noValidate>
+      <form onSubmit={onSubmit} className="space-y-5" noValidate>
         {/* Who is bound: the business named in the proposal (Zjak, 2026-11-07).
             Onboarding checks the registered name and number against CIPC. */}
-        <div>
-          <p className="text-sm text-muted-foreground">You&apos;re signing for</p>
-          <p className="mt-0.5 text-base font-semibold text-foreground">{businessName}</p>
+        <div className="flex items-center gap-3">
+          <span aria-hidden className="proposal-tile">
+            <Building2 className="h-[18px] w-[18px]" />
+          </span>
+          <p className="text-sm text-muted-foreground">
+            You&apos;re signing for
+            <span className="block text-base font-semibold text-foreground">{businessName}</span>
+          </p>
         </div>
+
         {/* Method chooser */}
-        <p className="border-t border-border pt-4 text-sm font-semibold text-foreground">Your signature</p>
-        <div className="grid grid-cols-3 gap-2">
-          {METHODS.map((m) => {
-            const active = method === m.value;
-            return (
-              <Button
-                key={m.value}
-                type="button"
-                variant={active ? 'default' : 'outline'}
-                aria-pressed={active}
-                onClick={() => changeMethod(m.value)}
-                className="gap-1.5"
-              >
-                <m.icon className="h-4 w-4" />
-                {m.label}
-              </Button>
-            );
-          })}
+        <div>
+          <p className="mb-2 text-sm font-semibold text-foreground">Your signature</p>
+          <div className="inline-flex rounded-xl border border-border bg-card p-1">
+            {METHODS.map((m) => {
+              const active = method === m.value;
+              return (
+                <button
+                  key={m.value}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => changeMethod(m.value)}
+                  className={cn(
+                    'inline-flex cursor-pointer items-center gap-1.5 rounded-[9px] px-3.5 py-1.5 text-[13.5px] outline-none focus-visible:ring-3 focus-visible:ring-ring/50',
+                    active ? 'bg-primary font-medium text-primary-foreground' : 'text-muted-foreground hover:text-foreground',
+                  )}
+                >
+                  <m.icon className="h-3.5 w-3.5" aria-hidden />
+                  {m.label}
+                </button>
+              );
+            })}
+          </div>
         </div>
 
         {/* Printed name (all methods) */}
         <div>
-          <Label htmlFor="signatureName" className="mb-1.5 block text-sm">
+          <Label htmlFor="signatureName" className="mb-2 block text-sm">
             Full name
           </Label>
           <Input
@@ -340,6 +351,7 @@ export function ProposalSignForm({
             type="text"
             autoComplete="name"
             placeholder="As it should appear on the agreement"
+            className="h-12 rounded-xl bg-card text-base"
             aria-invalid={errors.signatureName ? 'true' : undefined}
             aria-describedby={errors.signatureName ? 'signatureName-error' : undefined}
             {...nameField}
@@ -348,71 +360,83 @@ export function ProposalSignForm({
               setTypedName(e.target.value);
             }}
           />
-          {errors.signatureName && <p id="signatureName-error" className="mt-1 text-xs text-destructive">{errors.signatureName.message}</p>}
+          {errors.signatureName && (
+            <p id="signatureName-error" className="mt-1 text-xs text-destructive">
+              {errors.signatureName.message}
+            </p>
+          )}
         </div>
 
-        {/* Method-specific input */}
-        {method === 'typed' && (
-          <div>
-            <Label className="mb-1.5 block text-sm">Preview</Label>
-            <div className="flex min-h-[96px] items-center justify-center overflow-hidden rounded-lg border border-input bg-white px-4">
-              <span
-                className={`${signatureFont.className} text-5xl leading-none text-slate-900`}
-                aria-hidden={!typedName}
-              >
-                {typedName?.trim() ? typedName : 'Your signature'}
-              </span>
-            </div>
-            <p className="mt-1 text-xs text-muted-foreground">Your typed name becomes your signature.</p>
-          </div>
-        )}
-
-        {method === 'drawn' && (
-          <div>
-            <div className="mb-1.5 flex items-center justify-between">
-              <Label className="block text-sm">Draw your signature</Label>
-              <Button type="button" variant="ghost" size="sm" onClick={initCanvas} className="gap-1.5">
+        {/* The signature on its strip of paper, live, with a preview caption.
+            The recorded date is the server's signed_at, so the caption says
+            "today" (decision 3 #9, Zjak 2026-12-02). */}
+        <div>
+          <div className="flex items-center justify-between">
+            <p id="signature-strip-label" className="mb-2 block text-sm font-medium">
+              {method === 'drawn' ? 'Draw your signature' : method === 'uploaded' ? 'Upload an image (PNG or JPG)' : 'Preview'}
+            </p>
+            {method === 'drawn' && (
+              <Button type="button" variant="ghost" size="sm" onClick={initCanvas} className="-mt-2 gap-1.5">
                 <Eraser className="h-3.5 w-3.5" />
                 Clear
               </Button>
-            </div>
-            <canvas
-              ref={canvasRef}
-              width={CANVAS_W}
-              height={CANVAS_H}
-              onPointerDown={handlePointerDown}
-              onPointerMove={handlePointerMove}
-              onPointerUp={handlePointerUp}
-              onPointerLeave={handlePointerUp}
-              className="w-full touch-none rounded-lg border border-input bg-white"
-              style={{ aspectRatio: '3 / 1' }}
-            />
-            <p className="mt-1 text-xs text-muted-foreground">Use your mouse, trackpad, or finger.</p>
+            )}
           </div>
-        )}
-
-        {method === 'uploaded' && (
-          <div>
-            <Label htmlFor="signatureUpload" className="mb-1.5 block text-sm">
-              Upload an image (PNG or JPG)
-            </Label>
+          {method === 'uploaded' && (
             <Input
               id="signatureUpload"
               type="file"
               accept="image/png,image/jpeg"
               onChange={handleFile}
+              aria-labelledby="signature-strip-label"
               aria-invalid={uploadError ? 'true' : undefined}
+              className="mb-3"
             />
-            {uploadedImage && (
-              <div className="mt-2 flex items-center justify-center overflow-hidden rounded-lg border border-input bg-white p-2">
-                {/* Local preview of the user's own normalised image. */}
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={uploadedImage} alt="Your signature" className="max-h-24" />
+          )}
+          <div className="relative overflow-hidden rounded-xl border border-border bg-white shadow-[0_1px_2px_#0f172a0f,0_20px_50px_-24px_#0f172a40]">
+            {method === 'typed' && (
+              <div className="flex h-[116px] items-end overflow-hidden px-[22px] pb-[30px]">
+                <span
+                  className={`${signatureFont.className} truncate text-[44px] leading-[1.1] text-[#0b1b4d]`}
+                  aria-hidden={!typedName}
+                >
+                  {typedName?.trim() ? typedName : 'Your signature'}
+                </span>
               </div>
             )}
-            {uploadError && <p className="mt-1 text-xs text-destructive">{uploadError}</p>}
+            {method === 'drawn' && (
+              <canvas
+                ref={canvasRef}
+                width={CANVAS_W}
+                height={CANVAS_H}
+                onPointerDown={handlePointerDown}
+                onPointerMove={handlePointerMove}
+                onPointerUp={handlePointerUp}
+                onPointerLeave={handlePointerUp}
+                aria-labelledby="signature-strip-label"
+                className="block w-full cursor-crosshair touch-none bg-white"
+                style={{ aspectRatio: '3 / 1' }}
+              />
+            )}
+            {method === 'uploaded' && (
+              <div className="flex h-[116px] items-center justify-center p-2 pb-7">
+                {uploadedImage ? (
+                  // Local preview of the user's own normalised image.
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={uploadedImage} alt="Your signature" className="max-h-20" />
+                ) : (
+                  null
+                )}
+              </div>
+            )}
+            <div aria-hidden className="pointer-events-none absolute inset-x-[18px] bottom-[26px] border-t border-[#9ca3af]" />
+            <p className="pointer-events-none absolute inset-x-[18px] bottom-[7px] truncate text-[11px] text-[#4b5563]">
+              {caption}
+            </p>
           </div>
-        )}
+          {methodHint && <p className="mt-1.5 text-xs text-muted-foreground">{methodHint}</p>}
+          {uploadError && <p className="mt-1 text-xs text-destructive">{uploadError}</p>}
+        </div>
 
         {/* Authority to sign (required). */}
         <div className="space-y-1.5">
@@ -428,8 +452,8 @@ export function ProposalSignForm({
               aria-required="true"
               aria-describedby={authorityError ? 'sign-authority-error' : undefined}
             />
-            <Label htmlFor="sign-authority" className="cursor-pointer text-sm leading-relaxed text-muted-foreground">
-              I am authorised to sign for this business.
+            <Label htmlFor="sign-authority" className="cursor-pointer text-[14.5px] leading-relaxed text-foreground">
+              {AUTHORITY_TICK}
             </Label>
           </div>
           {authorityError && (
@@ -453,8 +477,8 @@ export function ProposalSignForm({
               aria-required="true"
               aria-describedby={consentError ? 'sign-consent-error' : undefined}
             />
-            <Label htmlFor="sign-consent" className="cursor-pointer text-sm leading-relaxed text-muted-foreground">
-              I agree to this proposal and its terms, and I accept the signature above as my electronic signature.
+            <Label htmlFor="sign-consent" className="cursor-pointer text-[14.5px] leading-relaxed text-foreground">
+              {CONSENT_TICK}
             </Label>
           </div>
           {consentError && (
@@ -470,12 +494,19 @@ export function ProposalSignForm({
           </p>
         )}
 
-        {/* What happens next, with when (proposal-journey §5). */}
-        <p className="text-sm leading-relaxed text-muted-foreground">
-          After you sign, your copy comes by email and we&rsquo;ll be in touch within 2 business days.
-        </p>
+        {/* What is being signed, just above the one signing verb (decision 5,
+            Zjak 2026-12-02): the button stays "Accept and sign". */}
+        {tierName && monthly !== undefined && (
+          <p className="flex items-baseline justify-between gap-3 border-t border-border pt-4 text-[15px]">
+            <span className="font-semibold">{tierName} package</span>
+            <span className="tabular-nums">
+              <span className="font-semibold">{formatZAR(monthly)}</span>
+              <span className="text-muted-foreground"> a month</span>
+            </span>
+          </p>
+        )}
 
-        <Button type="submit" size="lg" disabled={submitting} className="gradient-cta w-full gap-2">
+        <Button type="submit" size="lg" disabled={submitting} className="gradient-cta h-[50px] w-full gap-2 rounded-[14px]">
           <span className="relative z-[2] inline-flex items-center gap-2">
             {submitting ? (
               <>
@@ -491,13 +522,19 @@ export function ProposalSignForm({
             )}
           </span>
         </Button>
-        {/* Signing takes 10–18 s live (PR 6 N2, Zjak 2026-12-01): say how long. */}
+        {/* One honest status while the one request runs (decision 2, Zjak
+            2026-12-02): no stages on a timer. Signing takes 10–18 s live. */}
         <p role="status" aria-live="polite" className="text-center text-sm text-muted-foreground">
           {submitting ? 'This takes up to 20 seconds. Please keep this page open.' : ''}
         </p>
 
-        <p className="flex items-center justify-center gap-1.5 text-center text-[11px] text-muted-foreground">
-          <ShieldCheck className="h-3 w-3 text-primary" />
+        {/* What happens next, with when (proposal-journey §5). */}
+        <p className="text-[13.5px] leading-relaxed text-muted-foreground">
+          After you sign, your copy comes by email and we&rsquo;ll be in touch within 2 business days.
+        </p>
+
+        <p className="flex items-center gap-1.5 text-[13px] text-muted-foreground">
+          <ShieldCheck className="h-3.5 w-3.5 text-primary" aria-hidden />
           Prefer to talk first?{' '}
           <a
             href={siteConfig.links.booking}
@@ -512,6 +549,42 @@ export function ProposalSignForm({
     </div>
   );
 }
+
+/**
+ * What the form posts to /api/proposals/sign: the signature, both ticks and
+ * the visible choice (unchanged by the redesign; locked by a test).
+ */
+export function buildSignPayload({
+  token,
+  signatureName,
+  method,
+  imageDataUrl,
+  tierSlug,
+  addons,
+}: {
+  token: string;
+  signatureName: string;
+  method: SignMethod;
+  imageDataUrl: string;
+  tierSlug?: string;
+  addons?: string[];
+}) {
+  return {
+    token,
+    signatureName,
+    method,
+    imageDataUrl,
+    consentGiven: true as const,
+    authorityConfirmed: true as const,
+    ...(tierSlug && { tierSlug, addons: addons ?? [] }),
+    website: '',
+  };
+}
+
+/** The two signing ticks: legal text, word for word (locked by a test). */
+export const AUTHORITY_TICK = 'I am authorised to sign for this business.';
+export const CONSENT_TICK =
+  'I agree to this proposal and its terms, and I accept the signature above as my electronic signature.';
 
 // ── Image helpers (browser-only; this is a client component) ──────────────
 

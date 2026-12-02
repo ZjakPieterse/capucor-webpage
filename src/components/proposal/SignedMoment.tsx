@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { Check } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
   RENEWAL_SIGNED_CLOSING,
@@ -15,17 +15,13 @@ import { SignedScrollToTop } from '@/components/proposal/SignedScrollToTop';
 //
 // Every screen ends with one clear next step (proposal-journey §5, Zjak
 // 2026-11-30): the four numbered steps, worded by Zjak, then one filled button
-// to the onboarding checklist. The homepage "Handing over" card came off
-// (Zjak, 2026-11-30): one next step, and its payroll line does not apply to
-// every client. The steps are shared with the signed email (messages.mjs), so
-// the page and the email never disagree.
+// to the onboarding checklist. The steps are shared with the signed email
+// (messages.mjs), so the page and the email never disagree.
 //
-// On paper, like the proposal it closes (design review G2, Zjak 2026-10-26).
-// One icon only, the tick ("too many icons").
-//
-// The PDF is not offered on the page: a signed link stays valid, so a leaked
-// link must not expose the document (proposal/[token] keeps that view
-// minimal). It goes to the client by email (decision 3).
+// In the redesign's light look (Zjak, 2026-12-02): a drawn seal, the live
+// title and steps on the page. No package, fee or document (decision 6): a
+// signed link stays valid, so a leaked link must not expose them; the signed
+// email carries the recap and the PDF (decision 3).
 
 export function SignedMoment({
   title,
@@ -43,48 +39,61 @@ export function SignedMoment({
 }) {
   const steps = renewalSteps ?? SIGNED_NEXT_STEPS;
   return (
-    <div
-      className="document-paper mx-auto max-w-2xl overflow-hidden rounded-2xl border border-border p-6 sm:p-8 lg:p-10"
-    >
+    <div className="mx-auto max-w-[640px]">
       <SignedScrollToTop />
-      <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-full bg-primary/10 text-primary">
-        <Check className="h-6 w-6" aria-hidden />
-      </div>
-      <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
-      {detail && <p className="mt-1 text-sm text-muted-foreground">{detail}</p>}
+      <svg viewBox="0 0 100 100" aria-hidden className="proposal-seal h-24 w-24 text-primary">
+        <circle className="ring" cx="50" cy="50" r="47" fill="none" stroke="currentColor" strokeWidth="2" />
+        <path
+          className="tick"
+          d="M36 51l9 9 19-20"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="4"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </svg>
+      <h1 className="mt-7 text-[32px] font-semibold leading-tight tracking-tight sm:text-[44px]">{title}</h1>
+      {detail && <p className="mt-2 text-base text-muted-foreground">{detail}</p>}
 
-      <h2 className="mt-6 text-base font-semibold">What happens next</h2>
-      <ol className="mt-3 space-y-3">
+      <h2 className="mt-8 text-lg font-semibold">What happens next</h2>
+      <ol className="mt-5">
         {/* Step 1 says "in your inbox" only once the signed email was accepted. */}
-        {(deliveryPending ? [SIGNED_COPY_ON_ITS_WAY, ...steps.slice(1)] : steps).map((step, i) => (
-          <li key={step} className="flex gap-3 text-base leading-relaxed">
+        {(deliveryPending ? [SIGNED_COPY_ON_ITS_WAY, ...steps.slice(1)] : steps).map((step, i, all) => (
+          <li key={step} className="relative flex gap-4 pb-6 text-base leading-relaxed">
+            {i < all.length - 1 && (
+              <span aria-hidden className="absolute bottom-0 left-[14px] top-[30px] w-0.5 bg-[var(--track)]" />
+            )}
             <span
               aria-hidden
-              className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary/10 text-sm font-semibold text-primary"
+              className={
+                i === 0
+                  ? 'relative z-[1] flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-full bg-primary text-[13px] font-semibold text-primary-foreground'
+                  : 'relative z-[1] flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-full bg-[var(--track)] text-[13px] font-semibold'
+              }
             >
               {i + 1}
             </span>
-            <span>{step}</span>
+            <span className="pt-0.5">{step}</span>
           </li>
         ))}
       </ol>
 
       {/* A renewal has nothing left to do (PR 6 N1, Zjak 2026-12-01). */}
-      {renewalSteps && <p className="mt-6 text-base font-medium">{RENEWAL_SIGNED_CLOSING}</p>}
+      {renewalSteps && <p className="mt-2 text-base font-medium">{RENEWAL_SIGNED_CLOSING}</p>}
       {!renewalSteps && (
         <Button
           nativeButton={false}
           render={<Link href="/resources/onboarding-checklist" />}
           size="lg"
-          className="mt-6 w-full sm:w-auto"
+          className="mt-2 h-[50px] w-full gap-2 rounded-[14px] sm:w-auto"
         >
           Start gathering what we&rsquo;ll need
+          <ArrowRight className="h-4 w-4" aria-hidden />
         </Button>
       )}
 
-      <p className="mt-6 border-t border-border pt-4 text-sm leading-relaxed text-muted-foreground">
-        {SIGNED_NOT_YOU_PAGE}
-      </p>
+      <p className="mt-8 border-t border-border pt-5 text-sm leading-relaxed text-muted-foreground">{SIGNED_NOT_YOU_PAGE}</p>
     </div>
   );
 }

@@ -91,6 +91,9 @@ export function ProposalChooser({
   // How far the thread is open, and the section the client opened just now.
   const [stage, setStage] = useState<ThreadStage>(() => initialStage(choosing, initial));
   const [justOpened, setJustOpened] = useState<ThreadStage | null>(null);
+  // A choice made with the arrow keys opens the next section without moving
+  // the page off the cards (verifier note, 2 Dec).
+  const [glideOnOpen, setGlideOnOpen] = useState(true);
 
   // Ticked extras, by slug → count (kept across a switch of package; only the
   // prices change). Starts from the visitor's own picks.
@@ -108,17 +111,18 @@ export function ProposalChooser({
   const effective: ThreadStage = stage === 'extras' && extras.length === 0 ? 'proposal' : stage;
   const reached = (s: ThreadStage) => STAGE_ORDER.indexOf(effective) >= STAGE_ORDER.indexOf(s);
 
-  function open(next: ThreadStage) {
+  function open(next: ThreadStage, glide = true) {
     setStage(next);
     setJustOpened(next);
+    setGlideOnOpen(glide);
   }
 
-  function choose(slug: string) {
+  function choose(slug: string, keyboard = false) {
     const first = tierSlug === null;
     setTierSlug(slug);
     if (first) {
       const picked = options.find((o) => o.option.tier_slug === slug);
-      open(picked && extrasOffered(picked.option, picked.locked).length > 0 ? 'extras' : 'proposal');
+      open(picked && extrasOffered(picked.option, picked.locked).length > 0 ? 'extras' : 'proposal', !keyboard);
     }
   }
 
@@ -236,6 +240,7 @@ export function ProposalChooser({
             title="Optional extras"
             state={stateOf('extras')}
             unfold={justOpened === 'extras'}
+            glide={glideOnOpen}
           >
             <ProposalExtras
               option={option}
@@ -267,6 +272,7 @@ export function ProposalChooser({
               title="Your proposal"
               state={stateOf('proposal')}
               unfold={justOpened === 'proposal'}
+              glide={glideOnOpen}
             >
               <div ref={proposalRef}>
                 <p className="mb-4 mt-1 text-base text-muted-foreground">This is what you&rsquo;ll sign.</p>
@@ -293,6 +299,8 @@ export function ProposalChooser({
                   businessName={header.businessName}
                   tierSlug={selection!.tierSlug}
                   addons={selection!.addons}
+                  tierName={tierName}
+                  monthly={monthly}
                 />
               </div>
             </ThreadSection>

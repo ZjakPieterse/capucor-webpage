@@ -35,7 +35,8 @@ export function PackageCards({
   services: string[];
   staffIssued: boolean;
   previousMonthly: number | null;
-  onChoose: (slug: string) => void;
+  /** `keyboard`: chosen with the arrow keys, so the page stays on the cards. */
+  onChoose: (slug: string, keyboard?: boolean) => void;
 }) {
   return (
     <div role="radiogroup" aria-labelledby="h-choose" className="proposal-cards">
@@ -62,7 +63,7 @@ export function PackageCards({
                 e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0;
               if (!step) return;
               e.preventDefault();
-              onChoose(options[(index + step + options.length) % options.length]!.tier_slug);
+              onChoose(options[(index + step + options.length) % options.length]!.tier_slug, true);
               const group = e.currentTarget.parentElement;
               requestAnimationFrame(() => group?.querySelector<HTMLElement>('[aria-checked="true"]')?.focus());
             }}
