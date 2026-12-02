@@ -6,7 +6,9 @@ import { Button } from '@/components/ui/button';
 import { ProposalSignForm } from '@/components/proposal/ProposalSignForm';
 import { ProposalMasthead, mastheadLine } from '@/components/proposal/ProposalMasthead';
 import { ThreadSection, glideToSection } from '@/components/proposal/ThreadSection';
-import { PackageCards } from '@/components/proposal/PackageCards';
+import { PackageCards, cardPrice } from '@/components/proposal/PackageCards';
+import { PackageCompare } from '@/components/proposal/PackageCompare';
+import { PACKAGES_COPY } from '@/config/calculatorCopy';
 import { ProposalExtras } from '@/components/proposal/ProposalExtras';
 import { ProposalDocument, type DocumentHeaderData } from '@/components/proposal/ProposalDocument';
 import { PAYROLL_ONLY_TIER, tierDisplayName } from '@/config/tiers';
@@ -49,6 +51,8 @@ export interface ChooserProps {
    * plan", today's fee once, and "Now R… · R… more" on each package.
    */
   renewal?: { previousMonthly: number | null; startDate: string | null } | null;
+  /** "Priced for" chips from the stored answers (decision 4, Zjak 2026-12-02). */
+  pricedFor?: string[];
 }
 
 const STAGE_ORDER: ThreadStage[] = ['choose', 'extras', 'proposal'];
@@ -70,6 +74,7 @@ export function ProposalChooser({
   staffIssued = false,
   note = null,
   renewal = null,
+  pricedFor = [],
 }: ChooserProps) {
   const choosing = options.length > 1;
   const initial = initialChoice(options);
@@ -171,7 +176,18 @@ export function ProposalChooser({
         line={line}
         renewal={renewal !== null}
         note={note}
-      />
+      >
+        {pricedFor.length > 0 && (
+          <div className="mt-4 flex flex-wrap items-center gap-2">
+            <span className="mr-1 text-sm text-muted-foreground">Priced for</span>
+            {pricedFor.map((chip) => (
+              <span key={chip} className="rounded-full border border-border bg-card px-3 py-1.5 text-sm font-medium">
+                {chip}
+              </span>
+            ))}
+          </div>
+        )}
+      </ProposalMasthead>
 
       <div className="mt-12">
         {choosing && (
@@ -189,20 +205,26 @@ export function ProposalChooser({
               ) : null
             }
           >
-            <div className="mt-4">
-              <PackageCards
-                options={options.map((o) => o.option)}
-                chosenSlug={tierSlug}
-                ticks={ticks}
-                services={services}
-                staffIssued={staffIssued}
-                previousMonthly={renewal?.previousMonthly ?? null}
-                onChoose={choose}
-              />
-              {chosen === null && (
-                <p className="mt-3 text-sm text-muted-foreground">Choose a package to see your proposal and sign.</p>
-              )}
-            </div>
+            <p className="mt-1.5 max-w-[56ch] text-base leading-relaxed text-muted-foreground">{PACKAGES_COPY.why}</p>
+            <PackageCards
+              options={options.map((o) => o.option)}
+              chosenSlug={tierSlug}
+              ticks={ticks}
+              services={services}
+              staffIssued={staffIssued}
+              previousMonthly={renewal?.previousMonthly ?? null}
+              onChoose={choose}
+            />
+            <PackageCompare
+              tiers={options.map((o) => o.option.tier_slug)}
+              prices={Object.fromEntries(options.map((o) => [o.option.tier_slug, cardPrice(o.option, ticks)]))}
+              services={services}
+              chosenSlug={tierSlug}
+              onChoose={choose}
+            />
+            {chosen === null && (
+              <p className="mt-4 text-sm text-muted-foreground">Choose a package to see your proposal and sign.</p>
+            )}
           </ThreadSection>
         )}
 

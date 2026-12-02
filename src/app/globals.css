@@ -349,6 +349,148 @@ body:has(> .proposal-light) {
 .proposal-unfold[data-open='true'] > div {
   overflow: visible;
 }
+/* The packages: the live site's cards on white, rows aligned across cards
+   (subgrid), a quiet "Recommended" and a tinted top on the flagged card. */
+.proposal-cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  column-gap: 24px;
+  margin-top: 28px;
+}
+.proposal-card {
+  position: relative;
+  display: grid;
+  grid-row: span 5;
+  grid-template-rows: subgrid;
+  row-gap: 0;
+  padding: 30px 28px 26px;
+  border-radius: 22px;
+  border: 1px solid var(--border);
+  background: var(--card);
+  box-shadow: var(--card-shadow);
+  text-align: left;
+  cursor: pointer;
+  outline: none;
+  transition:
+    border-color 0.3s cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 0.3s cubic-bezier(0.16, 1, 0.3, 1),
+    transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.proposal-card.is-rec {
+  border-color: color-mix(in oklch, var(--primary) 20%, transparent);
+  background: linear-gradient(180deg, #f2f5fc, var(--card) 42%);
+  box-shadow:
+    0 2px 4px #0f172a0d,
+    0 30px 60px -28px color-mix(in oklch, var(--primary) 35%, transparent);
+}
+.proposal-card[aria-checked='true'] {
+  border-color: var(--primary);
+  box-shadow:
+    0 0 0 1px var(--primary),
+    0 30px 60px -28px color-mix(in oklch, var(--primary) 35%, transparent);
+}
+.proposal-card:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 3px;
+}
+@media all {
+  .proposal-card:hover {
+    border-color: color-mix(in oklch, var(--primary) 30%, transparent);
+    transform: translateY(-2px);
+  }
+  .proposal-card[aria-checked='true']:hover {
+    border-color: var(--primary);
+  }
+}
+.proposal-tile {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
+  color: var(--primary);
+  background: color-mix(in oklch, var(--primary) 5%, transparent);
+  border: 1px solid color-mix(in oklch, var(--primary) 30%, transparent);
+}
+.proposal-label {
+  white-space: nowrap;
+  border-radius: 7px;
+  padding: 6px 9px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+  color: var(--primary);
+  background: color-mix(in oklch, var(--primary) 6%, transparent);
+}
+.proposal-label.is-plain {
+  color: var(--foreground);
+  background: var(--background);
+}
+.proposal-tick {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 9999px;
+  border: 1.5px solid var(--input);
+  transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.proposal-tick svg {
+  opacity: 0;
+  transform: scale(0.3);
+  transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.proposal-card[aria-checked='true'] .proposal-tick {
+  border-color: var(--primary);
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+.proposal-card[aria-checked='true'] .proposal-tick svg {
+  opacity: 1;
+  transform: none;
+}
+.proposal-line-icon {
+  color: var(--faint);
+}
+.proposal-card[aria-checked='true'] .proposal-line-icon {
+  color: var(--primary);
+}
+.proposal-pick {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 46px;
+  margin-top: 26px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--background);
+  font-size: 14.5px;
+  font-weight: 600;
+  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.proposal-card:hover .proposal-pick {
+  border-color: var(--primary);
+}
+.proposal-card[aria-checked='true'] .proposal-pick {
+  border-color: var(--primary);
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+@media (max-width: 900px) {
+  .proposal-cards {
+    grid-template-columns: 1fr;
+    row-gap: 18px;
+  }
+  .proposal-card {
+    display: flex;
+    flex-direction: column;
+    padding: 24px 20px 20px;
+  }
+}
+
 /* The floating total. */
 .proposal-pill {
   position: fixed;

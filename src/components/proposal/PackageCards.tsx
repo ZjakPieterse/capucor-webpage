@@ -1,15 +1,25 @@
 'use client';
 
-import { Check } from 'lucide-react';
-import { TIER_CARD_LEAD, tierCardLines, tierDisplayName } from '@/config/tiers';
+import { Check, CircleCheck, CornerDownRight, Layers, TrendingUp, Zap, type LucideIcon } from 'lucide-react';
+import { TIER_BUYER_FIT, TIER_CARD_LEAD, tierCardLines, tierDisplayName } from '@/config/tiers';
 import { normaliseChosenAddons, optionMonthly, type ProposalOption } from '@/lib/proposalOptions';
 import { tickedTokens } from '@/lib/proposalThread';
 import { cn, formatZAR } from '@/lib/utils';
 import { feeChangeText } from '@/lib/renewals';
 
-// The packages on offer, as a radio group. Labels come from the option flags
-// (never hard-coded); each price is the option's own snapshot with the
-// client's ticks.
+// One icon per package, as on the /pricing cards.
+const TIER_ICONS: Record<string, LucideIcon> = { basic: Layers, pro: TrendingUp, premium: Zap };
+
+/** The price a card shows: the option's own snapshot with the client's ticks. */
+export function cardPrice(option: ProposalOption, ticks: Record<string, number>): number {
+  return optionMonthly(option, normaliseChosenAddons(option, tickedTokens(ticks)));
+}
+
+// The packages on offer as the live site's cards (redesign, Zjak 2026-12-02),
+// in a radio group. Labels come from the option flags, never hard-coded: a
+// quiet "Recommended" beside the name, "Your current package" on a renewal,
+// "Your choice" on a visitor's pick sent before 2 Dec. Card wording is the
+// /pricing cards' (tiers.ts), filtered by the proposal's services.
 export function PackageCards({
   options,
   chosenSlug,
@@ -28,14 +38,16 @@ export function PackageCards({
   onChoose: (slug: string) => void;
 }) {
   return (
-    <div role="radiogroup" aria-labelledby="h-choose" className="grid gap-3 md:grid-cols-3">
+    <div role="radiogroup" aria-labelledby="h-choose" className="proposal-cards">
       {options.map((o, index) => {
         const selected = o.tier_slug === chosenSlug;
+        const name = tierDisplayName(o.tier_slug);
         const lead = TIER_CARD_LEAD[o.tier_slug];
+        const Icon = TIER_ICONS[o.tier_slug] ?? Layers;
         const cardLines = tierCardLines(o.tier_slug)
           .filter((l) => l.services.some((s) => services.includes(s)))
           .map((l) => l.text);
-        const price = optionMonthly(o, normaliseChosenAddons(o, tickedTokens(ticks)));
+        const price = cardPrice(o, ticks);
         return (
           <button
             key={o.tier_slug}
@@ -54,44 +66,64 @@ export function PackageCards({
               const group = e.currentTarget.parentElement;
               requestAnimationFrame(() => group?.querySelector<HTMLElement>('[aria-checked="true"]')?.focus());
             }}
-            className={cn(
-              'flex flex-col rounded-xl border bg-card p-4 text-left outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/50',
-              selected ? 'border-2 border-primary' : 'border-border',
-            )}
+            className={cn('proposal-card', o.recommended && 'is-rec')}
           >
-            <span className="flex items-center justify-between gap-2">
-              <span className="text-base font-semibold">{tierDisplayName(o.tier_slug)}</span>
-              <span className="flex flex-wrap justify-end gap-1">
-                {o.current && (
-                  <span className="rounded-md bg-muted px-2 py-0.5 text-xs font-semibold text-foreground">
-                    Your current package
-                  </span>
-                )}
-                {o.recommended && (
-                  <span className="rounded-md bg-primary/10 px-2 py-0.5 text-xs font-semibold text-primary">Recommended</span>
-                )}
-                {o.preselected && !staffIssued && (
-                  <span className="rounded-md bg-primary/10 px-2 py-0.5 text-xs font-semibold text-primary">Your choice</span>
-                )}
+            <span className="flex items-center gap-3">
+              <span aria-hidden className="proposal-tile">
+                <Icon className="h-[18px] w-[18px]" />
+              </span>
+              <span className="text-xl font-semibold tracking-tight">{name}</span>
+              <span className="flex flex-wrap gap-1.5">
+                {o.recommended && <span className="proposal-label">Recommended</span>}
+                {o.current && <span className="proposal-label is-plain">Your current package</span>}
+                {o.preselected && !staffIssued && <span className="proposal-label">Your choice</span>}
+              </span>
+              <span aria-hidden className="proposal-tick ml-auto">
+                <Check className="h-3.5 w-3.5" strokeWidth={3.2} />
               </span>
             </span>
-            <span className="mt-1 text-xl font-bold tabular-nums">{formatZAR(price)}</span>
-            <span className="text-xs text-muted-foreground">a month</span>
-            {previousMonthly !== null && (
-              <span className="mt-1 text-xs text-muted-foreground">
-                Now {formatZAR(previousMonthly)} · {feeChangeText(price, previousMonthly, formatZAR)}
+            <span className="mb-5 mt-4 text-[14.5px] leading-relaxed text-muted-foreground">
+              {TIER_BUYER_FIT[o.tier_slug] ?? ''}
+            </span>
+            <span className="block border-b border-border pb-5">
+              <span aria-hidden className="flex items-baseline gap-1 whitespace-nowrap">
+                <span className="text-4xl font-bold tracking-tight tabular-nums sm:text-[2.75rem] sm:leading-none">
+                  {formatZAR(price)}
+                </span>
+                <span className="ml-0.5 text-[13px] text-muted-foreground">/month</span>
               </span>
-            )}
-            <span className="mt-3 border-t border-border pt-3 text-sm">
-              {lead && <span className="mb-1.5 block text-xs text-muted-foreground">{lead}</span>}
-              <span className="block space-y-1">
+              <span className="sr-only">{`${formatZAR(price)} a month`}</span>
+              {previousMonthly !== null && (
+                <span className="mt-1.5 block text-[12.5px] text-muted-foreground">
+                  Now {formatZAR(previousMonthly)} · {feeChangeText(price, previousMonthly, formatZAR)}
+                </span>
+              )}
+            </span>
+            <span className="block pt-5">
+              {lead && (
+                <span className="mb-3 inline-flex items-center gap-1.5 rounded-lg border border-border bg-background px-2.5 py-1 text-[12.5px] font-semibold">
+                  <CornerDownRight aria-hidden className="h-3.5 w-3.5 text-muted-foreground" />
+                  {lead}
+                </span>
+              )}
+              <span className="grid gap-2.5 text-[14.5px] leading-snug">
                 {cardLines.map((line) => (
-                  <span key={line} className="flex items-start gap-1.5">
-                    <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" aria-hidden />
+                  <span key={line} className="flex items-start gap-2.5">
+                    <CircleCheck aria-hidden className="proposal-line-icon mt-px h-[18px] w-[18px] shrink-0" strokeWidth={1.6} />
                     <span>{line}</span>
                   </span>
                 ))}
               </span>
+            </span>
+            <span aria-hidden className="proposal-pick">
+              {selected ? (
+                <>
+                  <Check className="h-4 w-4" strokeWidth={3} />
+                  Selected
+                </>
+              ) : (
+                `Choose ${name}`
+              )}
             </span>
           </button>
         );
