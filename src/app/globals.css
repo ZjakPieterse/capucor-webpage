@@ -1505,7 +1505,7 @@
 @media all {
   /* [data-hover-wait]: a Yes / No step that has just appeared under a resting
      pointer shows no hover until the pointer moves, so the choice under it
-     never looks pre-selected (QuestionStep.tsx). */
+     never looks pre-selected (no current user since build-a-plan E4). */
   :not([data-hover-wait]) > .service-card:not(.is-selected):hover {
     transform: translateY(-3px);
     border-color: color-mix(in oklch, var(--primary) 45%, var(--border));
@@ -1514,68 +1514,6 @@
   }
 }
 
-/* Centred on the card's 40 px icon row: the card padding plus 6 px
-   (Zjak, 2026-10-18: neat alignment on the add-on cards). */
-.service-card-toggle {
-  position: absolute;
-  top: 1.375rem;
-  right: 1rem;
-  width: 1.75rem;
-  height: 1.75rem;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: var(--radius-full);
-  border: 1.5px solid color-mix(in oklch, var(--primary) 55%, transparent);
-  color: color-mix(in oklch, var(--primary) 80%, var(--foreground));
-  background: color-mix(in oklch, var(--card) 80%, transparent);
-  font-size: 1rem;
-  line-height: 1;
-  font-weight: 400;
-  transition:
-    background-color 180ms ease,
-    border-color 180ms ease,
-    color 180ms ease,
-    transform 180ms cubic-bezier(0.16, 1, 0.3, 1),
-    box-shadow 180ms ease;
-  pointer-events: none;
-}
-
-/* Slim horizontal cards (e.g. the add-on toggle) centre the toggle on the row
-   instead of pinning it to the top corner. Uses margin-top rather than a
-   translateY transform so the selection pop animation's scale() keyframes
-   don't clobber the centering mid-animation. */
-@media (min-width: 640px) {
-  .service-card-toggle {
-    top: 1.625rem;
-    right: 1.25rem;
-  }
-}
-
-.service-card-toggle--center {
-  top: 50%;
-  margin-top: -0.875rem;
-}
-
-.service-card-toggle.is-selected {
-  background: var(--primary);
-  border-color: var(--primary);
-  color: var(--primary-foreground);
-  /* No halo: the selected add-on is the border and this filled tick (E1). */
-  animation: service-card-toggle-pop 180ms cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-@keyframes service-card-toggle-pop {
-  0% {
-    transform: scale(0.6);
-  }
-  60% {
-    transform: scale(1.08);
-  }
-  100% {
-    transform: scale(1);
-  }
-}
 
 /* CTA: armed state. Once the user has met the precondition (every scope
    question answered on Step 1, a tier on Step 2) the primary button gains
@@ -1635,17 +1573,9 @@
   background: color-mix(in oklch, var(--primary) 8%, transparent);
 }
 
-/* Scope questions (calculator step 1). */
-
-/* Dropdown trigger gains a primary tint once the line is configured. */
-.scope-trigger.is-set {
-  border-color: color-mix(in oklch, var(--primary) 45%, transparent);
-  background: color-mix(in oklch, var(--primary) 8%, transparent);
-}
-
-/* Touch: give the dropdown a press affordance in place of hover. */
+/* Touch: press affordances in place of hover. */
 @media (hover: none) and (pointer: coarse) {
-  .scope-trigger:active {
+  .field-trigger:active {
     transform: scale(0.99);
   }
 
@@ -1875,7 +1805,7 @@
   }
 }
 
-/* Package cards in the service cards' language (Step2Tiers.tsx, Zjak
+/* Package cards in the service cards' language (PackagesStep.tsx, Zjak
    2026-10-13). The lit top edge is a real element, not ::after, because the
    recommended card's glow already uses .popular-card::after. */
 .tier-card-edge {
@@ -1910,34 +1840,6 @@
   );
 }
 
-/* The package card's one control (Step2Tiers.tsx, design review D2): the
-   real button stays static so its ::after covers the whole card (the article
-   is the positioned ancestor), keeping the whole card clickable. The visible
-   button look sits above it so its own hover lift and shine still fire. Focus
-   shows on the card, as when the card itself was the button. */
-.tier-card-choose {
-  position: static;
-  cursor: pointer;
-}
-
-.tier-card-choose::after {
-  content: "";
-  position: absolute;
-  /* -2px: the card border selects too, as when the card was the button. */
-  inset: -2px;
-  z-index: 1;
-  border-radius: 1rem;
-}
-
-.tier-card-choose > span {
-  z-index: 2;
-}
-
-.tier-card:has(.tier-card-choose:focus-visible) {
-  outline: 3px solid color-mix(in oklch, var(--ring) 50%, transparent);
-  outline-offset: 2px;
-}
-
 .tier-card .tier-icon {
   width: 44px;
   height: 44px;
@@ -1947,8 +1849,7 @@
 /* No backdrop blur on the package cards (Zjak, 2026-10-25: the step scrolled
    unevenly). Under the fixed page background every scroll frame re-blurred
    all three cards; their fill is mostly opaque over a smooth gradient, so the
-   blur showed next to nothing. The card's outline button drops its blur in
-   Step2Tiers.tsx. */
+   blur showed next to nothing. */
 .tier-card.premium-glass {
   backdrop-filter: none;
 }

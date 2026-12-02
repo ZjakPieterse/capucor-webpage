@@ -170,7 +170,7 @@ layout, no Navbar/Footer and no section rhythm. It lives here and stays here.
 - **A card with content is an `article`, never a `<button>` wrapping content** (design
   review D2, 2026-10-25): a `<button>` may hold phrasing content only, and its name hides
   everything inside it from screen readers. A selectable card keeps one real button whose
-  `::after` covers the card (`.tier-card-choose`). Since build-a-plan E4 (2026-12-02) the
+  `::after` covers the card. Since build-a-plan E4 (2026-12-02) the
   `/pricing` package cards choose nothing: no button, the package is chosen in the proposal.
 - **Calculator (E4, 2026-12-02):** title-only plan tiles (`.plan-tile`), one form of
   dropdowns and switches (`.switch-row`) with no prices, then the packages. Dropdown lists

@@ -57,7 +57,8 @@ export function ActivateProposalModal({
   const activeServiceSlugs = [...selectedServices];
   const integerBrackets: Record<string, number> = {};
   for (const [slug, value] of Object.entries(selectedBrackets)) {
-    if (typeof value === 'number') integerBrackets[slug] = value;
+    // Only the services priced: a headcount remembered with Payroll off is not sent.
+    if (typeof value === 'number' && selectedServices.has(slug)) integerBrackets[slug] = value;
   }
 
   const defaultContact: FormValues = {
