@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { createSupabaseAdminClient } from '@/lib/supabase/admin';
 import { Button } from '@/components/ui/button';
+import { ProposalLogo } from '@/components/proposal/ProposalLogo';
 import { siteConfig } from '@/config/site';
 
 // Signing no longer has a confirm step (proposal-journey PR 1, decision
@@ -38,6 +39,7 @@ export default async function RetiredConfirmPage({ params }: { params: Promise<{
 
   return (
     <div className="mx-auto flex min-h-[60vh] max-w-md flex-col items-center justify-center px-6 text-center">
+      <ProposalLogo className="mb-8" />
       <h1 className="text-2xl font-semibold tracking-tight">No confirmation needed any more</h1>
       <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
         {token

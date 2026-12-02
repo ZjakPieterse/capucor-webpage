@@ -193,7 +193,7 @@ export default async function ProposalPage({
       <div className="mx-auto max-w-4xl px-6 pt-6 pb-16 sm:pt-16 lg:py-24">
         {/* The layout has no header: the logo above the card brands it (N3). */}
         <div className="mx-auto mb-4 sm:mb-6 max-w-2xl">
-          <ProposalLogo onDark />
+          <ProposalLogo />
         </div>
         <SignedConfirmation row={row} />
         <p className="mt-6 text-center text-xs text-muted-foreground">
@@ -277,9 +277,9 @@ export default async function ProposalPage({
   });
 
   return (
-    // A4-like width (Zjak, 2026-11-06): the page a client signs should read as
-    // a document, not a web card. Phones are unchanged.
-    <div className="mx-auto max-w-4xl px-6 py-12 lg:py-20">
+    // The thread is as wide as the package cards; the proposal paper inside it
+    // keeps a document's width (redesign, Zjak 2026-12-02).
+    <div className="mx-auto max-w-5xl px-4 pb-24 pt-10 sm:px-6 lg:pt-16">
       <ProposalChooser
         options={chooserOptions}
         header={{
@@ -427,7 +427,7 @@ function ProposalUnavailable({
   return (
     <div className="mx-auto flex min-h-[60vh] max-w-md flex-col items-center justify-center px-6 text-center">
       {/* The layout has no header: the logo brands every unavailable state (N3). */}
-      <ProposalLogo onDark className="mb-8" />
+      <ProposalLogo className="mb-8" />
       <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
       <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{body}</p>
       {/* A second route for someone whose link is gone (design review G3):

@@ -51,14 +51,17 @@ const opt = (tier: string, base: number, pre = false): ProposalOption => ({
 });
 
 describe('ProposalChooser', () => {
-  it('an options proposal: numbered sections, packages, extras, the visitor’s choice marked', () => {
+  it('a visitor’s choice before 2 Dec: opens on it at the extras, the proposal and signature not yet open', () => {
     const html = render(
       [opt('basic', 4000), opt('pro', 5750, true), opt('premium', 8900)].map((option) => ({ option, fairUsage: [] })),
       ['accounting', 'bookkeeping'],
     );
-    for (const text of ['1. Choose your package', '2. Optional extras', '3. Your proposal', '4. Sign', 'Your choice', 'Accept and sign']) {
+    for (const text of ['Choose your package', 'Optional extras', 'No extras, show my proposal', 'Your choice']) {
       expect(html).toContain(text);
     }
+    expect(html).toContain('id="sec-choose" data-state="done"');
+    expect(html).toContain('id="sec-extras" data-state="now"');
+    expect(html).not.toMatch(/id="sec-proposal"|Accept and sign/);
     expect(html.match(/role="radio"/g)).toHaveLength(3);
     expect(html).toMatch(/aria-checked="true"[^>]*tabindex="0"|tabindex="0"[^>]*aria-checked="true"/);
     expect(html).not.toMatch(/Sign &amp; accept|View &amp; sign/);
@@ -79,7 +82,7 @@ describe('ProposalChooser', () => {
     expect(html).toContain('Recommended');
     expect(html).not.toContain('Your choice');
     expect(html).toContain('Choose a package to see your proposal and sign.');
-    expect(html).not.toMatch(/Optional extras|Your proposal|Total monthly charge|Accept and sign| package<\/span>/);
+    expect(html).not.toMatch(/Optional extras|>Your proposal<|Total monthly charge|Accept and sign| package<\/span>|proposal-pill/);
   });
 
   it('payroll only: one package, no choice and no extras (approved layout)', () => {
@@ -93,8 +96,11 @@ describe('ProposalChooser', () => {
       preselected: true,
     };
     const html = render([{ option: payroll, fairUsage: [] }], ['payroll']);
-    expect(html).toContain('here’s your payroll proposal');
+    expect(html).toContain('Here’s your payroll proposal');
     expect(html).not.toMatch(/Choose your package|Optional extras|role="radio"/);
+    // A single package opens at the proposal, ready to sign.
+    expect(html).toContain('id="sec-proposal"');
+    expect(html).toContain('Accept and sign');
   });
 
   it('staff-issued (PR 4): the note at the top, Recommended and the current package badged, no "Your choice"', () => {

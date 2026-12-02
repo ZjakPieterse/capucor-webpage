@@ -225,6 +225,150 @@
   color: var(--foreground);
 }
 
+/* Every /proposal page is light (choose-and-sign redesign, decision 7, Zjak
+   2026-12-02): a soft grey page, white cards and navy for selection and the
+   one button. Scoped to the proposal layout; the rest of the site stays dark. */
+.proposal-light {
+  --background: #f3f5f9;
+  --foreground: #0f172a;
+  --card: #ffffff;
+  --card-foreground: #0f172a;
+  --popover: #ffffff;
+  --popover-foreground: #0f172a;
+  --secondary: #e9edf3;
+  --secondary-foreground: #0f172a;
+  --muted: #e9edf3;
+  --muted-foreground: #4b5563;
+  --border: #e2e8f0;
+  --input: #cbd5e1;
+  --input-edge: #6b7280;
+  --ring: #00175f;
+  --primary: #00175f;
+  --primary-foreground: #ffffff;
+  --accent: #e9edf3;
+  --accent-foreground: #0f172a;
+  --brand-cyan: #1d4ed8;
+  --destructive: #b91c1c;
+  --destructive-soft: rgba(185, 28, 28, 0.08);
+  --success: #047857;
+  --success-soft: rgba(4, 120, 87, 0.08);
+  --success-border: rgba(4, 120, 87, 0.22);
+  --track: #dfe4ec;
+  --line: #e9edf3;
+  --faint: #94a3b8;
+  --card-shadow: 0 1px 2px #0f172a0a, 0 12px 32px -20px #0f172a26;
+  background-color: var(--background);
+  color: var(--foreground);
+  color-scheme: light;
+}
+/* The body behind it too, so an overscroll never flashes the dark site. */
+body:has(> .proposal-light) {
+  background-color: #f3f5f9;
+}
+
+/* The thread: numbered sections that open one at a time. */
+.proposal-sec {
+  position: relative;
+  padding-left: 52px;
+  padding-bottom: 56px;
+}
+.proposal-sec::before {
+  content: '';
+  position: absolute;
+  left: 15px;
+  top: 40px;
+  bottom: 6px;
+  width: 2px;
+  border-radius: 2px;
+  background: var(--track);
+}
+.proposal-sec[data-state='done']::before {
+  background: var(--primary);
+  opacity: 0.55;
+}
+.proposal-sec:last-child::before {
+  display: none;
+}
+.proposal-node {
+  position: absolute;
+  left: 0;
+  top: 2px;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 9999px;
+  border: 2px solid var(--track);
+  background: var(--background);
+  color: var(--muted-foreground);
+  font-size: 13.5px;
+  font-weight: 600;
+  transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.proposal-sec[data-state='now'] .proposal-node {
+  border-color: var(--primary);
+  color: var(--foreground);
+  box-shadow: 0 0 0 6px color-mix(in oklch, var(--primary) 6%, transparent);
+}
+.proposal-sec[data-state='done'] .proposal-node {
+  border-color: var(--primary);
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+@media (max-width: 600px) {
+  .proposal-sec {
+    padding-left: 42px;
+  }
+  .proposal-sec::before {
+    left: 13px;
+    top: 36px;
+  }
+  .proposal-node {
+    width: 28px;
+    height: 28px;
+    font-size: 12.5px;
+  }
+}
+/* A newly opened section unfolds, then the page glides to it. */
+.proposal-unfold {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-rows 0.8s cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 0.5s 0.15s;
+}
+.proposal-unfold[data-open='true'] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+.proposal-unfold > div {
+  min-height: 0;
+  overflow: hidden;
+}
+.proposal-unfold[data-open='true'] > div {
+  overflow: visible;
+}
+/* The floating total. */
+.proposal-pill {
+  position: fixed;
+  left: 50%;
+  bottom: 20px;
+  z-index: 30;
+  transform: translate(-50%, 160%);
+  transition: transform 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.proposal-pill[data-show='true'] {
+  transform: translate(-50%, 0);
+}
+@media (prefers-reduced-motion: reduce) {
+  .proposal-unfold,
+  .proposal-node,
+  .proposal-pill {
+    transition: none;
+  }
+}
+
 @media all {
   .document-logo-link:hover {
     opacity: 0.8;
