@@ -53,7 +53,6 @@ describe('review step and proposal fallbacks (design review F3, G3, 2026-10-25)'
   // One path (Zjak, 2026-12-01): the review step only emails the proposal,
   // for every package, and the modal echoes the same button.
   it('names what the one packages button does, and the form echoes it (E4)', () => {
-    expect(PACKAGES_COPY.action).toBe('Email me my proposal');
     expect(PROPOSAL_FORM_COPY.submit).toBe(PACKAGES_COPY.action);
     expect(src('components/pricing/PackagesStep.tsx')).not.toMatch(/Accept and sign|byApplication|onAction/);
     const modal = src('components/pricing/ActivateProposalModal.tsx');

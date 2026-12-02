@@ -5,7 +5,7 @@ import { CORE_SERVICE_SLUGS, parseAddonToken } from '@/lib/pricing';
 import { PAYROLL_ONLY_TIER } from '@/config/tiers';
 import type { BracketValue, CalculatorAnswers, CalculatorPlan, CalculatorStep } from '@/types';
 
-// Build-a-plan E4 (Zjak, 2026-12-02): three screens. "What do you need?"
+// Build-a-plan E4 (Zjak, 2026-12-02): three screens. "How can we help?"
 // (two plan tiles), then your business on one form (dropdowns and switches,
 // no prices), then your packages (Basic, Pro and Premium side by side, or
 // the one Payroll card). No package is chosen on the site: the visitor emails

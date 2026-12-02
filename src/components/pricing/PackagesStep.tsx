@@ -15,7 +15,7 @@ import type { Bracket, BracketValue, CalculatorAnswers, Tier, Testimonial } from
 
 // Step 2 of /pricing, your packages (build-a-plan E4, Zjak 2026-12-02): the
 // package cards, answer chips and side-by-side table, with NO package chosen
-// here. The one action is "Email me my proposal": the proposal carries all
+// here. The one action is "Send my proposal": the proposal carries all
 // three packages and the client chooses, ticks extras and signs from the
 // email. Payroll only shows its one Payroll card. Prices count up as the
 // cards arrive.

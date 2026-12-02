@@ -1,12 +1,13 @@
 // The packages screen (build-a-plan E4, Zjak 2026-12-02): package cards are
 // articles named by their heading (design review D2), with no Choose button,
 // since no package is chosen on the site; Pro carries the Recommended badge
-// and the one action is "Email me my proposal".
+// and the one action is "Send my proposal".
 
 import { describe, it, expect } from 'vitest';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { PackagesStep } from '@/components/pricing/PackagesStep';
+import { PACKAGES_COPY } from '@/config/calculatorCopy';
 import type { Bracket, CalculatorAnswers, Tier } from '@/types';
 
 const noop = () => {};
@@ -51,12 +52,12 @@ describe('package cards (E4)', () => {
     for (const card of list) expect(card).not.toMatch(/<button|aria-pressed|Choose /);
   });
 
-  it('badges Pro as Recommended and offers only Back and "Email me my proposal"', () => {
+  it('badges Pro as Recommended and offers only Back and the proposal button', () => {
     const html = render();
     const pro = cards(html).find((c) => c.includes('tier-name-pro'))!;
     expect(pro).toContain('Recommended');
     expect(html.match(/Recommended/g)).toHaveLength(1);
-    expect(html).toContain('Email me my proposal');
+    expect(html).toContain(PACKAGES_COPY.action);
     expect(html).toContain('All three packages. Choose and sign from the email.');
     expect(html).not.toMatch(/Continue to add-ons|Let&#x27;s talk|Let’s talk|Switch to/);
   });

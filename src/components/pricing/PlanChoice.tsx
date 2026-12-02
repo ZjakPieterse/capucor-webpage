@@ -6,7 +6,7 @@ import { cn } from '@/lib/utils';
 import { PLAN_CHOICE_COPY } from '@/config/calculatorCopy';
 import type { CalculatorPlan } from '@/types';
 
-// Step 0 of /pricing, "What do you need?" (build-a-plan E4, Zjak 2026-12-02):
+// Step 0 of /pricing, "How can we help?" (build-a-plan E4, Zjak 2026-12-02):
 // large title-only tiles, no body text. A soft light follows the pointer; a
 // tap ticks the tile, dims the other and moves on. Annual only will be a
 // third tile (not built yet): the grid takes `is-three`.
