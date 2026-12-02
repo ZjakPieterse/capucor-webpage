@@ -8,7 +8,7 @@ import type { CalculatorPlan } from '@/types';
 // Step 0: two title-only tiles (the live list cards felt "very cheap").
 // Annual only is a future third tile; the grid is ready for it.
 export const PLAN_CHOICE_COPY = {
-  title: 'What do you need?',
+  title: 'How can we help?',
   plans: {
     accounting: { title: 'Monthly accounting' },
     payroll: { title: 'Payroll only' },
@@ -45,7 +45,7 @@ export const PACKAGES_COPY = {
     'Twice-yearly EMP501 reconciliation',
     'Annual COIDA return',
   ],
-  action: 'Email me my proposal',
+  action: 'Send my proposal',
 } as const;
 
 // Above the packages: the visitor's answers, each tap-to-change, read as a
@@ -110,13 +110,13 @@ export const RHYTHM_ROWS: RhythmRow[] = [
   },
 ];
 
-// The details form behind "Email me my proposal". The proposal is only ever
+// The details form behind "Send my proposal". The proposal is only ever
 // emailed (Zjak, 2026-12-01), so the link reaches only someone who can read it.
 export const PROPOSAL_FORM_COPY = {
   title: 'Get your proposal',
   body: 'Tell us where to send it. You’ll choose your package and sign from the email. No payment required to get started.',
   payrollBody: 'Tell us where to send it. You’ll review and sign from the email. No payment required to get started.',
-  submit: 'Email me my proposal',
+  submit: 'Send my proposal',
   submitting: 'Sending your proposal...',
   sentTitle: 'Check your inbox',
   pendingTitle: 'Your proposal is ready',

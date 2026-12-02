@@ -18,7 +18,7 @@ import { PackagesStep } from './PackagesStep';
 import { ActivateProposalModal } from './ActivateProposalModal';
 import type { CalculatorPlan, PricingData, Testimonial } from '@/types';
 
-// Build-a-plan E4 (Zjak, 2026-12-02): "What do you need?" → your business →
+// Build-a-plan E4 (Zjak, 2026-12-02): "How can we help?" → your business →
 // your packages, then the details form. Public-only: no seed, no amend mode.
 interface PricingCalculatorProps {
   data: PricingData;
