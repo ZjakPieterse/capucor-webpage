@@ -22,6 +22,9 @@ export const BUSINESS_FIELD_COPY = {
   vat: 'VAT registered',
   payroll: 'Payroll',
   employees: 'Active employees',
+  // The word beside each switch confirms the answer (Zjak, 2026-12-02).
+  vatState: { on: 'Yes', off: 'No' },
+  payrollState: { on: 'Included', off: 'Not required' },
   placeholder: 'Choose an option',
   next: 'See your packages',
   nextPayroll: 'See your price',
