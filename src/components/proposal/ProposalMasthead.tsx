@@ -79,7 +79,7 @@ export function ProposalMasthead({
         <li className="rounded-full border border-border bg-card px-3 py-1.5 font-medium text-foreground">{businessName}</li>
         {refNumber && (
           <li className="rounded-full border border-border bg-card px-3 py-1.5">
-            Ref <span className="font-medium text-foreground">{refNumber}</span>
+            Reference <span className="font-medium text-foreground">{refNumber}</span>
           </li>
         )}
         {expiresAt && (

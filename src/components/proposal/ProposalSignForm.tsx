@@ -425,7 +425,7 @@ export function ProposalSignForm({
                   // eslint-disable-next-line @next/next/no-img-element
                   <img src={uploadedImage} alt="Your signature" className="max-h-20" />
                 ) : (
-                  <span className="text-sm text-[#4b5563]">Choose an image of your signature above</span>
+                  null
                 )}
               </div>
             )}

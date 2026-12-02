@@ -84,7 +84,7 @@ describe('the sign form', () => {
     expect(SignProposalSchema.safeParse(payload).success).toBe(true);
   });
 
-  it('a locked row posts no package (the server signs the stored one)', () => {
+  it('the payload carries a package only when one is given', () => {
     const payload = buildSignPayload({
       token: 't'.repeat(32),
       signatureName: 'Jan Botha',
