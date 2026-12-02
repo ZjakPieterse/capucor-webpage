@@ -178,6 +178,12 @@ export const TIER_DISPLAY_NAMES: Record<string, string> = {
 // the same flat figure payroll costs inside any package; no add-ons.
 export const PAYROLL_ONLY_TIER = 'payroll-only';
 
+/**
+ * The package the calculator marks "Recommended" on /pricing and on a
+ * proposal sent with nothing pre-selected (build-a-plan E4, Zjak 2026-12-02).
+ */
+export const RECOMMENDED_TIER = 'pro';
+
 /** The package slugs /api/proposals accepts. */
 export const PROPOSAL_TIER_SLUGS: readonly string[] = ['basic', 'pro', 'premium', PAYROLL_ONLY_TIER];
 

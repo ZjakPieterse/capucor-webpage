@@ -500,6 +500,9 @@ export function buildRenewalReminderMessage(stage, p, proposalUrl) {
 //    totalChargeZAR, proposalUrl (and tierName for a row without options).
 export function renderCreatedProposalOwnerText(d) {
   const options = Array.isArray(d.options) ? d.options : [];
+  // Sent with nothing pre-selected (build-a-plan E4, Zjak 2026-12-02): every
+  // package on one line, no package lines or total until the client signs.
+  const open = options.length > 1 && !options.some((o) => o.preselected);
   const chosen = options.find((o) => o.preselected) ?? options[0];
   const others = options.filter((o) => o !== chosen);
   const staff = d.staffIssued === true;
@@ -507,7 +510,13 @@ export function renderCreatedProposalOwnerText(d) {
     ? [chosen?.current && 'current package', chosen?.recommended && 'recommended'].filter(Boolean).join(', ') ||
       'pre-selected'
     : 'their choice';
-  const packageLines = chosen
+  const packageLines = open
+    ? [
+        `Packages (the client chooses when signing): ${options
+          .map((o) => `${o.tierName}${o.recommended ? ' (recommended)' : ''} ${formatZAR(o.monthlyZAR)}`)
+          .join(', ')}`,
+      ]
+    : chosen
     ? [
         `Package: ${chosen.tierName}${others.length ? ` (${why})` : ''}, ${formatZAR(chosen.monthlyZAR)} a month`,
         ...(others.length
@@ -536,9 +545,13 @@ export function renderCreatedProposalOwnerText(d) {
     ...(d.renewal === true && d.effectiveFrom ? [`New fee starts: ${longDay(String(d.effectiveFrom))}`] : []),
     ...packageLines,
     `Client email: ${d.clientDeliveryStatus}`,
-    ...d.lineItems.map((line) => `  · ${line.name}${line.label ? ` (${line.label})` : ''}: ${formatZAR(line.price)}`),
-    '',
-    `Total monthly charge: ${formatZAR(d.totalChargeZAR)}`,
+    ...(open
+      ? []
+      : [
+          ...d.lineItems.map((line) => `  · ${line.name}${line.label ? ` (${line.label})` : ''}: ${formatZAR(line.price)}`),
+          '',
+          `Total monthly charge: ${formatZAR(d.totalChargeZAR)}`,
+        ]),
     ...(staff && d.personalNote ? ['', 'Your note:', d.personalNote] : []),
     '',
     `Proposal link: ${d.proposalUrl}`,

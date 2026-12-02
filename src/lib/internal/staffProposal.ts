@@ -245,7 +245,7 @@ export async function prepareStaffProposal(
     currentTier,
   });
   if (!priced.ok) return { ok: false, error: priced.error, status: priced.status };
-  const { options, preselected } = priced;
+  const { options, stored: preselected } = priced;
   const monthly = optionMonthly(preselected, preselected.default_addons);
 
   const row: StaffProposalRow = {

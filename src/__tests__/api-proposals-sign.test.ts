@@ -342,6 +342,30 @@ describe('POST /api/proposals/sign — options proposals (PR 3)', () => {
     expect(rpc).not.toHaveBeenCalled();
   });
 
+  // build-a-plan E4 (Zjak, 2026-12-02): nothing pre-selected, Pro recommended;
+  // the columns hold Pro only as a placeholder.
+  const openRow = () =>
+    viewedRow({
+      options: snapshot.map(({ preselected: _p, ...o }) => (o.tier_slug === 'pro' ? { ...o, recommended: true } : o)),
+      tier_slug: 'pro',
+      addons: ['not-vat-registered'],
+      total_charge_zar: 1500,
+    });
+
+  it('nothing pre-selected: a signature without a package is refused, before the RPC', async () => {
+    lookupResult = { data: openRow(), error: null };
+    const res = await sign(validBody);
+    expect(res.status).toBe(409);
+    expect(rpc).not.toHaveBeenCalled();
+  });
+
+  it('nothing pre-selected: the chosen package signs at its snapshot price', async () => {
+    lookupResult = { data: openRow(), error: null };
+    const res = await sign({ ...validBody, tierSlug: 'premium', addons: [] });
+    expect(res.status).toBe(200);
+    expect(rpcArgs()).toMatchObject({ p_tier_slug: 'premium', p_addons: ['whatsapp-support', 'not-vat-registered'] });
+  });
+
   it('a page loaded before PR 3 (no tierSlug) signs the pre-selected package as stored', async () => {
     lookupResult = { data: optionsRow(), error: null };
     await sign(validBody);

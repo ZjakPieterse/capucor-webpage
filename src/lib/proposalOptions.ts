@@ -265,7 +265,10 @@ export function createdEmailContent(options: ProposalOption[]): {
     options: options.map((o) => ({
       tierName: tierDisplayName(o.tier_slug),
       monthlyZAR: optionMonthly(o, o.default_addons),
-      preselected: o === pre,
+      // Nothing is marked on a proposal sent with nothing pre-selected
+      // (build-a-plan E4, Zjak 2026-12-02); preselectedOption falls back to
+      // the first package only for the lines below.
+      preselected: o === pre && (o.preselected === true || options.length === 1),
       recommended: o.recommended === true,
       current: o.current === true,
     })),

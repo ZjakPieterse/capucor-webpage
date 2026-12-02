@@ -71,8 +71,12 @@ export interface OptionsInput {
   brackets: Record<string, number>;
   /** The packages to offer, in display order (Basic, Pro, Premium; or payroll-only alone). */
   tierSlugs: string[];
-  /** The visitor's package, pre-selected. Must be one of tierSlugs. */
-  preselectedTier: string;
+  /**
+   * The package the proposal opens on. Must be one of tierSlugs when given.
+   * Null: nothing is pre-selected and the client must choose (build-a-plan
+   * E4, Zjak 2026-12-02); then recommendedTier is required.
+   */
+  preselectedTier: string | null;
   /** The visitor's add-on tokens (incl. answer-driven scope flags). */
   addons: string[];
   /** Staff builder (PR 4): the package marked Recommended, if any. */
@@ -82,7 +86,16 @@ export interface OptionsInput {
 }
 
 export type OptionsResult =
-  | { ok: true; options: ProposalOption[]; preselected: ProposalOption }
+  | {
+      ok: true;
+      options: ProposalOption[];
+      /**
+       * The option the single-package columns (tier_slug, addons, totals)
+       * hold until signing overwrites them with the client's choice: the
+       * pre-selected one, else the recommended one.
+       */
+      stored: ProposalOption;
+    }
   | { ok: false; error: string; status: number };
 
 /**
@@ -134,9 +147,12 @@ export async function priceProposalOptions(
       ...(tierSlug === input.currentTier && { current: true }),
     });
   }
-  const preselected = options.find((o) => o.preselected);
-  if (!preselected) return { ok: false, error: 'Choose a package', status: 422 };
-  return { ok: true, options, preselected };
+  const stored =
+    input.preselectedTier === null
+      ? options.find((o) => o.recommended)
+      : options.find((o) => o.preselected);
+  if (!stored) return { ok: false, error: 'Choose a package', status: 422 };
+  return { ok: true, options, stored };
 }
 
 export async function priceProposalSelection(

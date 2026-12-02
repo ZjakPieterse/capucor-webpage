@@ -515,6 +515,43 @@ describe('POST /api/proposals', () => {
     expect(owner).toContain('+2 other options: Basic R\u00a01\u00a0175, Premium R\u00a02\u00a0475');
   });
 
+  it('21d. no package sent (build-a-plan E4): three packages, none pre-selected, Pro recommended', async () => {
+    const { tierSlug: _omit, ...body } = validBody;
+    const res = await POST(makeJsonRequest('http://test/api/proposals', body));
+    expect(res.status).toBe(200);
+    const p = proposalInsert.mock.calls[0]![0] as Record<string, unknown>;
+    const options = p.options as { tier_slug: string; base_monthly_zar: number; preselected?: boolean; recommended?: boolean }[];
+    expect(options.map((o) => o.tier_slug)).toEqual(['basic', 'pro', 'premium']);
+    expect(options.map((o) => o.base_monthly_zar)).toEqual([1175, 1550, 2475]);
+    expect(options.some((o) => o.preselected)).toBe(false);
+    expect(options.filter((o) => o.recommended).map((o) => o.tier_slug)).toEqual(['pro']);
+    // The columns hold Pro as a placeholder until signing overwrites them.
+    expect(p).toMatchObject({ tier_slug: 'pro', recommended_tier: 'pro', addons: [], total_charge_zar: 1550 });
+    const lead = leadInsert.mock.calls[0]![0] as { config: Record<string, unknown> };
+    expect(lead.config.tier).toBeNull();
+
+    const html = sendEmailMock.mock.calls[0]![0].message.html as string;
+    expect(html).toMatch(/Pro<span[^>]*> \(recommended\)<\/span><\/td>[\s\S]*R\u00a01\u00a0550 a month/);
+    expect(html).not.toContain('your choice');
+    expect(html).not.toContain('font-weight:700;">Pro');
+    expect(html).toContain('>Choose and sign</a>');
+    const owner = sendEmailMock.mock.calls[1]![0].message.text as string;
+    expect(owner).toContain(
+      'Packages (the client chooses when signing): Basic R\u00a01\u00a0175, Pro (recommended) R\u00a01\u00a0550, Premium R\u00a02\u00a0475',
+    );
+    expect(owner).not.toMatch(/their choice|Total monthly charge/);
+  });
+
+  it('21e. a page loaded before E4 that still sends a package keeps it pre-selected, nothing recommended', async () => {
+    const res = await POST(makeJsonRequest('http://test/api/proposals', { ...validBody, tierSlug: 'basic' }));
+    expect(res.status).toBe(200);
+    const p = proposalInsert.mock.calls[0]![0] as Record<string, unknown>;
+    const options = p.options as { tier_slug: string; preselected?: boolean; recommended?: boolean }[];
+    expect(options.filter((o) => o.preselected).map((o) => o.tier_slug)).toEqual(['basic']);
+    expect(options.some((o) => o.recommended)).toBe(false);
+    expect(p).toMatchObject({ tier_slug: 'basic', recommended_tier: null });
+  });
+
   it('22. the withdrawn Xero-invoicing answer adds nothing on Basic (decision 2026-10-06)', async () => {
     const res = await POST(
       makeJsonRequest('http://test/api/proposals', {

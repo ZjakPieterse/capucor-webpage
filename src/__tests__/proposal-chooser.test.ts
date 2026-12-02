@@ -64,6 +64,24 @@ describe('ProposalChooser', () => {
     expect(html).not.toMatch(/Sign &amp; accept|View &amp; sign/);
   });
 
+  it('nothing pre-selected (build-a-plan E4): no package chosen, Pro recommended, no extras, proposal or signature yet', () => {
+    const html = render(
+      [opt('basic', 4000), { ...opt('pro', 5750), recommended: true }, opt('premium', 8900)].map((option) => ({
+        option,
+        fairUsage: [],
+      })),
+      ['accounting', 'bookkeeping'],
+    );
+    expect(html.match(/role="radio"/g)).toHaveLength(3);
+    expect(html).not.toContain('aria-checked="true"');
+    // The first card is the group's one tab stop.
+    expect(html.match(/tabindex="0"/g)).toHaveLength(1);
+    expect(html).toContain('Recommended');
+    expect(html).not.toContain('Your choice');
+    expect(html).toContain('Choose a package to see your proposal and sign.');
+    expect(html).not.toMatch(/Optional extras|Your proposal|Total monthly charge|Accept and sign| package<\/span>/);
+  });
+
   it('payroll only: one package, no choice and no extras (approved layout)', () => {
     const payroll: ProposalOption = {
       tier_slug: 'payroll-only',
