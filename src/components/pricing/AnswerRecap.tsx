@@ -3,14 +3,15 @@
 import { Pencil } from 'lucide-react';
 import { formatBandLabel } from '@/lib/pricing';
 import { ANSWER_RECAP_HEADING } from '@/config/calculatorCopy';
-import type { Bracket, BracketValue, CalculatorAnswers, CalculatorStep } from '@/types';
+import type { BusinessField } from './BusinessStep';
+import type { Bracket, BracketValue, CalculatorAnswers } from '@/types';
 
 interface AnswerRecapProps {
   brackets: Bracket[];
   selectedBrackets: Record<string, BracketValue>;
   answers: CalculatorAnswers;
-  /** Opens the question behind a chip; the calculator returns to the packages after it. */
-  onEdit: (step: CalculatorStep) => void;
+  /** Opens the business form at the field behind a chip. */
+  onEdit: (field: BusinessField) => void;
 }
 
 function bandLabel(brackets: Bracket[], slug: string, value: BracketValue | undefined): string | null {
@@ -25,14 +26,16 @@ function bandLabel(brackets: Bracket[], slug: string, value: BracketValue | unde
 // A quiet brief between hairlines, not bordered pills (package-page feedback,
 // 2026-10-13): the values name themselves, so there are no per-item labels.
 export function AnswerRecap({ brackets, selectedBrackets, answers, onEdit }: AnswerRecapProps) {
-  const revenue = bandLabel(brackets, 'accounting', selectedBrackets.accounting);
-  const transactions = bandLabel(brackets, 'bookkeeping', selectedBrackets.bookkeeping);
+  // Payroll only asks the headcount alone; a band left from the other plan is not shown.
+  const accounting = answers.needsAccounting !== false;
+  const revenue = accounting ? bandLabel(brackets, 'accounting', selectedBrackets.accounting) : null;
+  const transactions = accounting ? bandLabel(brackets, 'bookkeeping', selectedBrackets.bookkeeping) : null;
   const employees = bandLabel(brackets, 'payroll', selectedBrackets.payroll);
 
-  const chips: { step: CalculatorStep; text: string; question: string }[] = [];
+  const chips: { step: BusinessField; text: string; question: string }[] = [];
   if (revenue) chips.push({ step: 'revenue', text: `${revenue} revenue`, question: 'annual revenue' });
   if (transactions) chips.push({ step: 'transactions', text: transactions, question: 'monthly transactions' });
-  if (answers.vatRegistered !== null) {
+  if (answers.needsAccounting !== false && answers.vatRegistered !== null) {
     chips.push({
       step: 'vat',
       text: answers.vatRegistered ? 'VAT-registered' : 'Not VAT-registered',

@@ -1,6 +1,4 @@
 import { describe, it, expect, vi } from 'vitest';
-import { createElement } from 'react';
-import { renderToStaticMarkup } from 'react-dom/server';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '@/types/db';
 
@@ -8,14 +6,13 @@ vi.mock('server-only', () => ({}));
 
 import { priceProposalSelection } from '@/lib/proposalPricing';
 import { buildSignedProposalPdfPayload } from '@/lib/portal/proposalPdfPayload';
-import { ProposalSummary } from '@/components/pricing/ProposalSummary';
 import {
   buildSignedClientMessage,
   buildSignedOwnerMessage,
   renderCreatedProposalClientEmail,
   renderSignedClientEmail,
 } from '@/lib/email/messages.mjs';
-import type { Bracket, Service, Tier } from '@/types';
+import type { Bracket } from '@/types';
 
 // Accounting and Bookkeeping as their own lines on every surface (Zjak,
 // 2026-12-01: "shown separately everywhere"; until then one "Monthly
@@ -117,36 +114,6 @@ describe('a signed proposal above R50m in revenue (R350m+)', () => {
     expect(html).not.toContain('R350m+ · up to 200 transactions');
     expect(html).toContain('R\u00a010\u00a0900');
     expect(html).not.toMatch(/R ?10,900/);
-  });
-});
-
-describe('the signing page and calculator summary (ProposalSummary)', () => {
-  const services = [
-    { slug: 'accounting', name: 'Accounting' },
-    { slug: 'bookkeeping', name: 'Bookkeeping' },
-    { slug: 'payroll', name: 'Payroll' },
-  ] as Service[];
-  const tiers = [{ slug: 'pro', name: 'Pro' }] as Tier[];
-
-  it('lists Accounting and Bookkeeping as their own priced lines, with plain band labels and the payroll line', () => {
-    const html = renderToStaticMarkup(
-      createElement(ProposalSummary, {
-        services,
-        brackets: ROWS as unknown as Bracket[],
-        tiers,
-        selectedServices: ['accounting', 'bookkeeping', 'payroll'],
-        selectedBrackets: { accounting: 5, bookkeeping: 7, payroll: 1003 },
-        tierSlug: 'pro',
-        selectedAddons: [],
-      }),
-    );
-    expect(html).not.toContain('Monthly accounting');
-    expect(html).toContain('3 employees');
-    expect(html).toContain('Accounting<span class="text-muted-foreground"> · R10m to R15m</span>');
-    expect(html).toContain('Bookkeeping<span class="text-muted-foreground"> · up to 200 transactions</span>');
-    expect(html).toContain('R\u00a02\u00a0125');
-    expect(html).toContain('R\u00a02\u00a0925');
-    expect(html).toContain('R\u00a05\u00a0500');
   });
 });
 

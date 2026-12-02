@@ -9,6 +9,8 @@ interface AnimatedPriceProps {
   size?: 'lg' | 'base';
   className?: string;
   duration?: number;
+  /** Count up from this figure on first show (the packages arriving, build-a-plan E4). */
+  countFrom?: number;
 }
 
 export function AnimatedPrice({
@@ -16,10 +18,13 @@ export function AnimatedPrice({
   size = 'base',
   className,
   duration = 0.5,
+  countFrom,
 }: AnimatedPriceProps) {
   const ref = useRef<HTMLSpanElement>(null);
-  const prevRef = useRef(amount);
+  const prevRef = useRef(countFrom ?? amount);
   const reduceMotion = useReducedMotion();
+  // Reduced motion shows the final figure from the first paint.
+  const first = reduceMotion || countFrom === undefined ? amount : countFrom;
 
   useEffect(() => {
     if (!ref.current) return;
@@ -67,7 +72,7 @@ export function AnimatedPrice({
           ref={ref}
           className="text-[2.5rem] font-bold tracking-[-0.03em] tabular-nums leading-none"
         >
-          {formatZARNumber(amount)}
+          {formatZARNumber(first)}
         </span>
       </span>
     );
@@ -80,7 +85,7 @@ export function AnimatedPrice({
         ref={ref}
         className="text-base font-semibold tabular-nums"
       >
-        {formatZARNumber(amount)}
+        {formatZARNumber(first)}
       </span>
     </span>
   );

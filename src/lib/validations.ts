@@ -81,7 +81,11 @@ export const ProposalRequestSchema = z.object({
   // Calculator config — integer brackets only, no enterprise
   services: z.array(z.string().min(1)).min(1, 'Select at least one service'),
   brackets: z.record(z.string(), z.number().int().nonnegative()),
-  tierSlug: z.string().min(1, 'Choose a package'),
+  // The package. Since build-a-plan E4 (Zjak, 2026-12-02) the accounting plan
+  // sends none: the proposal carries Basic, Pro and Premium with nothing
+  // pre-selected and the client chooses while signing. Payroll only sends
+  // 'payroll-only'; a page loaded before E4 still sends the visitor's package.
+  tierSlug: z.string().min(1, 'Choose a package').optional(),
   // Optional add-ons, as tokens: a slug, or "slug:count" for a per-unit add-on
   // (e.g. "personal-tax:2"). The route whitelists slugs against PRICING_ADDONS
   // (config/tiers.ts) before pricing them.

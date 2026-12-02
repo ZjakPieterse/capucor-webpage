@@ -180,7 +180,13 @@ export async function POST(req: NextRequest) {
   let addons = addonSlugsFromStored(row.addons, row.id);
   let expectedTotalZAR = Number(row.total_charge_zar);
   if (options) {
-    const option = options.find((o) => o.tier_slug === (input.tierSlug ?? row.tier_slug));
+    // A proposal sent with nothing pre-selected (build-a-plan E4, Zjak
+    // 2026-12-02) stores a placeholder package until signing: the signer must
+    // name the package, never fall back to the stored one.
+    const mustChoose = options.length > 1 && !options.some((o) => o.preselected);
+    const option = options.find(
+      (o) => o.tier_slug === (input.tierSlug ?? (mustChoose ? undefined : row.tier_slug)),
+    );
     if (!option) {
       return NextResponse.json(
         { error: REFUSAL_RESPONSES.invalid_choice.error },

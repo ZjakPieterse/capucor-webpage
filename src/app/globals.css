@@ -1505,7 +1505,7 @@
 @media all {
   /* [data-hover-wait]: a Yes / No step that has just appeared under a resting
      pointer shows no hover until the pointer moves, so the choice under it
-     never looks pre-selected (QuestionStep.tsx). */
+     never looks pre-selected (no current user since build-a-plan E4). */
   :not([data-hover-wait]) > .service-card:not(.is-selected):hover {
     transform: translateY(-3px);
     border-color: color-mix(in oklch, var(--primary) 45%, var(--border));
@@ -1514,68 +1514,6 @@
   }
 }
 
-/* Centred on the card's 40 px icon row: the card padding plus 6 px
-   (Zjak, 2026-10-18: neat alignment on the add-on cards). */
-.service-card-toggle {
-  position: absolute;
-  top: 1.375rem;
-  right: 1rem;
-  width: 1.75rem;
-  height: 1.75rem;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: var(--radius-full);
-  border: 1.5px solid color-mix(in oklch, var(--primary) 55%, transparent);
-  color: color-mix(in oklch, var(--primary) 80%, var(--foreground));
-  background: color-mix(in oklch, var(--card) 80%, transparent);
-  font-size: 1rem;
-  line-height: 1;
-  font-weight: 400;
-  transition:
-    background-color 180ms ease,
-    border-color 180ms ease,
-    color 180ms ease,
-    transform 180ms cubic-bezier(0.16, 1, 0.3, 1),
-    box-shadow 180ms ease;
-  pointer-events: none;
-}
-
-/* Slim horizontal cards (e.g. the add-on toggle) centre the toggle on the row
-   instead of pinning it to the top corner. Uses margin-top rather than a
-   translateY transform so the selection pop animation's scale() keyframes
-   don't clobber the centering mid-animation. */
-@media (min-width: 640px) {
-  .service-card-toggle {
-    top: 1.625rem;
-    right: 1.25rem;
-  }
-}
-
-.service-card-toggle--center {
-  top: 50%;
-  margin-top: -0.875rem;
-}
-
-.service-card-toggle.is-selected {
-  background: var(--primary);
-  border-color: var(--primary);
-  color: var(--primary-foreground);
-  /* No halo: the selected add-on is the border and this filled tick (E1). */
-  animation: service-card-toggle-pop 180ms cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-@keyframes service-card-toggle-pop {
-  0% {
-    transform: scale(0.6);
-  }
-  60% {
-    transform: scale(1.08);
-  }
-  100% {
-    transform: scale(1);
-  }
-}
 
 /* CTA: armed state. Once the user has met the precondition (every scope
    question answered on Step 1, a tier on Step 2) the primary button gains
@@ -1635,17 +1573,9 @@
   background: color-mix(in oklch, var(--primary) 8%, transparent);
 }
 
-/* Scope questions (calculator step 1). */
-
-/* Dropdown trigger gains a primary tint once the line is configured. */
-.scope-trigger.is-set {
-  border-color: color-mix(in oklch, var(--primary) 45%, transparent);
-  background: color-mix(in oklch, var(--primary) 8%, transparent);
-}
-
-/* Touch: give the dropdown a press affordance in place of hover. */
+/* Touch: press affordances in place of hover. */
 @media (hover: none) and (pointer: coarse) {
-  .scope-trigger:active {
+  .field-trigger:active {
     transform: scale(0.99);
   }
 
@@ -1875,7 +1805,7 @@
   }
 }
 
-/* Package cards in the service cards' language (Step2Tiers.tsx, Zjak
+/* Package cards in the service cards' language (PackagesStep.tsx, Zjak
    2026-10-13). The lit top edge is a real element, not ::after, because the
    recommended card's glow already uses .popular-card::after. */
 .tier-card-edge {
@@ -1910,34 +1840,6 @@
   );
 }
 
-/* The package card's one control (Step2Tiers.tsx, design review D2): the
-   real button stays static so its ::after covers the whole card (the article
-   is the positioned ancestor), keeping the whole card clickable. The visible
-   button look sits above it so its own hover lift and shine still fire. Focus
-   shows on the card, as when the card itself was the button. */
-.tier-card-choose {
-  position: static;
-  cursor: pointer;
-}
-
-.tier-card-choose::after {
-  content: "";
-  position: absolute;
-  /* -2px: the card border selects too, as when the card was the button. */
-  inset: -2px;
-  z-index: 1;
-  border-radius: 1rem;
-}
-
-.tier-card-choose > span {
-  z-index: 2;
-}
-
-.tier-card:has(.tier-card-choose:focus-visible) {
-  outline: 3px solid color-mix(in oklch, var(--ring) 50%, transparent);
-  outline-offset: 2px;
-}
-
 .tier-card .tier-icon {
   width: 44px;
   height: 44px;
@@ -1947,8 +1849,7 @@
 /* No backdrop blur on the package cards (Zjak, 2026-10-25: the step scrolled
    unevenly). Under the fixed page background every scroll frame re-blurred
    all three cards; their fill is mostly opaque over a smooth gradient, so the
-   blur showed next to nothing. The card's outline button drops its blur in
-   Step2Tiers.tsx. */
+   blur showed next to nothing. */
 .tier-card.premium-glass {
   backdrop-filter: none;
 }
@@ -2411,3 +2312,206 @@ html.lenis {
   overflow: hidden;
 }
 
+
+/* ─── Pricing calculator, build-a-plan E4 (Zjak, 2026-12-02) ─────────────────
+   Step 0: title-only plan tiles with a light that follows the pointer, a tick
+   and glow on choice. Step 1: one field per line, dropdowns and switches.
+   Hover rules live here, never as inline Tailwind (design-system.md). */
+.plan-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.875rem;
+}
+@media (min-width: 640px) {
+  .plan-grid { gap: 1.25rem; }
+}
+/* Ready for a third plan (Annual only, not built). */
+@media (min-width: 768px) {
+  .plan-grid.is-three { grid-template-columns: repeat(3, 1fr); }
+}
+.plan-tile {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  min-height: 10.5rem;
+  padding: 1.5rem 1rem;
+  border-radius: 1.25rem;
+  border: 2px solid color-mix(in oklch, var(--foreground) 10%, transparent);
+  color: var(--foreground);
+  outline: none;
+  cursor: pointer;
+  transition:
+    transform 320ms cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 320ms ease,
+    border-color 260ms ease,
+    box-shadow 320ms ease;
+}
+@media (min-width: 640px) {
+  .plan-tile { min-height: 13rem; gap: 1.25rem; }
+}
+.plan-tile::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, color-mix(in oklch, var(--primary) 55%, transparent), transparent);
+  opacity: 0.45;
+  transition: opacity 300ms ease;
+}
+.plan-glow {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 300ms ease;
+  background: radial-gradient(
+    220px circle at var(--mx, 50%) var(--my, 50%),
+    color-mix(in oklch, var(--primary) 14%, transparent),
+    transparent 70%
+  );
+}
+.plan-icon {
+  transform: scale(1.25);
+  transition: transform 350ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+@media (min-width: 640px) {
+  .plan-icon { transform: scale(1.45); }
+}
+.plan-title {
+  position: relative;
+  font-size: 1.0625rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  text-align: center;
+  line-height: 1.25;
+}
+@media (min-width: 640px) {
+  .plan-title { font-size: 1.25rem; }
+}
+.plan-tick {
+  position: absolute;
+  top: 0.875rem;
+  right: 0.875rem;
+  display: grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 999px;
+  background: var(--primary);
+  color: var(--primary-foreground);
+  transform: scale(0);
+  transition: transform 300ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.plan-tile:focus-visible {
+  border-color: var(--ring);
+  box-shadow: 0 0 0 3px color-mix(in oklch, var(--ring) 45%, transparent);
+}
+.plan-tile:focus-visible .plan-glow { opacity: 1; }
+@media all {
+  .plan-tile:hover { border-color: color-mix(in oklch, var(--primary) 40%, transparent); }
+  .plan-tile:hover .plan-glow { opacity: 1; }
+}
+.plan-tile[aria-checked="true"] {
+  border-color: var(--primary);
+  box-shadow:
+    0 0 0 1px color-mix(in oklch, var(--primary) 40%, transparent),
+    0 18px 50px -18px color-mix(in oklch, var(--primary) 55%, transparent);
+}
+.plan-tile[aria-checked="true"]::before,
+.plan-tile[aria-checked="true"] .plan-glow { opacity: 1; }
+.plan-tile[aria-checked="true"] .plan-tick { transform: scale(1); }
+.plan-tile[aria-checked="true"] .plan-icon { transform: scale(1.6); }
+.plan-tile.is-dimmed { opacity: 0.35; transform: scale(0.97); }
+
+/* Step 1: a filled dropdown reads as answered in neutral tones (cyan is for
+   act, focus and selection only). */
+.field-trigger.is-set {
+  color: var(--foreground);
+  border-color: color-mix(in oklch, var(--foreground) 22%, transparent);
+}
+.field-row.is-disabled .field-label { opacity: 0.45; }
+.field-row { transition: opacity 300ms ease; }
+.switch-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  width: 100%;
+  min-height: 3.5rem;
+  padding: 0 1rem;
+  border-radius: 0.75rem;
+  border: 2px solid var(--border);
+  background: color-mix(in oklch, var(--card) 40%, transparent);
+  font-size: 1rem;
+  font-weight: 500;
+  text-align: left;
+  color: var(--foreground);
+  outline: none;
+  cursor: pointer;
+  transition: border-color 250ms ease, background-color 250ms ease;
+}
+@media all {
+  .switch-row:hover { background: color-mix(in oklch, var(--input) 50%, transparent); }
+}
+.switch-row:focus-visible {
+  border-color: var(--ring);
+  box-shadow: 0 0 0 3px color-mix(in oklch, var(--ring) 50%, transparent);
+}
+.switch-row[aria-checked="true"] {
+  border-color: color-mix(in oklch, var(--primary) 55%, transparent);
+  background: color-mix(in oklch, var(--primary) 8%, transparent);
+}
+.switch-track {
+  position: relative;
+  flex-shrink: 0;
+  width: 46px;
+  height: 26px;
+  border-radius: 999px;
+  background: color-mix(in oklch, var(--foreground) 16%, transparent);
+  transition: background-color 250ms ease;
+}
+.switch-track::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.4);
+  transition: transform 300ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.switch-row[aria-checked="true"] .switch-track { background: var(--primary); }
+.switch-row[aria-checked="true"] .switch-track::after { transform: translateX(20px); }
+
+/* Step 2: cards rise in, staggered; the phone bar carries the one email button. */
+.tier-in { animation: tier-in 600ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+@keyframes tier-in {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: none; }
+}
+.packages-mobile-cta {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 40;
+  padding: 0.75rem 1rem calc(0.75rem + env(safe-area-inset-bottom));
+  background: color-mix(in oklch, var(--background) 88%, transparent);
+  backdrop-filter: blur(18px);
+  border-top: 1px solid color-mix(in oklch, var(--foreground) 10%, transparent);
+}
+@media (min-width: 768px) {
+  .packages-mobile-cta { display: none; }
+}
+@media (max-width: 767px) {
+  .packages-inline-cta { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .plan-tile, .plan-icon, .plan-tick, .switch-track::after { transition: none; }
+  .tier-in { animation: none; }
+}

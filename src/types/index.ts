@@ -55,19 +55,9 @@ export interface PricingData {
   tiers: Tier[];
 }
 
-// One screen per value (calculator-v2 wizard); the order is in
-// lib/calculatorFlow.ts.
-export type CalculatorStep =
-  // The choice of two calculators (proposal-journey §1, 2026-11-30).
-  | 'plan'
-  | 'revenue'
-  | 'transactions'
-  | 'vat'
-  | 'payroll'
-  | 'employees'
-  | 'package'
-  | 'addons'
-  | 'review';
+// The three /pricing screens (build-a-plan E4, Zjak 2026-12-02); the order
+// is in lib/calculatorFlow.ts.
+export type CalculatorStep = 'plan' | 'business' | 'packages';
 
 // The two calculators /pricing opens on (proposal-journey §1). Stored as
 // answers.needsAccounting (true = accounting), which the server already reads.
@@ -92,9 +82,6 @@ export interface PricingState {
   selectedServices: Set<string>;
   selectedBrackets: Record<string, BracketValue>;
   answers: CalculatorAnswers;
-  selectedTier: string | null;
-  // Optional flat-fee add-ons (PRICING_ADDONS slugs), chosen in the add-ons step.
-  selectedAddons: string[];
 }
 
 // No SubscriptionStatus / SubscriptionSummary here: they described the portal's

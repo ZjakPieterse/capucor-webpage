@@ -96,9 +96,15 @@ export function ProposalChooser({
   note = null,
   renewal = null,
 }: ChooserProps) {
-  const initial = options.find((o) => o.option.preselected) ?? options[0]!;
-  const [tierSlug, setTierSlug] = useState(initial.option.tier_slug);
-  const current = options.find((o) => o.option.tier_slug === tierSlug) ?? initial;
+  // The package the page opens on. A calculator proposal sent with nothing
+  // pre-selected (build-a-plan E4, Zjak 2026-12-02) opens with no choice: the
+  // extras, the proposal and the signature appear once the client taps one.
+  const initial = options.find((o) => o.option.preselected) ?? (options.length === 1 ? options[0]! : null);
+  const [tierSlug, setTierSlug] = useState<string | null>(initial?.option.tier_slug ?? null);
+  const chosen = tierSlug === null ? null : (options.find((o) => o.option.tier_slug === tierSlug) ?? null);
+  // Before a choice, the derived values below are worked out on the first
+  // package but nothing that shows them is rendered.
+  const current = chosen ?? options[0]!;
   const option = current.option;
   const choosing = options.length > 1;
   const payrollOnly = option.tier_slug === PAYROLL_ONLY_TIER;
@@ -107,8 +113,9 @@ export function ProposalChooser({
   // Ticked extras, by slug → count (kept across a switch of package; only the
   // prices change). Starts from the visitor's own picks.
   const [ticks, setTicks] = useState<Record<string, number>>(() => {
-    const fixed = new Set(fixedAddonTokens(initial.option));
     const out: Record<string, number> = {};
+    if (!initial) return out;
+    const fixed = new Set(fixedAddonTokens(initial.option));
     for (const token of initial.option.default_addons) {
       if (fixed.has(token)) continue;
       const { slug, quantity } = parseAddonToken(token);
@@ -157,8 +164,9 @@ export function ProposalChooser({
       oa.disconnect();
       ob.disconnect();
     };
-  }, []);
-  const showBar = pastPackages && !signInView;
+    // The sign section mounts with the first choice.
+  }, [chosen !== null]); // eslint-disable-line react-hooks/exhaustive-deps
+  const showBar = chosen !== null && pastPackages && !signInView;
 
   const intro = payrollOnly
     ? `Hi ${header.firstName}, here’s your payroll proposal. Review it, then sign below. There’s no payment up front.`
@@ -173,7 +181,7 @@ export function ProposalChooser({
   return (
     <>
       <div className="document-paper overflow-hidden rounded-2xl border border-border bg-card">
-        <DocumentHeader {...header} tierName={tierName} />
+        <DocumentHeader {...header} tierName={chosen ? tierName : null} />
 
         <div className="space-y-8 p-6 sm:p-8 lg:p-12">
           {renewal ? (
@@ -201,8 +209,8 @@ export function ProposalChooser({
                 {num('Choose your package')}
               </h2>
               <div role="radiogroup" aria-labelledby="choose-package" className="grid gap-3 md:grid-cols-3">
-                {options.map(({ option: o }) => {
-                  const selected = o.tier_slug === option.tier_slug;
+                {options.map(({ option: o }, index) => {
+                  const selected = chosen !== null && o.tier_slug === option.tier_slug;
                   const lead = TIER_CARD_LEAD[o.tier_slug];
                   const cardLines = tierCardLines(o.tier_slug)
                     .filter((l) => l.services.some((s) => services.includes(s)))
@@ -215,13 +223,13 @@ export function ProposalChooser({
                       role="radio"
                       aria-checked={selected}
                       // Radio-group keyboard pattern: one tab stop, arrows move the choice.
-                      tabIndex={selected ? 0 : -1}
+                      tabIndex={selected || (chosen === null && index === 0) ? 0 : -1}
                       onClick={() => setTierSlug(o.tier_slug)}
                       onKeyDown={(e) => {
                         const step = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0;
                         if (!step) return;
                         e.preventDefault();
-                        const i = options.findIndex((x) => x.option.tier_slug === o.tier_slug);
+                        const i = index;
                         const next = options[(i + step + options.length) % options.length]!.option.tier_slug;
                         setTierSlug(next);
                         const group = e.currentTarget.parentElement;
@@ -274,10 +282,13 @@ export function ProposalChooser({
                   );
                 })}
               </div>
+              {chosen === null && (
+                <p className="mt-3 text-sm text-muted-foreground">Choose a package to see your proposal and sign.</p>
+              )}
             </section>
           )}
 
-          {extras.length > 0 && (
+          {chosen !== null && extras.length > 0 && (
             <section aria-labelledby="optional-extras">
               <h2 id="optional-extras" className="mb-1 text-sm font-semibold text-foreground">
                 {num('Optional extras')}
@@ -358,103 +369,107 @@ export function ProposalChooser({
             </section>
           )}
 
-          <section aria-labelledby="your-proposal" className="space-y-8">
-            {(choosing || extras.length > 0) && (
-              <h2 id="your-proposal" className="text-sm font-semibold text-foreground">
-                {num('Your proposal')}
-              </h2>
-            )}
+          {chosen !== null && (
+            <section aria-labelledby="your-proposal" className="space-y-8">
+              {(choosing || extras.length > 0) && (
+                <h2 id="your-proposal" className="text-sm font-semibold text-foreground">
+                  {num('Your proposal')}
+                </h2>
+              )}
 
-            <ScheduleOfServices inclusions={inclusions} fairUsage={current.fairUsage} outOfScope={outOfScope} />
+              <ScheduleOfServices inclusions={inclusions} fairUsage={current.fairUsage} outOfScope={outOfScope} />
 
-            <div>
-              <p className="mb-3 text-sm font-semibold text-foreground">Your fees</p>
-              <div className="rounded-2xl border border-primary/25 bg-primary/[0.04] p-5">
-                <div className="mb-3 flex items-center justify-between gap-3">
-                  <p className="text-xs font-semibold text-muted-foreground">Your subscription</p>
-                  <span className="shrink-0 rounded-md bg-white/[0.06] px-2.5 py-1 text-xs font-semibold text-foreground">
-                    {tierName} package
-                  </span>
-                </div>
-                <ul className="mb-4 space-y-2">
-                  {lines.map((item) => (
-                    <li key={item.slug} className="flex items-start justify-between gap-3 text-base">
-                      <span className="min-w-0">
-                        {item.name}
-                        {item.label ? <span className="text-muted-foreground"> · {item.label}</span> : null}
-                      </span>
-                      <span className="whitespace-nowrap font-medium tabular-nums">{formatZAR(item.price)}</span>
-                    </li>
-                  ))}
-                </ul>
-                <div className="space-y-1.5 border-t border-primary/20 pt-3 text-base">
-                  <div className="flex items-baseline justify-between gap-3">
-                    <span className="min-w-0 font-semibold">Total monthly charge</span>
-                    <span className="shrink-0 whitespace-nowrap text-xl font-bold tracking-tight tabular-nums">
-                      {formatZAR(monthly)}
+              <div>
+                <p className="mb-3 text-sm font-semibold text-foreground">Your fees</p>
+                <div className="rounded-2xl border border-primary/25 bg-primary/[0.04] p-5">
+                  <div className="mb-3 flex items-center justify-between gap-3">
+                    <p className="text-xs font-semibold text-muted-foreground">Your subscription</p>
+                    <span className="shrink-0 rounded-md bg-white/[0.06] px-2.5 py-1 text-xs font-semibold text-foreground">
+                      {tierName} package
                     </span>
                   </div>
-                  <p className="pt-1 text-[11px] text-muted-foreground">
-                    Billed monthly in advance · cancel any time with 30 days&apos; notice
-                  </p>
+                  <ul className="mb-4 space-y-2">
+                    {lines.map((item) => (
+                      <li key={item.slug} className="flex items-start justify-between gap-3 text-base">
+                        <span className="min-w-0">
+                          {item.name}
+                          {item.label ? <span className="text-muted-foreground"> · {item.label}</span> : null}
+                        </span>
+                        <span className="whitespace-nowrap font-medium tabular-nums">{formatZAR(item.price)}</span>
+                      </li>
+                    ))}
+                  </ul>
+                  <div className="space-y-1.5 border-t border-primary/20 pt-3 text-base">
+                    <div className="flex items-baseline justify-between gap-3">
+                      <span className="min-w-0 font-semibold">Total monthly charge</span>
+                      <span className="shrink-0 whitespace-nowrap text-xl font-bold tracking-tight tabular-nums">
+                        {formatZAR(monthly)}
+                      </span>
+                    </div>
+                    <p className="pt-1 text-[11px] text-muted-foreground">
+                      Billed monthly in advance · cancel any time with 30 days&apos; notice
+                    </p>
+                  </div>
                 </div>
-              </div>
-              <FeesNotes tierSlug={option.tier_slug} />
-              {renewal?.startDate ? (
-                <p className="mt-3 text-xs text-muted-foreground">
-                  Your new fee starts on <span className="font-medium text-foreground">{renewal.startDate}</span>. Your
-                  current plan continues until you sign.
-                </p>
-              ) : (
-                <p className="mt-3 text-xs text-muted-foreground">
-                  First payment due: <span className="font-medium text-foreground">{firstPayment.date}</span>
-                  {firstPayment.note && ` ${firstPayment.note}`}
-                </p>
-              )}
-            </div>
-
-            <FeeChangesSection />
-
-            <ResponsibilitiesSection {...responsibilitiesFor(option.tier_slug)} />
-
-            {/* Fees and payment. Bank details are arranged directly at
-                onboarding, never captured on the site. */}
-            {paymentBlock && (
-              <div className="rounded-xl border border-border bg-card/40 p-5">
-                <h3 className="text-base font-semibold">{paymentBlock.heading}</h3>
-                {paymentBlock.paragraphs.map((p, i) => (
-                  <p key={i} className="mt-1.5 text-base leading-relaxed text-foreground">
-                    {p}
+                <FeesNotes tierSlug={option.tier_slug} />
+                {renewal?.startDate ? (
+                  <p className="mt-3 text-xs text-muted-foreground">
+                    Your new fee starts on <span className="font-medium text-foreground">{renewal.startDate}</span>. Your
+                    current plan continues until you sign.
                   </p>
-                ))}
+                ) : (
+                  <p className="mt-3 text-xs text-muted-foreground">
+                    First payment due: <span className="font-medium text-foreground">{firstPayment.date}</span>
+                    {firstPayment.note && ` ${firstPayment.note}`}
+                  </p>
+                )}
               </div>
-            )}
 
-            <div>
-              <p className="mb-3 text-sm font-semibold text-foreground">Terms</p>
-              <TermsBlocks blocks={inlineTerms} />
-              <p className="mt-4 text-xs text-muted-foreground">
-                These are the key points. Read the{' '}
-                <Link href="/terms/engagement" className="text-primary underline underline-offset-2" target="_blank">
-                  full engagement terms
-                </Link>
-                . Signing accepts them in full.
-              </p>
-            </div>
-          </section>
+              <FeeChangesSection />
 
-          <section ref={signRef} id="sign" aria-label="Sign" className="scroll-mt-6">
-            {(choosing || extras.length > 0) && (
-              <h2 className="mb-3 text-sm font-semibold text-foreground">{num('Sign')}</h2>
-            )}
-            <ProposalSignForm
-              token={token}
-              defaultName={defaultName}
-              businessName={header.businessName}
-              tierSlug={option.tier_slug}
-              addons={chosenAddons}
-            />
-          </section>
+              <ResponsibilitiesSection {...responsibilitiesFor(option.tier_slug)} />
+
+              {/* Fees and payment. Bank details are arranged directly at
+                  onboarding, never captured on the site. */}
+              {paymentBlock && (
+                <div className="rounded-xl border border-border bg-card/40 p-5">
+                  <h3 className="text-base font-semibold">{paymentBlock.heading}</h3>
+                  {paymentBlock.paragraphs.map((p, i) => (
+                    <p key={i} className="mt-1.5 text-base leading-relaxed text-foreground">
+                      {p}
+                    </p>
+                  ))}
+                </div>
+              )}
+
+              <div>
+                <p className="mb-3 text-sm font-semibold text-foreground">Terms</p>
+                <TermsBlocks blocks={inlineTerms} />
+                <p className="mt-4 text-xs text-muted-foreground">
+                  These are the key points. Read the{' '}
+                  <Link href="/terms/engagement" className="text-primary underline underline-offset-2" target="_blank">
+                    full engagement terms
+                  </Link>
+                  . Signing accepts them in full.
+                </p>
+              </div>
+            </section>
+          )}
+
+          {chosen !== null && (
+            <section ref={signRef} id="sign" aria-label="Sign" className="scroll-mt-6">
+              {(choosing || extras.length > 0) && (
+                <h2 className="mb-3 text-sm font-semibold text-foreground">{num('Sign')}</h2>
+              )}
+              <ProposalSignForm
+                token={token}
+                defaultName={defaultName}
+                businessName={header.businessName}
+                tierSlug={option.tier_slug}
+                addons={chosenAddons}
+              />
+            </section>
+          )}
         </div>
       </div>
 

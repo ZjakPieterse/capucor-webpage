@@ -40,7 +40,7 @@ import { createdEmailContent, optionMonthly } from '@/lib/proposalOptions';
 import { generateOpaqueToken } from '@/lib/token';
 import { CONSENT_VERSION, CONSENT_LANGUAGE } from '@/lib/consent';
 import { siteConfig } from '@/config/site';
-import { PAYROLL_ONLY_TIER, PROPOSAL_TIER_SLUGS, TIER_ORDER } from '@/config/tiers';
+import { PAYROLL_ONLY_TIER, PROPOSAL_TIER_SLUGS, RECOMMENDED_TIER, TIER_ORDER } from '@/config/tiers';
 import { effectiveAddons } from '@/lib/calculatorFlow';
 import { coreServiceError, parseAddonToken, payrollOnlyError } from '@/lib/pricing';
 import { sendEmail } from '@/lib/email/sendEmail';
@@ -93,7 +93,9 @@ export async function POST(req: NextRequest) {
 
   // Only a package the calculator offers. Before the payroll-only package
   // (2026-10-18) any slug priced at Basic; now an unknown one is refused.
-  if (!PROPOSAL_TIER_SLUGS.includes(parsed.data.tierSlug)) {
+  // No package is the E4 accounting plan: nothing pre-selected, Pro
+  // recommended, the client chooses while signing (Zjak, 2026-12-02).
+  if (parsed.data.tierSlug !== undefined && !PROPOSAL_TIER_SLUGS.includes(parsed.data.tierSlug)) {
     return NextResponse.json({ error: 'Choose a package', field: 'tierSlug' }, { status: 422 });
   }
   const payrollOnly = parsed.data.tierSlug === PAYROLL_ONLY_TIER;
@@ -151,13 +153,16 @@ export async function POST(req: NextRequest) {
     services: input.services,
     brackets: input.brackets,
     tierSlugs: payrollOnly ? [PAYROLL_ONLY_TIER] : [...TIER_ORDER],
-    preselectedTier: input.tierSlug,
+    preselectedTier: input.tierSlug ?? null,
+    recommendedTier: input.tierSlug === undefined ? RECOMMENDED_TIER : null,
     addons,
   });
   if (!priced.ok) {
     return NextResponse.json({ error: priced.error }, { status: priced.status });
   }
-  const { options, preselected } = priced;
+  // The single-package columns hold the pre-selected option, or with nothing
+  // pre-selected the recommended one, until signing overwrites them.
+  const { options, stored: preselected } = priced;
   const addonSlugs = preselected.default_addons;
   const monthlyTotalZAR = optionMonthly(preselected, addonSlugs);
   // Capucor is not VAT-registered: the configured price is the all-in price.
@@ -182,7 +187,7 @@ export async function POST(req: NextRequest) {
         config: {
           services: input.services,
           brackets: input.brackets,
-          tier: input.tierSlug,
+          tier: input.tierSlug ?? null,
           addons: addonSlugs,
           // The VAT answer (it also sets the not-VAT-registered flag above) and
           // the review-step action, for Capucor's reference. A stale page may
@@ -227,6 +232,7 @@ export async function POST(req: NextRequest) {
         brackets: input.brackets,
         tier_slug: preselected.tier_slug,
         addons: addonSlugs,
+        recommended_tier: input.tierSlug === undefined ? RECOMMENDED_TIER : null,
         // Frozen pricing for every package offered (008 header shape).
         options,
         monthly_total_zar: monthlyTotalZAR,
