@@ -11,6 +11,7 @@ import { ProposalChooser, type ChooserOption } from '@/components/proposal/Propo
 import { Button } from '@/components/ui/button';
 import { buildFairUsage, outOfScopeItems } from '@/lib/schedule';
 import { STAFF_NOTE_FROM, parseOptions } from '@/lib/proposalOptions';
+import { pricedForChips } from '@/lib/pricedFor';
 import { priceProposalSelection } from '@/lib/proposalPricing';
 import { siteConfig } from '@/config/site';
 import { firstPaymentDue } from '@/lib/utils';
@@ -258,6 +259,15 @@ export default async function ProposalPage({
     ];
   }
 
+  // "Priced for" chips (decision 4, Zjak 2026-12-02): only what the row
+  // stores — its services, bracket answers and the not-VAT-registered flag.
+  const pricedFor = pricedForChips({
+    services: row.services,
+    selectedBrackets: selectedBrackets,
+    brackets,
+    addons: [...(row.addons ?? []), ...(options?.[0]?.default_addons ?? [])],
+  });
+
   // One anchor for the first payment (gap row 15): the signing day in SA time.
   // Unsigned, that is today, so the date is stated for signing this month, as
   // the proposal email does; the signed PDF dates it from the real signature
@@ -300,6 +310,7 @@ export default async function ProposalPage({
         token={token}
         defaultName={`${row.first_name} ${row.last_name}`.trim()}
         staffIssued={!!row.issued_by}
+        pricedFor={pricedFor}
         note={
           row.issued_by && row.personal_note ? { text: row.personal_note, from: STAFF_NOTE_FROM } : null
         }
