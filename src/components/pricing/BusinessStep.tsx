@@ -12,9 +12,10 @@ import type { Bracket, BracketValue, CalculatorAnswers } from '@/types';
 
 // Step 1 of /pricing, your business (build-a-plan E4, Zjak 2026-12-02): one
 // calm panel, one field per line. Dropdowns, not sliders ("look nice" but not
-// practical); VAT registered and Payroll as switches; Active employees stays
-// in view, greyed, until Payroll is on. No prices here, so nothing starts
-// pre-set. Payroll only asks the headcount alone.
+// practical); VAT registered and Payroll as switches, both on until the visitor
+// switches one off (Zjak, 2 Dec); Active employees stays in view, greyed, while
+// Payroll is off. No prices here, so the dropdowns start empty. Payroll only
+// asks the headcount alone.
 
 /** A field the answer chips on the packages screen can send the visitor back to. */
 export type BusinessField = 'revenue' | 'transactions' | 'vat' | 'payroll' | 'employees';

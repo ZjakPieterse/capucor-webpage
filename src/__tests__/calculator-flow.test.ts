@@ -50,24 +50,26 @@ describe('three screens', () => {
 });
 
 describe('plan tiles', () => {
-  it('Monthly accounting starts both switches off; Payroll only is the payroll Yes', () => {
-    expect(accounting()).toEqual({ needsAccounting: true, vatRegistered: false, needsPayroll: false });
+  it('Monthly accounting starts both switches on (Zjak, 2 Dec); Payroll only is the payroll Yes', () => {
+    expect(accounting()).toEqual({ needsAccounting: true, vatRegistered: true, needsPayroll: true });
     expect(payroll()).toMatchObject({ needsAccounting: false, needsPayroll: true });
   });
 
-  it('back to accounting from Payroll only turns the implied Payroll switch off; accounting keeps its own', () => {
-    expect(answersForPlan('accounting', payroll()).needsPayroll).toBe(false);
-    expect(answersForPlan('accounting', accounting({ needsPayroll: true, vatRegistered: true }))).toMatchObject({
-      needsPayroll: true,
-      vatRegistered: true,
+  it('back to accounting keeps Payroll on from Payroll only, and keeps switches the visitor turned off', () => {
+    expect(answersForPlan('accounting', payroll()).needsPayroll).toBe(true);
+    expect(answersForPlan('accounting', accounting({ needsPayroll: false, vatRegistered: false }))).toMatchObject({
+      needsPayroll: false,
+      vatRegistered: false,
     });
   });
 });
 
 describe('the business form gates the packages', () => {
   it('Monthly accounting needs revenue and transactions; a headcount only with Payroll on', () => {
-    expect(canProceed('business', state(accounting(), { accounting: 3 }))).toBe(false);
-    expect(canProceed('business', state(accounting(), { accounting: 3, bookkeeping: 2 }))).toBe(true);
+    expect(canProceed('business', state(accounting({ needsPayroll: false }), { accounting: 3 }))).toBe(false);
+    expect(canProceed('business', state(accounting({ needsPayroll: false }), { accounting: 3, bookkeeping: 2 }))).toBe(true);
+    // Payroll is on by default, so the headcount is needed until it is switched off.
+    expect(canProceed('business', state(accounting(), { accounting: 3, bookkeeping: 2 }))).toBe(false);
     expect(canProceed('business', state(accounting({ needsPayroll: true }), { accounting: 3, bookkeeping: 2 }))).toBe(false);
     expect(
       canProceed('business', state(accounting({ needsPayroll: true }), { accounting: 3, bookkeeping: 2, payroll: 5 })),
@@ -86,7 +88,7 @@ describe('the business form gates the packages', () => {
 
   it('Payroll off drops payroll even with a headcount remembered; Payroll only drops core bands', () => {
     const brackets = { accounting: 3, bookkeeping: 2, payroll: 5 };
-    expect([...deriveServices(brackets, accounting())]).toEqual(['accounting', 'bookkeeping']);
+    expect([...deriveServices(brackets, accounting({ needsPayroll: false }))]).toEqual(['accounting', 'bookkeeping']);
     expect([...deriveServices(brackets, accounting({ needsPayroll: true }))]).toEqual(['accounting', 'bookkeeping', 'payroll']);
     expect([...deriveServices(brackets, payroll())]).toEqual(['payroll']);
   });
@@ -103,7 +105,7 @@ describe('package card prices (pricing display)', () => {
   it('each package is the sum of its bracket prices, payroll included only when on', () => {
     const sel = { accounting: 3, bookkeeping: 2, payroll: 5 };
     const on = deriveServices(sel, accounting({ needsPayroll: true }));
-    const off = deriveServices(sel, accounting());
+    const off = deriveServices(sel, accounting({ needsPayroll: false }));
     expect(['basic', 'pro', 'premium'].map((t) => packagePrice(on, sel, t, ROWS, []))).toEqual([3175, 3925, 5850]);
     expect(['basic', 'pro', 'premium'].map((t) => packagePrice(off, sel, t, ROWS, []))).toEqual([2425, 3175, 5100]);
   });

@@ -32,9 +32,9 @@ export function parsePlan(value: string | null | undefined): CalculatorPlan | nu
 
 /**
  * The answers once a plan tile is chosen. Payroll only is the payroll Yes.
- * Monthly accounting starts both switches off (VAT registered, Payroll) and
- * keeps a switch only if it was set on the accounting form before (on
- * Payroll only the payroll Yes was implied, never asked).
+ * Monthly accounting starts both switches ON (VAT registered, Payroll; Zjak,
+ * 2026-12-02: the visitor switches off what they don't need) and keeps a
+ * switch as it was if the accounting form was filled before.
  */
 export function answersForPlan(plan: CalculatorPlan, answers: CalculatorAnswers): CalculatorAnswers {
   if (plan === 'payroll') return { ...answers, needsAccounting: false, needsPayroll: true };
@@ -42,8 +42,8 @@ export function answersForPlan(plan: CalculatorPlan, answers: CalculatorAnswers)
   return {
     ...answers,
     needsAccounting: true,
-    vatRegistered: answers.vatRegistered ?? false,
-    needsPayroll: wasAccounting ? (answers.needsPayroll ?? false) : false,
+    vatRegistered: answers.vatRegistered ?? true,
+    needsPayroll: wasAccounting ? (answers.needsPayroll ?? true) : true,
   };
 }
 
