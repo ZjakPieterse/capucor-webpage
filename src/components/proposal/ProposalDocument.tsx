@@ -55,57 +55,48 @@ export function ProposalDocument({
   const inlineTerms = proposalTermsFor(tierSlug).filter((b) => inlineIds.includes(b.id));
 
   return (
-    <article className="document-paper overflow-hidden rounded-2xl border border-border bg-card shadow-[0_1px_2px_#0f172a0f,0_20px_50px_-24px_#0f172a40]">
+    <article className="document-paper overflow-hidden rounded-[14px] border border-border bg-card shadow-[0_1px_2px_#0f172a0f,0_20px_50px_-24px_#0f172a40]">
       <DocumentHeader {...header} tierName={tierName} />
 
-      <div className="space-y-8 p-6 sm:p-8 lg:p-10">
-        <ScheduleOfServices inclusions={inclusions} fairUsage={fairUsage} outOfScope={outOfScope} />
-
-        <div>
-          <p className="mb-3 text-sm font-semibold text-foreground">Your fees</p>
-          <div className="rounded-2xl border border-primary/25 bg-primary/[0.04] p-5">
-            <div className="mb-3 flex items-center justify-between gap-3">
-              <p className="text-xs font-semibold text-muted-foreground">Your subscription</p>
-              <span className="shrink-0 rounded-md bg-primary/[0.06] px-2.5 py-1 text-xs font-semibold text-foreground">
-                {tierName} package
+      {/* Your fees: dotted lines to the total, then the notes and the first
+          payment, all open (decision 1). */}
+      <section aria-label="Your fees" className="px-5 pb-5 pt-5 sm:px-7">
+        <SectionHeading>Your fees</SectionHeading>
+        <ul>
+          {lines.map((item) => (
+            <li key={item.slug} className="flex items-baseline gap-2 py-1.5 text-[15px]">
+              <span className="min-w-0">
+                {item.name}
+                {item.label ? <span className="text-muted-foreground"> · {item.label}</span> : null}
               </span>
-            </div>
-            <ul className="mb-4 space-y-2">
-              {lines.map((item) => (
-                <li key={item.slug} className="flex items-start justify-between gap-3 text-base">
-                  <span className="min-w-0">
-                    {item.name}
-                    {item.label ? <span className="text-muted-foreground"> · {item.label}</span> : null}
-                  </span>
-                  <span className="whitespace-nowrap font-medium tabular-nums">{formatZAR(item.price)}</span>
-                </li>
-              ))}
-            </ul>
-            <div className="space-y-1.5 border-t border-primary/20 pt-3 text-base">
-              <div className="flex items-baseline justify-between gap-3">
-                <span className="min-w-0 font-semibold">Total monthly charge</span>
-                <span className="shrink-0 whitespace-nowrap text-xl font-bold tracking-tight tabular-nums">
-                  {formatZAR(monthly)}
-                </span>
-              </div>
-              <p className="pt-1 text-[11px] text-muted-foreground">
-                Billed monthly in advance · cancel any time with 30 days&apos; notice
-              </p>
-            </div>
-          </div>
-          <FeesNotes tierSlug={tierSlug} />
-          {renewalStart ? (
-            <p className="mt-3 text-xs text-muted-foreground">
-              Your new fee starts on <span className="font-medium text-foreground">{renewalStart}</span>. Your current plan
-              continues until you sign.
-            </p>
-          ) : (
-            <p className="mt-3 text-xs text-muted-foreground">
-              First payment due: <span className="font-medium text-foreground">{firstPayment.date}</span>
-              {firstPayment.note && ` ${firstPayment.note}`}
-            </p>
-          )}
+              <span aria-hidden className="min-w-4 flex-1 -translate-y-1 border-b-[1.5px] border-dotted border-slate-300" />
+              <span className="whitespace-nowrap font-semibold tabular-nums">{formatZAR(item.price)}</span>
+            </li>
+          ))}
+        </ul>
+        <div className="mt-2 flex items-baseline justify-between gap-3 border-t-[1.5px] border-foreground pt-3">
+          <span className="font-semibold">Total monthly charge</span>
+          <span className="whitespace-nowrap text-2xl font-bold tracking-tight tabular-nums">{formatZAR(monthly)}</span>
         </div>
+        <p className="mt-2 text-[12.5px] text-muted-foreground">
+          Billed monthly in advance · cancel any time with 30 days&apos; notice
+        </p>
+        <FeesNotes tierSlug={tierSlug} />
+        {renewalStart ? (
+          <p className="mt-3 text-xs text-muted-foreground">
+            Your new fee starts on <span className="font-medium text-foreground">{renewalStart}</span>. Your current plan
+            continues until you sign.
+          </p>
+        ) : (
+          <p className="mt-3 text-xs text-muted-foreground">
+            First payment due: <span className="font-medium text-foreground">{firstPayment.date}</span>
+            {firstPayment.note && ` ${firstPayment.note}`}
+          </p>
+        )}
+      </section>
+
+      <div className="divide-y divide-border border-t border-border [&>*]:px-5 [&>*]:py-6 sm:[&>*]:px-7">
+        <ScheduleOfServices inclusions={inclusions} fairUsage={fairUsage} outOfScope={outOfScope} />
 
         <FeeChangesSection />
 
@@ -114,10 +105,10 @@ export function ProposalDocument({
         {/* Fees and payment. Bank details are arranged directly at
             onboarding, never captured on the site. */}
         {paymentBlock && (
-          <div className="rounded-xl border border-border bg-card/40 p-5">
-            <h3 className="text-base font-semibold">{paymentBlock.heading}</h3>
+          <div>
+            <SectionHeading>{paymentBlock.heading}</SectionHeading>
             {paymentBlock.paragraphs.map((p, i) => (
-              <p key={i} className="mt-1.5 text-base leading-relaxed text-foreground">
+              <p key={i} className="mt-1.5 text-[15px] leading-relaxed text-foreground">
                 {p}
               </p>
             ))}
@@ -125,9 +116,9 @@ export function ProposalDocument({
         )}
 
         <div>
-          <p className="mb-3 text-sm font-semibold text-foreground">Terms</p>
+          <SectionHeading>Terms</SectionHeading>
           <TermsBlocks blocks={inlineTerms} />
-          <p className="mt-4 text-xs text-muted-foreground">
+          <p className="mt-5 text-sm text-muted-foreground">
             These are the key points. Read the{' '}
             <Link href="/terms/engagement" className="text-primary underline underline-offset-2" target="_blank">
               full engagement terms
@@ -138,4 +129,8 @@ export function ProposalDocument({
       </div>
     </article>
   );
+}
+
+function SectionHeading({ children }: { children: React.ReactNode }) {
+  return <h3 className="mb-3 text-[15px] font-semibold text-foreground">{children}</h3>;
 }

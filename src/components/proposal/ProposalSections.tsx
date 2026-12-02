@@ -9,11 +9,7 @@ import { ALLOWANCE_CHANGE_NOTE } from '@/config/serviceScope';
 // server-only.
 
 function SectionLabel({ children }: { children: React.ReactNode }) {
-  return (
-    <p className="mb-3 text-sm font-semibold text-foreground">
-      {children}
-    </p>
-  );
+  return <h3 className="mb-3 text-[15px] font-semibold text-foreground">{children}</h3>;
 }
 
 // South African calendar day, so "Valid until" matches the proposal email.
@@ -45,36 +41,34 @@ export function DocumentHeader({
   version: number;
 }) {
   return (
-    <div className="border-b border-border bg-primary/[0.04] p-6 sm:p-8 lg:px-12">
-      <div className="flex items-start justify-between gap-4">
-        <div>
-          <ProposalLogo />
-          <p className="mt-4 text-xs font-semibold text-muted-foreground">
-            Proposal &amp; engagement for:
-          </p>
-          <h1 className="mt-1 text-2xl font-semibold tracking-tight sm:text-3xl">{businessName}</h1>
-          <p className="mt-2 text-sm text-muted-foreground">
-            Prepared for {firstName} {lastName}, by Capucor Business Solutions
-          </p>
-          {tierName && (
-            <p className="mt-3 inline-flex items-center rounded-md border border-primary/20 bg-primary/[0.06] px-2.5 py-1 text-xs font-semibold text-primary">
-              {tierName} package
-            </p>
-          )}
-        </div>
+    <div className="border-b border-border">
+      <div className="flex items-center justify-between gap-4 border-b border-border px-5 py-5 sm:px-7">
+        <ProposalLogo />
         {refNumber && (
-          <div className="shrink-0 rounded-lg border border-border bg-card px-3 py-2 text-right">
-            <p className="text-xs font-semibold text-muted-foreground">
-              Reference
+          <div className="shrink-0 text-right text-[12.5px] text-muted-foreground">
+            <p>
+              Reference <span className="font-mono font-semibold text-foreground">{refNumber}</span>
             </p>
-            <p className="font-mono text-xs font-semibold sm:text-sm">{refNumber}</p>
-            {version > 1 && <p className="text-[10px] text-muted-foreground">Revision {version}</p>}
+            {version > 1 && <p>Revision {version}</p>}
+            {sentAt && <p>Prepared {dateZA(sentAt)}</p>}
           </div>
         )}
       </div>
-      <div className="mt-5 flex flex-wrap gap-x-6 gap-y-1 text-xs text-muted-foreground">
-        {sentAt && <span>Prepared {dateZA(sentAt)}</span>}
-        {expiresAt && <span>Valid until {dateZA(expiresAt)}</span>}
+      <div className="px-5 pb-5 pt-5 sm:px-7">
+        <p className="text-xs font-semibold text-muted-foreground">Proposal &amp; engagement for:</p>
+        <p className="mt-1 text-xl font-semibold tracking-tight sm:text-2xl">{businessName}</p>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Prepared for {firstName} {lastName}, by Capucor Business Solutions
+        </p>
+        <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-muted-foreground">
+          {tierName && (
+            <span className="inline-flex items-center rounded-md border border-primary/20 bg-primary/[0.06] px-2.5 py-1 font-semibold text-primary">
+              {tierName} package
+            </span>
+          )}
+          {!refNumber && sentAt && <span>Prepared {dateZA(sentAt)}</span>}
+          {expiresAt && <span>Valid until {dateZA(expiresAt)}</span>}
+        </div>
       </div>
     </div>
   );
@@ -206,7 +200,7 @@ export function TermsBlocks({ blocks }: { blocks: TermsBlock[] }) {
     <div className="space-y-5">
       {blocks.map((block) => (
         <div key={block.id}>
-          <h3 className="text-base font-semibold">{block.heading}</h3>
+          <h4 className="text-base font-semibold">{block.heading}</h4>
           {block.paragraphs.map((p, i) => (
             <p key={i} className="mt-1.5 text-base leading-relaxed text-foreground">
               {p}
