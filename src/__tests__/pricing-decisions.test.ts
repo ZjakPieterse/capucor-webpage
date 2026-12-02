@@ -35,7 +35,7 @@ import {
   tierDisplayName,
 } from '@/config/tiers';
 import { PAYROLL } from '@/config/servicePages';
-import { cumulativeInclusions, reviewInclusions } from '@/lib/schedule';
+import { cumulativeInclusions } from '@/lib/schedule';
 import { CATCHUP_FREE_MONTHS } from '@/config/serviceScope';
 import {
   FEES_NOTES,
@@ -457,7 +457,7 @@ describe('payroll-only package (2026-10-18)', () => {
     expect([...deriveServices(remembered, { needsAccounting: false, needsPayroll: true })]).toEqual(['payroll']);
   });
 
-  it('the review and the signed schedule list the /payroll page items, and only those', () => {
+  it('the signed schedule lists the /payroll page items, and only those', () => {
     const items = PAYROLL.items.map((i) => i.title);
     expect(items).toEqual([
       'Payroll processing and payslips',
@@ -466,10 +466,6 @@ describe('payroll-only package (2026-10-18)', () => {
       'COIDA annual compliance',
     ]);
     expect(cumulativeInclusions(['payroll'], PAYROLL_ONLY_TIER, [])).toEqual(items);
-    expect(reviewInclusions(['payroll'], PAYROLL_ONLY_TIER, [])).toEqual({
-      heading: 'What your Payroll subscription includes',
-      items,
-    });
   });
 
   // Amended by proposal-journey §1 (Zjak, 2026-11-30): the first question
@@ -478,8 +474,8 @@ describe('payroll-only package (2026-10-18)', () => {
     expect(calculatorFlow.FIRST_STEP).toBe('plan');
     expect(calculatorCopy.PLAN_CHOICE_COPY.plans.accounting.title).toBe('Monthly accounting');
     expect(calculatorCopy.PLAN_CHOICE_COPY.plans.payroll.title).toBe('Payroll only');
-    expect(calculatorCopy.PLAN_CHOICE_COPY.other.href).toBe('/contact');
-    expect(calculatorFlow.FIRST_STEP_OF).toEqual({ accounting: 'revenue', payroll: 'employees' });
+    // Build-a-plan E4 (Zjak, 2026-12-02): the tiles open one business form.
+    expect(calculatorFlow.nextStep('plan')).toBe('business');
     expect(calculatorFlow.parsePlan('payroll')).toBe('payroll');
   });
 

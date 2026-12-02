@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { renderCreatedProposalClientEmail } from '@/lib/email/messages.mjs';
-import { PLAN_CHOICE_COPY, QUESTION_COPY } from '@/config/calculatorCopy';
+import { PACKAGES_COPY } from '@/config/calculatorCopy';
 
 // proposal-journey polish PR: site-reviewer N3–N8 and the verifier's notes
 // (PR 6 re-check, 2026-12-01; copy approved by Zjak 2026-12-01).
@@ -73,12 +73,10 @@ describe('N3, N6, N7: the proposal page', () => {
   });
 });
 
-describe('N8: COIDA is annual on the payroll card and question', () => {
-  it('reads monthly PAYE and UIF, annual COIDA', () => {
-    expect(PLAN_CHOICE_COPY.plans.payroll.body).toBe('Payslips, your monthly PAYE and UIF, and your annual COIDA return.');
-    expect(QUESTION_COPY.payroll.why).toBe(
-      'Payslips every month, your monthly PAYE and UIF submissions, and your annual COIDA return.',
-    );
+describe('N8: COIDA is annual on the payroll card', () => {
+  it('reads monthly PAYE and UIF, annual COIDA (E4 Payroll card)', () => {
+    expect(PACKAGES_COPY.payrollLines).toContain('Monthly PAYE and UIF (EMP201)');
+    expect(PACKAGES_COPY.payrollLines).toContain('Annual COIDA return');
   });
 });
 

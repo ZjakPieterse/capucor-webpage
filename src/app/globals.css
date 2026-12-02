@@ -2411,3 +2411,206 @@ html.lenis {
   overflow: hidden;
 }
 
+
+/* ─── Pricing calculator, build-a-plan E4 (Zjak, 2026-12-02) ─────────────────
+   Step 0: title-only plan tiles with a light that follows the pointer, a tick
+   and glow on choice. Step 1: one field per line, dropdowns and switches.
+   Hover rules live here, never as inline Tailwind (design-system.md). */
+.plan-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.875rem;
+}
+@media (min-width: 640px) {
+  .plan-grid { gap: 1.25rem; }
+}
+/* Ready for a third plan (Annual only, not built). */
+@media (min-width: 768px) {
+  .plan-grid.is-three { grid-template-columns: repeat(3, 1fr); }
+}
+.plan-tile {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  min-height: 10.5rem;
+  padding: 1.5rem 1rem;
+  border-radius: 1.25rem;
+  border: 2px solid color-mix(in oklch, var(--foreground) 10%, transparent);
+  color: var(--foreground);
+  outline: none;
+  cursor: pointer;
+  transition:
+    transform 320ms cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 320ms ease,
+    border-color 260ms ease,
+    box-shadow 320ms ease;
+}
+@media (min-width: 640px) {
+  .plan-tile { min-height: 13rem; gap: 1.25rem; }
+}
+.plan-tile::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, color-mix(in oklch, var(--primary) 55%, transparent), transparent);
+  opacity: 0.45;
+  transition: opacity 300ms ease;
+}
+.plan-glow {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 300ms ease;
+  background: radial-gradient(
+    220px circle at var(--mx, 50%) var(--my, 50%),
+    color-mix(in oklch, var(--primary) 14%, transparent),
+    transparent 70%
+  );
+}
+.plan-icon {
+  transform: scale(1.25);
+  transition: transform 350ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+@media (min-width: 640px) {
+  .plan-icon { transform: scale(1.45); }
+}
+.plan-title {
+  position: relative;
+  font-size: 1.0625rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  text-align: center;
+  line-height: 1.25;
+}
+@media (min-width: 640px) {
+  .plan-title { font-size: 1.25rem; }
+}
+.plan-tick {
+  position: absolute;
+  top: 0.875rem;
+  right: 0.875rem;
+  display: grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 999px;
+  background: var(--primary);
+  color: var(--primary-foreground);
+  transform: scale(0);
+  transition: transform 300ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.plan-tile:focus-visible {
+  border-color: var(--ring);
+  box-shadow: 0 0 0 3px color-mix(in oklch, var(--ring) 45%, transparent);
+}
+.plan-tile:focus-visible .plan-glow { opacity: 1; }
+@media all {
+  .plan-tile:hover { border-color: color-mix(in oklch, var(--primary) 40%, transparent); }
+  .plan-tile:hover .plan-glow { opacity: 1; }
+}
+.plan-tile[aria-checked="true"] {
+  border-color: var(--primary);
+  box-shadow:
+    0 0 0 1px color-mix(in oklch, var(--primary) 40%, transparent),
+    0 18px 50px -18px color-mix(in oklch, var(--primary) 55%, transparent);
+}
+.plan-tile[aria-checked="true"]::before,
+.plan-tile[aria-checked="true"] .plan-glow { opacity: 1; }
+.plan-tile[aria-checked="true"] .plan-tick { transform: scale(1); }
+.plan-tile[aria-checked="true"] .plan-icon { transform: scale(1.6); }
+.plan-tile.is-dimmed { opacity: 0.35; transform: scale(0.97); }
+
+/* Step 1: a filled dropdown reads as answered in neutral tones (cyan is for
+   act, focus and selection only). */
+.field-trigger.is-set {
+  color: var(--foreground);
+  border-color: color-mix(in oklch, var(--foreground) 22%, transparent);
+}
+.field-row.is-disabled .field-label { opacity: 0.45; }
+.field-row { transition: opacity 300ms ease; }
+.switch-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  width: 100%;
+  min-height: 3.5rem;
+  padding: 0 1rem;
+  border-radius: 0.75rem;
+  border: 2px solid var(--border);
+  background: color-mix(in oklch, var(--card) 40%, transparent);
+  font-size: 1rem;
+  font-weight: 500;
+  text-align: left;
+  color: var(--foreground);
+  outline: none;
+  cursor: pointer;
+  transition: border-color 250ms ease, background-color 250ms ease;
+}
+@media all {
+  .switch-row:hover { background: color-mix(in oklch, var(--input) 50%, transparent); }
+}
+.switch-row:focus-visible {
+  border-color: var(--ring);
+  box-shadow: 0 0 0 3px color-mix(in oklch, var(--ring) 50%, transparent);
+}
+.switch-row[aria-checked="true"] {
+  border-color: color-mix(in oklch, var(--primary) 55%, transparent);
+  background: color-mix(in oklch, var(--primary) 8%, transparent);
+}
+.switch-track {
+  position: relative;
+  flex-shrink: 0;
+  width: 46px;
+  height: 26px;
+  border-radius: 999px;
+  background: color-mix(in oklch, var(--foreground) 16%, transparent);
+  transition: background-color 250ms ease;
+}
+.switch-track::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.4);
+  transition: transform 300ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.switch-row[aria-checked="true"] .switch-track { background: var(--primary); }
+.switch-row[aria-checked="true"] .switch-track::after { transform: translateX(20px); }
+
+/* Step 2: cards rise in, staggered; the phone bar carries the one email button. */
+.tier-in { animation: tier-in 600ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+@keyframes tier-in {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: none; }
+}
+.packages-mobile-cta {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 40;
+  padding: 0.75rem 1rem calc(0.75rem + env(safe-area-inset-bottom));
+  background: color-mix(in oklch, var(--background) 88%, transparent);
+  backdrop-filter: blur(18px);
+  border-top: 1px solid color-mix(in oklch, var(--foreground) 10%, transparent);
+}
+@media (min-width: 768px) {
+  .packages-mobile-cta { display: none; }
+}
+@media (max-width: 767px) {
+  .packages-inline-cta { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .plan-tile, .plan-icon, .plan-tick, .switch-track::after { transition: none; }
+  .tier-in { animation: none; }
+}

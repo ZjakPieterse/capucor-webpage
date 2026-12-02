@@ -1,62 +1,49 @@
-// Copy for the calculator-v2 wizard (Phase 1). Kept apart from config/tiers.ts,
-// which holds the package definitions.
+// Copy for the /pricing calculator. Kept apart from config/tiers.ts, which
+// holds the package definitions. Build-a-plan E4 (Zjak, 2026-12-02): minimal
+// text, every line below confirmed by Zjak on 2 Dec.
 
-import type { CalculatorPlan, CalculatorStep } from '@/types';
+import { RECOMMENDED_TIER } from '@/config/tiers';
+import type { CalculatorPlan } from '@/types';
 
-// One plain question per screen, with one line on why it matters to the price
-// (calculator journey, 2026-10-25, reversing "no subtexts" of 2026-10-06).
-export interface QuestionCopy {
-  title: string;
-  why: string;
-}
-
-// /pricing opens on two cards, not a question (proposal-journey §1, Zjak
-// 2026-11-30). The card lines are Zjak's; a line under both replaces the old
-// "No to both" screen.
+// Step 0: two title-only tiles (the live list cards felt "very cheap").
+// Annual only is a future third tile; the grid is ready for it.
 export const PLAN_CHOICE_COPY = {
   title: 'What do you need?',
-  why: 'Choose one. A few questions follow, then your price.',
   plans: {
-    accounting: {
-      title: 'Monthly accounting',
-      body: 'Accounting, bookkeeping and tax, with payroll if you need it.',
-    },
-    payroll: {
-      title: 'Payroll only',
-      body: 'Payslips, your monthly PAYE and UIF, and your annual COIDA return.',
-    },
-  } satisfies Record<CalculatorPlan, { title: string; body: string }>,
-  other: { lead: 'Need something else?', action: 'Let’s talk', href: '/contact' },
+    accounting: { title: 'Monthly accounting' },
+    payroll: { title: 'Payroll only' },
+  } satisfies Record<CalculatorPlan, { title: string }>,
 } as const;
 
-// The first screen of each plan links to the other one (proposal-journey §1).
-export const PLAN_SWITCH_COPY: Record<CalculatorPlan, { lead: string; action: string }> = {
-  accounting: { lead: 'Only need payroll?', action: 'Switch to Payroll only' },
-  payroll: { lead: 'Need accounting too?', action: 'Switch to Monthly accounting' },
-};
+// Step 1, your business: one field per line, the live option wording.
+export const BUSINESS_FIELD_COPY = {
+  revenue: 'Annual revenue',
+  transactions: 'Transactions a month',
+  vat: 'VAT registered',
+  payroll: 'Payroll',
+  employees: 'Active employees',
+  placeholder: 'Choose an option',
+  next: 'See your packages',
+  nextPayroll: 'See your price',
+} as const;
 
-export const QUESTION_COPY = {
-  revenue: {
-    title: 'What is your annual revenue?',
-    why: 'Your turnover sets the size of your compliance and reporting work, and so your fee.',
-  },
-  transactions: {
-    title: 'How many transactions do you have each month?',
-    why: 'Count every bank line, invoice, supplier bill and journal. This sets your monthly processing allowance.',
-  },
-  vat: {
-    title: 'Is your business registered for VAT?',
-    why: 'If you are, your VAT returns are included. Your answer does not change the price.',
-  },
-  payroll: {
-    title: 'Do you need payroll services?',
-    why: 'Payslips every month, your monthly PAYE and UIF submissions, and your annual COIDA return.',
-  },
-  employees: {
-    title: 'How many employees are on your payroll?',
-    why: 'Count everyone paid through payroll each month. Your headcount sets the payroll fee.',
-  },
-} satisfies Partial<Record<CalculatorStep, QuestionCopy>>;
+// Step 2, your packages. No package is chosen here: the proposal carries all
+// three and the client chooses and signs from the email.
+export const PACKAGES_COPY = {
+  title: 'Your packages',
+  why: 'Every package covers the essentials. The difference is the level of support and insight.',
+  caption: 'All three packages. Choose and sign from the email.',
+  payrollTitle: 'Your payroll package',
+  payrollWhy: 'One fixed monthly fee for your headcount.',
+  payrollCaption: 'Review and sign from the email.',
+  payrollLines: [
+    'Payslips for every employee, every month',
+    'Monthly PAYE and UIF (EMP201)',
+    'Twice-yearly EMP501 reconciliation',
+    'Annual COIDA return',
+  ],
+  action: 'Email me my proposal',
+} as const;
 
 // Above the packages: the visitor's answers, each tap-to-change, read as a
 // brief rather than filter tags (package-page feedback, 2026-10-13).
@@ -66,7 +53,7 @@ export const ANSWER_RECAP_HEADING = 'Tailored to your business';
 // Pro, not an unproven "Most popular"). Text only, no icon (Zjak, 2026-10-13,
 // when the package pills were removed).
 export const FEATURED_BADGE = 'Recommended';
-export const FEATURED_TIER = 'pro';
+export const FEATURED_TIER = RECOMMENDED_TIER;
 
 // Accounting and Bookkeeping are their own lines on every surface; the core
 // service slugs live in lib/pricing.ts (CORE_SERVICE_SLUGS).
@@ -79,13 +66,9 @@ export const FEATURED_TIER = 'pro';
 // A14). Focus goes to the screen's heading; this adds where the visitor is.
 export const stepAnnouncement = (index: number, total: number) => `Step ${index} of ${total}`;
 
-// Page heading and the one promise above the progress bar on /pricing
-// (tweaks round 2, 2026-10-07).
+// Page heading and its one line, on the first two screens (E4, Zjak 2026-12-02).
 export const PRICING_PAGE_HEADING = 'Build your subscription';
-export const PRICING_PAGE_INTRO = 'A few quick questions, then your price. No sign-up needed.';
-
-// Dropdown placeholder on the bracket questions.
-export const QUESTION_PLACEHOLDER = 'Choose an option';
+export const PRICING_PAGE_INTRO = 'Tell us more about your business. It only takes a few seconds.';
 
 // The packages differ by rhythm, so the side-by-side table shows these rows
 // as a value per package instead of cumulative ticks (a tick for Premium on
@@ -124,21 +107,8 @@ export const RHYTHM_ROWS: RhythmRow[] = [
   },
 ];
 
-// The end of the calculator: one path for every package, Premium included
-// (proposal-journey PR 3; email-only, Zjak 2026-12-01, copy approved the same
-// day). The proposal is only ever emailed; the visitor chooses a package and
-// signs from that email, so the link reaches only someone who can read it.
-// Premium is a firm price and signable (reversing 2026-10-15 #6; the fit
-// check moves to onboarding).
-export const REVIEW_GET_PROPOSAL = {
-  lead: 'Check the details, then we’ll email you your proposal.',
-  title: 'Get your proposal',
-  body: 'We email you your proposal with all three packages priced for your answers. Choose one and sign from that email. It takes about 2 minutes.',
-  // Payroll only is one package (Zjak, 2026-12-01).
-  payrollBody: 'We email you your proposal. Review it and sign from that email. It takes about 2 minutes.',
-  action: 'Email me my proposal',
-} as const;
-
+// The details form behind "Email me my proposal". The proposal is only ever
+// emailed (Zjak, 2026-12-01), so the link reaches only someone who can read it.
 export const PROPOSAL_FORM_COPY = {
   title: 'Get your proposal',
   body: 'Tell us where to send it. You’ll choose your package and sign from the email. No payment required to get started.',
@@ -148,40 +118,6 @@ export const PROPOSAL_FORM_COPY = {
   sentTitle: 'Check your inbox',
   pendingTitle: 'Your proposal is ready',
 } as const;
-
-// Every review lists what the package includes under the price summary, in
-// the comparison table's short wording (Zjak, 2026-10-18); the items come from
-// reviewInclusions in lib/schedule.ts. `packageName` is the display name
-// (Basic, Pro, Premium, Payroll).
-// The included prior months are the last tick in that list, worded as the
-// proposal terms put it (design review F2, Zjak 2026-10-26). Older work is
-// catch-up.
-export const REVIEW_PRIOR_MONTHS_INCLUDED = 'Work for the 3 months before you accept';
-
-export function reviewInclusionsHeading(packageName: string): string {
-  return `What your ${packageName} subscription includes`;
-}
-
-// The review step's "what happens next" list (funnel review F14, 2026-10-08).
-// ⚠️ "No timelines" is reversed (proposal-journey §5, Zjak 2026-11-30): every
-// screen says what happens next AND when. Since PR 3 (Zjak, 2026-12-01) the
-// proposal is only ever emailed, and steps 3-4 match the signed page's steps
-// (SIGNED_NEXT_STEPS in lib/email/messages.mjs). Payment is by EFT until debit
-// orders are rolled out (Zjak, 2026-11-30).
-export const AFTER_YOU_SIGN = [
-  'We email you your proposal. It’s valid for 7 days.',
-  'You choose your package and sign online from that email.',
-  'Within 2 business days we welcome you and book a short onboarding call.',
-  'We send your first invoice, payable by EFT.',
-] as const;
-
-// The same list on the payroll-only path, which has one package (Zjak, 2026-12-01).
-export const AFTER_YOU_SIGN_PAYROLL = [
-  AFTER_YOU_SIGN[0],
-  'You review and sign online from that email.',
-  AFTER_YOU_SIGN[2],
-  AFTER_YOU_SIGN[3],
-] as const;
 
 // The /pricing trust bar. Sentence case, one fact each (funnel review F13,
 // 2026-10-08): "No lock-in contracts" and "Cancel with 30 days' notice" said

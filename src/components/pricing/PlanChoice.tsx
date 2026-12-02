@@ -1,18 +1,23 @@
 'use client';
 
-import { useRef } from 'react';
-import Link from 'next/link';
-import { Check } from 'lucide-react';
+import { useRef, useState } from 'react';
+import { Calculator, Check, Users, type LucideIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { PLAN_CHOICE_COPY } from '@/config/calculatorCopy';
 import type { CalculatorPlan } from '@/types';
 
-// The first screen of /pricing: a choice of two calculators, not a question
-// (proposal-journey §1, Zjak 2026-11-30). Choosing a card moves straight on,
-// like the Yes / No cards; the line under both is the way out for anything
-// the calculator does not price (it replaces the old "No to both" screen).
+// Step 0 of /pricing, "What do you need?" (build-a-plan E4, Zjak 2026-12-02):
+// large title-only tiles, no body text. A soft light follows the pointer; a
+// tap ticks the tile, dims the other and moves on. Annual only will be a
+// third tile (not built yet): the grid takes `is-three`.
 
-const PLANS: CalculatorPlan[] = ['accounting', 'payroll'];
+const PLANS: { plan: CalculatorPlan; Icon: LucideIcon }[] = [
+  { plan: 'accounting', Icon: Calculator },
+  { plan: 'payroll', Icon: Users },
+];
+
+// Long enough to see the tick land before the screen changes (the mock-up).
+const MOVE_ON_MS = 420;
 
 export function PlanChoice({
   value,
@@ -23,27 +28,42 @@ export function PlanChoice({
 }) {
   const copy = PLAN_CHOICE_COPY;
   const buttons = useRef<(HTMLButtonElement | null)[]>([]);
-  // Radiogroup pattern, as the Yes / No cards: one tab stop, arrows move focus.
-  const tabStop = value === 'payroll' ? 1 : 0;
+  // The tile just tapped, ticked while the screen waits to move on.
+  const [picked, setPicked] = useState<CalculatorPlan | null>(null);
+  // The entrance animation's fill would pin transform and opacity, so it is
+  // dropped once played and the dim and lift can run.
+  const [entered, setEntered] = useState(false);
+  const shown = picked ?? value;
+  // Radiogroup pattern: one tab stop, arrows move focus.
+  const tabStop = Math.max(0, PLANS.findIndex((p) => p.plan === shown));
+
+  function choose(plan: CalculatorPlan) {
+    if (picked) return;
+    setPicked(plan);
+    const reduced = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    window.setTimeout(() => onChoose(plan), reduced ? 0 : MOVE_ON_MS);
+  }
+
   function onKeyDown(e: React.KeyboardEvent<HTMLButtonElement>, index: number) {
-    if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) return;
+    const step = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0;
+    if (!step) return;
     e.preventDefault();
-    buttons.current[index === 0 ? 1 : 0]?.focus();
+    buttons.current[(index + step + PLANS.length) % PLANS.length]?.focus();
   }
 
   return (
-    <div className="mx-auto max-w-2xl space-y-6">
-      <div>
-        <h2 tabIndex={-1} data-step-heading className="text-xl sm:text-2xl font-semibold mb-1.5 text-balance outline-none">
-          {copy.title}
-        </h2>
-        <p className="text-sm text-muted-foreground text-pretty">{copy.why}</p>
-      </div>
+    <div className={cn('mx-auto space-y-6', PLANS.length > 2 ? 'max-w-3xl' : 'max-w-2xl')}>
+      <h2
+        tabIndex={-1}
+        data-step-heading
+        className="text-center text-xl sm:text-2xl font-semibold text-balance outline-none"
+      >
+        {copy.title}
+      </h2>
 
-      <div role="radiogroup" aria-label={copy.title} className="grid gap-3 sm:grid-cols-2 sm:gap-4">
-        {PLANS.map((plan, index) => {
-          const card = copy.plans[plan];
-          const isSelected = value === plan;
+      <div role="radiogroup" aria-label={copy.title} className={cn('plan-grid', PLANS.length > 2 && 'is-three')}>
+        {PLANS.map(({ plan, Icon }, index) => {
+          const checked = shown === plan;
           return (
             <button
               key={plan}
@@ -52,42 +72,31 @@ export function PlanChoice({
               }}
               type="button"
               role="radio"
-              aria-checked={isSelected}
+              aria-checked={checked}
               tabIndex={index === tabStop ? 0 : -1}
               onKeyDown={(e) => onKeyDown(e, index)}
-              onClick={() => onChoose(plan)}
-              className={cn(
-                'service-card relative flex items-start gap-3 rounded-2xl border-2 p-5 text-left outline-none',
-                'focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-offset-2',
-                isSelected
-                  ? 'is-selected border-primary bg-primary/10 backdrop-blur-md shadow-lg shadow-primary/10'
-                  : 'border-border bg-card/40 backdrop-blur-md'
-              )}
+              onClick={() => choose(plan)}
+              onPointerMove={(e) => {
+                const r = e.currentTarget.getBoundingClientRect();
+                e.currentTarget.style.setProperty('--mx', `${e.clientX - r.left}px`);
+                e.currentTarget.style.setProperty('--my', `${e.clientY - r.top}px`);
+              }}
+              onAnimationEnd={() => index === PLANS.length - 1 && setEntered(true)}
+              style={entered ? undefined : { animationDelay: `${60 + index * 90}ms` }}
+              className={cn('plan-tile premium-glass', !entered && 'tier-in', picked && !checked && 'is-dimmed')}
             >
-              <span
-                aria-hidden
-                className={cn(
-                  'mt-0.5 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg',
-                  isSelected ? 'bg-primary/15 text-primary' : 'bg-muted text-muted-foreground'
-                )}
-              >
-                {isSelected && <Check className="h-4 w-4" strokeWidth={2.5} />}
+              <span aria-hidden className="plan-glow" />
+              <span aria-hidden className="svc-icon tier-icon plan-icon">
+                <Icon className="h-6 w-6" strokeWidth={1.75} />
               </span>
-              <span>
-                <span className="block font-semibold">{card.title}</span>
-                <span className="mt-1 block text-sm leading-relaxed text-muted-foreground">{card.body}</span>
+              <span className="plan-title">{copy.plans[plan].title}</span>
+              <span aria-hidden className="plan-tick">
+                <Check className="h-3.5 w-3.5" strokeWidth={3} />
               </span>
             </button>
           );
         })}
       </div>
-
-      <p className="text-center text-sm text-muted-foreground">
-        {copy.other.lead}{' '}
-        <Link href={copy.other.href} className="font-medium text-primary underline underline-offset-2">
-          {copy.other.action}
-        </Link>
-      </p>
     </div>
   );
 }

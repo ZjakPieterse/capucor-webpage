@@ -11,11 +11,12 @@ const src = (p: string) => readFileSync(join(process.cwd(), 'src', p), 'utf8');
 describe('calculator split wiring', () => {
   const calc = src('components/pricing/PricingCalculator.tsx');
 
-  it('opens on the plan cards and has no "No to both" screen', () => {
+  it('opens on the plan tiles, with no escape links (build-a-plan E4, Zjak 2026-12-02)', () => {
     expect(calc).toMatch(/case 'plan':\s*\n\s*return <PlanChoice/);
-    expect(calc).not.toMatch(/NothingToPrice|NOTHING_TO_PRICE/);
-    expect(src('components/pricing/PlanChoice.tsx')).toMatch(/href=\{copy\.other\.href\}/);
+    expect(calc).not.toMatch(/NothingToPrice|NOTHING_TO_PRICE|PLAN_SWITCH/);
+    expect(src('components/pricing/PlanChoice.tsx')).not.toMatch(/href=|<Link/);
   });
+
 
   it('reads ?plan= once on mount, not through useSearchParams (the page stays ISR)', () => {
     expect(calc).toMatch(/parsePlan\(new URLSearchParams\(window\.location\.search\)\.get\('plan'\)\)/);
