@@ -293,6 +293,8 @@ export function ProposalChooser({
                   businessName={header.businessName}
                   tierSlug={selection!.tierSlug}
                   addons={selection!.addons}
+                  tierName={tierName}
+                  monthly={monthly}
                 />
               </div>
             </ThreadSection>

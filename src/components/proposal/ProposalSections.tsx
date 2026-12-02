@@ -43,7 +43,7 @@ export function DocumentHeader({
   return (
     <div className="border-b border-border">
       <div className="flex items-center justify-between gap-4 border-b border-border px-5 py-5 sm:px-7">
-        <ProposalLogo />
+        <ProposalLogo className="shrink-0" />
         {refNumber && (
           <div className="shrink-0 text-right text-[12.5px] text-muted-foreground">
             <p>

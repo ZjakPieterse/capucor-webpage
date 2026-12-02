@@ -193,7 +193,7 @@ export default async function ProposalPage({
     return (
       <div className="mx-auto max-w-4xl px-6 pt-6 pb-16 sm:pt-16 lg:py-24">
         {/* The layout has no header: the logo above the card brands it (N3). */}
-        <div className="mx-auto mb-4 sm:mb-6 max-w-2xl">
+        <div className="mx-auto mb-10 max-w-[640px] sm:mb-14">
           <ProposalLogo />
         </div>
         <SignedConfirmation row={row} />
