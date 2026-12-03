@@ -273,14 +273,10 @@ describe('terms 2026.5: plan review and the renewal pause', () => {
   });
 });
 
-// Fair usage names the processing allowance (Zjak, 2026-12-03), terms 2026.6.
+// Fair usage names the processing allowance (Zjak, 2026-12-03), terms 2026.6;
+// the clause text itself is locked in pricing-decisions.test.ts.
 describe('terms 2026.6: transactions we process', () => {
   it('is version 2026.6', () => {
     expect(TERMS_VERSION).toBe('2026.6');
-  });
-
-  it('names the transactions we process each month as an allowance', () => {
-    expect(block('fair-usage')).toContain('the transactions we process each month');
-    expect(block('fair-usage')).not.toContain('your monthly transactions');
   });
 });
