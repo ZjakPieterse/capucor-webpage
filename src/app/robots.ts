@@ -10,7 +10,7 @@ export default function robots(): MetadataRoute.Robots {
       // will not fetch an image under a disallowed path, so the share card
       // falls back to no image. The more specific Allow wins over /api/.
       allow: ['/', '/api/og'],
-      disallow: '/api/',
+      disallow: ['/api/', '/preview/'],
     },
     sitemap: `${siteConfig.marketingUrl}/sitemap.xml`,
   };
