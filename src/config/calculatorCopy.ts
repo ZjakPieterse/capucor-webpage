@@ -19,7 +19,7 @@ export const PLAN_CHOICE_COPY = {
 // Step 1, your business: one field per line, the live option wording.
 export const BUSINESS_FIELD_COPY = {
   revenue: 'Annual revenue',
-  transactions: 'Transactions a month',
+  transactions: 'Monthly transactions to process',
   vat: 'VAT registered',
   payroll: 'Payroll',
   employees: 'Active employees',

@@ -559,7 +559,7 @@ describe('firm-wide shared terms (2026-10-26)', () => {
 
   it('fair usage, records and scope cover payroll as well as accounting', () => {
     expect(block('fair-usage')).toContain(
-      'Each service in your schedule has an allowance tied to the bracket you chose for it, such as your annual turnover, your monthly transactions or the number of employees on your payroll. Work within those allowances is covered by your monthly fee.',
+      'Each service in your schedule has an allowance tied to the bracket you chose for it, such as your annual turnover, the transactions we process each month or the number of employees on your payroll. Work within those allowances is covered by your monthly fee.',
     );
     expect(block('ownership')).toContain(
       'What we produce for you, such as financial statements, returns, payslips and reports, is yours to use in your business.',

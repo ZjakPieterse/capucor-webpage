@@ -34,7 +34,7 @@ export function AnswerRecap({ brackets, selectedBrackets, answers, onEdit }: Ans
 
   const chips: { step: BusinessField; text: string; question: string }[] = [];
   if (revenue) chips.push({ step: 'revenue', text: `${revenue} revenue`, question: 'annual revenue' });
-  if (transactions) chips.push({ step: 'transactions', text: transactions, question: 'monthly transactions' });
+  if (transactions) chips.push({ step: 'transactions', text: transactions, question: 'monthly transactions to process' });
   if (answers.needsAccounting !== false && answers.vatRegistered !== null) {
     chips.push({
       step: 'vat',
