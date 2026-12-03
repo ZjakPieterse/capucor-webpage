@@ -19,8 +19,9 @@ export function jumpToTop() {
   else window.scrollTo({ top: 0, behavior: 'auto' });
 }
 
-/** Glides the page to an element, clear of the sticky navbar. Same reason as above. */
-export function glideTo(el: HTMLElement) {
-  if (lenis) lenis.scrollTo(el, { offset: -80, force: true });
-  else el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+/** Glides the page to a scroll position in px. Same reason as jumpToTop. */
+export function glideToY(top: number) {
+  if (typeof window === 'undefined') return;
+  if (lenis) lenis.scrollTo(top, { force: true });
+  else window.scrollTo({ top, behavior: 'smooth' });
 }

@@ -3,7 +3,7 @@
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type Lenis from 'lenis';
-import { glideTo, jumpToTop, setPageScroller } from '@/lib/pageScroll';
+import { glideToY, jumpToTop, setPageScroller } from '@/lib/pageScroll';
 
 const stubWindow = () => {
   const scrollTo = vi.fn();
@@ -36,13 +36,14 @@ describe('page scroll helpers', () => {
     expect(() => jumpToTop()).not.toThrow();
   });
 
-  it('glideTo clears the navbar through Lenis, else scrolls the element into view', () => {
-    const el = { scrollIntoView: vi.fn() } as unknown as HTMLElement;
-    glideTo(el);
-    expect(el.scrollIntoView).toHaveBeenCalledWith({ behavior: 'smooth', block: 'start' });
+  it('glideToY glides to a position through Lenis, else the window', () => {
+    const native = vi.fn();
+    vi.stubGlobal('window', { scrollTo: native });
+    glideToY(520);
+    expect(native).toHaveBeenCalledWith({ top: 520, behavior: 'smooth' });
     const scrollTo = vi.fn();
     setPageScroller({ scrollTo } as unknown as Lenis);
-    glideTo(el);
-    expect(scrollTo).toHaveBeenCalledWith(el, { offset: -80, force: true });
+    glideToY(520);
+    expect(scrollTo).toHaveBeenCalledWith(520, { force: true });
   });
 });
