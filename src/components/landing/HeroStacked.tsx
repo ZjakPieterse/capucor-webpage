@@ -63,7 +63,7 @@ export function HeroStacked() {
           </p>
         </div>
 
-        <div className="hero-enter-panel mx-auto mt-12 max-w-5xl lg:mt-16">
+        <div className="hero-enter-panel mx-auto mt-12 max-w-6xl lg:mt-16">
           <BusinessReviewCard />
         </div>
       </div>
