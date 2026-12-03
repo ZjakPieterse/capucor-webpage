@@ -20,7 +20,9 @@ import { PAYROLL_ONLY_TIER } from '@/config/tiers';
 // 2026.5 (Zjak, 2026-12-01): plan review at least once a year (quarterly where
 // agreed), and the pause term for an unanswered plan renewal (proposal-journey
 // decision items 19 and 21, PR 5).
-export const TERMS_VERSION = '2026.5';
+// 2026.6 (Zjak, 2026-12-03): fair usage names "the transactions we process each
+// month", in step with the calculator's processing wording.
+export const TERMS_VERSION = '2026.6';
 
 /** The contracting entity, named on the terms page and the signed PDF (Zjak, 2026-10-26). */
 export const CAPUCOR_LEGAL = {
@@ -134,7 +136,7 @@ export const PROPOSAL_TERMS: TermsBlock[] = [
     paragraphs: [
       // Firm-wide wording (Zjak, 2026-10-26): one text for every client, so
       // the shared blocks name accounting, bookkeeping and payroll alike.
-      'Each service in your schedule has an allowance tied to the bracket you chose for it, such as your annual turnover, your monthly transactions or the number of employees on your payroll. Work within those allowances is covered by your monthly fee.',
+      'Each service in your schedule has an allowance tied to the bracket you chose for it, such as your annual turnover, the transactions we process each month or the number of employees on your payroll. Work within those allowances is covered by your monthly fee.',
       'Work for the 3 months before you accept this proposal is included free of charge, provided it would have been in scope for those months. Anything older is out of scope and treated as catch-up work: we quote it, and start once you accept the quote in writing.',
       'When work runs beyond your allowance, we measure it at your plan review against your rolling average rather than reacting to a single month, then adjust by agreement.',
     ],

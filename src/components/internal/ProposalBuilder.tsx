@@ -365,7 +365,7 @@ export function ProposalBuilder({
             {!payrollOnly && (
               <>
                 <BandSelect label="Annual revenue" slug="accounting" brackets={brackets} value={bands.accounting} onChange={(v) => edit(setBands)({ ...bands, accounting: v })} />
-                <BandSelect label="Transactions a month" slug="bookkeeping" brackets={brackets} value={bands.bookkeeping} onChange={(v) => edit(setBands)({ ...bands, bookkeeping: v })} />
+                <BandSelect label="Monthly transactions to process" slug="bookkeeping" brackets={brackets} value={bands.bookkeeping} onChange={(v) => edit(setBands)({ ...bands, bookkeeping: v })} />
                 <YesNo label="VAT registered?" name="vat" value={vat} onChange={edit(setVat)} />
                 <YesNo label="Payroll?" name="payroll" value={needsPayroll} onChange={edit(setNeedsPayroll)} />
               </>

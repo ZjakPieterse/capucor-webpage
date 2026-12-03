@@ -19,7 +19,7 @@
 export interface ServiceFairUsage {
   /** Heading for the service block, e.g. "Bookkeeping". */
   name: string;
-  /** What the chosen bracket actually limits, e.g. "monthly transactions". */
+  /** What the chosen bracket actually limits, e.g. "monthly transactions to process". */
   unit: string;
   /** How the included allowance is framed against the client's bracket label. */
   allowance: string;
@@ -43,7 +43,7 @@ export const FAIR_USAGE: Record<string, ServiceFairUsage> = {
   },
   bookkeeping: {
     name: 'Bookkeeping & monthly processing',
-    unit: 'monthly transactions',
+    unit: 'monthly transactions to process',
     // One overall count on every package (decision 2026-10-06): everything we
     // process in a month counts, whatever the package includes.
     allowance:

@@ -254,10 +254,6 @@ describe('terms 2026.4: AI assistants as sub-processors (Claude, ChatGPT)', () =
 // Plan review and the renewal pause (Zjak, 2026-12-01; proposal-journey
 // decision items 19 and 21, PR 5), terms 2026.5.
 describe('terms 2026.5: plan review and the renewal pause', () => {
-  it('is version 2026.5', () => {
-    expect(TERMS_VERSION).toBe('2026.5');
-  });
-
   it('reviews at least once a year, quarterly where agreed', () => {
     const t = block('period-review');
     expect(PROPOSAL_TERMS.find((b) => b.id === 'period-review')!.heading).toBe('Period of engagement and plan review');
@@ -274,5 +270,17 @@ describe('terms 2026.5: plan review and the renewal pause', () => {
   it('measures overruns at the plan review', () => {
     expect(block('fair-usage')).toContain('at your plan review');
     expect(block('fair-usage')).not.toContain('quarterly review');
+  });
+});
+
+// Fair usage names the processing allowance (Zjak, 2026-12-03), terms 2026.6.
+describe('terms 2026.6: transactions we process', () => {
+  it('is version 2026.6', () => {
+    expect(TERMS_VERSION).toBe('2026.6');
+  });
+
+  it('names the transactions we process each month as an allowance', () => {
+    expect(block('fair-usage')).toContain('the transactions we process each month');
+    expect(block('fair-usage')).not.toContain('your monthly transactions');
   });
 });
