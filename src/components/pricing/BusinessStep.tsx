@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { cn } from '@/lib/utils';
 import { formatBandLabel } from '@/lib/pricing';
-import { glideTo } from '@/lib/pageScroll';
+import { glideToY } from '@/lib/pageScroll';
 import { BUSINESS_FIELD_COPY } from '@/config/calculatorCopy';
 import type { Bracket, BracketValue, CalculatorAnswers } from '@/types';
 
@@ -23,8 +23,24 @@ export type BusinessField = 'revenue' | 'transactions' | 'vat' | 'payroll' | 'em
 const SERVICE_OF = { revenue: 'accounting', transactions: 'bookkeeping', employees: 'payroll' } as const;
 
 // The list always opens downwards; when it would run off the screen the page
-// glides up to show it (Zjak, 2 Dec mock-up fix). Roughly the list's height.
-const LIST_ROOM_PX = 340;
+// glides up only until the list's bottom edge is in view, never further
+// (Zjak, 3 Dec: it used to bring the whole field to the top). The list's real
+// height comes from its row count (SelectItem py-2.5 + text-base = 44 px,
+// p-1.5 list padding, max-h-80), so the glide starts at once: the open list
+// locks page scrolling, and a glide started a frame later stalls.
+// EDGE_PX is the gap kept under the list.
+const ITEM_PX = 44;
+const LIST_PAD_PX = 12;
+const LIST_MAX_PX = 320;
+const LIST_GAP_PX = 6; // SelectContent sideOffset
+const EDGE_PX = 12;
+
+function revealList(row: HTMLElement, items: number) {
+  const trigger = row.querySelector<HTMLElement>('[data-field]') ?? row;
+  const height = Math.min(LIST_MAX_PX, items * ITEM_PX + LIST_PAD_PX);
+  const over = trigger.getBoundingClientRect().bottom + LIST_GAP_PX + height + EDGE_PX - window.innerHeight;
+  if (over > 0) glideToY(window.scrollY + over);
+}
 
 // Band labels in plain form (F17): "R10m to R15m", "Up to 200 transactions".
 // The rows in brackets.label are unchanged.
@@ -96,7 +112,7 @@ export function BusinessStep({
           onOpenChange={(open) => {
             if (!open) return;
             const row = panel.current?.querySelector<HTMLElement>(`[data-row="${field}"]`);
-            if (row && row.getBoundingClientRect().bottom + LIST_ROOM_PX > window.innerHeight) glideTo(row);
+            if (row) revealList(row, options.length);
           }}
           disabled={disabled}
           items={Object.fromEntries(options.map((b) => [String(b.ordinal), optionLabel(b)]))}
