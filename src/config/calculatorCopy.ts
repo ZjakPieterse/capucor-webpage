@@ -5,7 +5,8 @@
 import { RECOMMENDED_TIER } from '@/config/tiers';
 import type { CalculatorPlan } from '@/types';
 
-// Step 0: two title-only tiles (the live list cards felt "very cheap").
+// Step 0: two title-only tiles (the live list cards felt "very cheap"). The
+// title is screen-reader-only since 3 Dec: the page heading leads this screen.
 // Annual only is a future third tile; the grid is ready for it.
 export const PLAN_CHOICE_COPY = {
   title: 'How can we help?',
@@ -33,7 +34,7 @@ export const BUSINESS_FIELD_COPY = {
 // Step 2, your packages. No package is chosen here: the proposal carries all
 // three and the client chooses and signs from the email.
 export const PACKAGES_COPY = {
-  title: 'Your packages',
+  title: 'Find the right fit for your business',
   why: 'Every package covers the essentials. The difference is the level of support and insight.',
   caption: 'All three packages. Choose and sign from the email.',
   payrollTitle: 'Your payroll package',
@@ -69,9 +70,20 @@ export const FEATURED_TIER = RECOMMENDED_TIER;
 // A14). Focus goes to the screen's heading; this adds where the visitor is.
 export const stepAnnouncement = (index: number, total: number) => `Step ${index} of ${total}`;
 
-// Page heading and its one line, on the first two screens (E4, Zjak 2026-12-02).
+// Page heading and its one line, on the first two screens, each screen its own
+// (Zjak, 2026-12-03). The packages screen keeps PRICING_PAGE_HEADING as a
+// screen-reader-only page heading.
 export const PRICING_PAGE_HEADING = 'Build your subscription';
-export const PRICING_PAGE_INTRO = 'Tell us more about your business. It only takes a few seconds.';
+export const PRICING_PAGE_INTROS = {
+  plan: {
+    heading: 'See your price in under a minute',
+    intro: "Select what you need help with. We'll shape the rest around you.",
+  },
+  business: {
+    heading: PRICING_PAGE_HEADING,
+    intro: 'Tell us more about your business, so your price fits you.',
+  },
+} as const;
 
 // The packages differ by rhythm, so the side-by-side table shows these rows
 // as a value per package instead of cumulative ticks (a tick for Premium on
