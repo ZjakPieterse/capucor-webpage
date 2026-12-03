@@ -56,7 +56,7 @@ export function PlanChoice({
       <h2
         tabIndex={-1}
         data-step-heading
-        className="text-center text-xl sm:text-2xl font-semibold text-balance outline-none"
+        className="sr-only outline-none"
       >
         {copy.title}
       </h2>

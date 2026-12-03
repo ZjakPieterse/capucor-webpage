@@ -7,7 +7,7 @@ import { usePricingState } from '@/hooks/usePricingState';
 import { effectiveAddons, isPayrollOnly, parsePlan, planOf, progressFraction, stepPosition } from '@/lib/calculatorFlow';
 import { focusStepHeading } from '@/lib/stepFocus';
 import { jumpToTop } from '@/lib/pageScroll';
-import { PRICING_PAGE_HEADING, PRICING_PAGE_INTRO, PRICING_TRUST_ITEMS, stepAnnouncement } from '@/config/calculatorCopy';
+import { PRICING_PAGE_HEADING, PRICING_PAGE_INTROS, PRICING_TRUST_ITEMS, stepAnnouncement } from '@/config/calculatorCopy';
 import { cn } from '@/lib/utils';
 import { siteConfig } from '@/config/site';
 import { SectionDivider } from '@/components/ui/SectionDivider';
@@ -130,9 +130,9 @@ function PricingCalculatorInner({ data, testimonials = [] }: PricingCalculatorPr
   // cards; the server applies the same rule. No chosen add-ons since E4.
   const answerAddons = effectiveAddons([], answers);
   const position = stepPosition(step);
-  // The page heading and its one line lead the first two screens; the
-  // packages speak for themselves (E4 mock-up).
-  const showIntro = step !== 'packages';
+  // The page heading and its one line lead the first two screens, each its
+  // own (Zjak, 2026-12-03); the packages speak for themselves (E4 mock-up).
+  const intro = step === 'packages' ? null : PRICING_PAGE_INTROS[step];
 
   function renderScreen() {
     switch (step) {
@@ -177,13 +177,13 @@ function PricingCalculatorInner({ data, testimonials = [] }: PricingCalculatorPr
       <>
         <section
           id="pricing-summary"
-          className={cn('premium-section relative pb-4 lg:pb-6', showIntro ? 'pt-14 lg:pt-20' : 'pt-8 lg:pt-12')}
+          className={cn('premium-section relative pb-4 lg:pb-6', intro ? 'pt-14 lg:pt-20' : 'pt-8 lg:pt-12')}
         >
           <div className="max-w-[1090px] mx-auto px-6">
-            {showIntro ? (
+            {intro ? (
               <div className="mb-6 text-center">
-                <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-balance">{PRICING_PAGE_HEADING}</h1>
-                <p className="mt-1.5 text-sm text-muted-foreground text-balance">{PRICING_PAGE_INTRO}</p>
+                <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-balance">{intro.heading}</h1>
+                <p className="mt-1.5 text-sm text-muted-foreground text-balance">{intro.intro}</p>
               </div>
             ) : (
               <h1 className="sr-only">{PRICING_PAGE_HEADING}</h1>
