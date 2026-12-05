@@ -11,7 +11,7 @@ import { HeroReviewExcerpt } from "@/components/landing/HeroReviewExcerpt";
 // Left: the promise and the two actions. Right: a sample monthly business
 // review turning through its two pages and the email with the owner's question
 // and our answer (HeroReviewExcerpt; business-review hero, 2026-12-05; replaced
-// the chaos → order → decision story, HeroStory). No eyebrow (Zjak,
+// the chaos → order → decision story, HeroStory, deleted). No eyebrow (Zjak,
 // 2026-10-07). On desktop the two columns are centred on each other (Zjak,
 // 2026-12-05).
 //

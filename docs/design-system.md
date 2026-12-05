@@ -101,8 +101,8 @@ layout, no Navbar/Footer and no section rhythm. It lives here and stays here.
 - **Animate `transform` and `opacity` only.** `left`/`top`/`height`/`width` animations cost
   layout every frame and count as layout shift; a `filter` animation cannot run on the
   compositor, so it stalls behind hydration. Measured on the hero (2026-10-08): the blurred-in
-  headline painted up to 1.9 s after the buttons on a phone. See `HeroStory.tsx` and the
-  "Hero story beats" block in `globals.css`.
+  headline painted up to 1.9 s after the buttons on a phone. See `HeroReviewExcerpt.tsx` and
+  its `.hero-review-*` block in `globals.css`.
 - **Above-the-fold copy is final in the server HTML**: no `opacity: 0` or `filter` starting
   frame on a headline or primary button.
 - **The one `filter` exception: section headings type in letter by letter below the fold**
@@ -133,8 +133,8 @@ layout, no Navbar/Footer and no section rhythm. It lives here and stays here.
   2026-12-05: clients must not hold us to an exact report), so it falls short of WCAG 2.2.2's
   pause control by choice. All pages sit in one grid cell so the box never changes height.
   Phones drop page 2's "due" line. Figures are computed, never
-  typed; `sample-review.test.ts` checks them. The old looping story (`HeroStory`,
-  with its phone chaos cut and keyboard-only pause button) is no longer rendered.
+  typed; `sample-review.test.ts` checks them. It replaced the looping chaos-to-order story
+  (`HeroStory`, deleted 2026-12-05).
 - Loops pause off-screen, and phones get a calmer cut rather than a smaller one (no drift, no
   backdrop blur).
 - **Cards that stack as you scroll:** reuse `useCardDeck` (`hooks/useCardDeck.ts`) with `.stack-deck` /
