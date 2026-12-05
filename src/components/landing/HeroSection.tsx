@@ -60,7 +60,7 @@ export function HeroSection() {
         <div className="grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-14 lg:gap-16 items-center">
           {/* Copy */}
           <div className="hero-copy-container max-w-[36rem] lg:max-w-none">
-            <h1 className="hero-headline text-[2.6rem] sm:text-[3.4rem] lg:text-[clamp(2.75rem,4.2vw,3.75rem)] font-semibold leading-[1.04] pb-1 mb-6">
+            <h1 className="hero-headline text-[2.6rem] sm:text-[3.4rem] lg:text-[clamp(2.75rem,4.2vw,3.75rem)] font-semibold leading-[1.04] pb-1 mb-6 sm:whitespace-nowrap">
               <span className="sm:block">From monthly chaos</span>{" "}
               <span className="sm:block">to numbers that</span>{" "}
               <span className="hero-headline-accent sm:block">work for you.</span>
