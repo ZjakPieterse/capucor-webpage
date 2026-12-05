@@ -2244,96 +2244,6 @@ body:has(> .proposal-light) {
   }
 }
 
-/* ─── Hero story (HeroStory.tsx) ──────────────────────────────────────────── */
-/* Layered contact + drop shadow so paper and phone notifications read as real
-   objects lying on a surface. */
-.hero-shadow,
-.hero-thermal {
-  box-shadow:
-    0 1px 1px rgba(0, 0, 0, 0.35),
-    0 3px 6px -2px rgba(0, 0, 0, 0.45),
-    0 16px 32px -14px rgba(0, 0, 0, 0.85);
-}
-
-/* Office paper: faint top light and fibre noise. */
-.hero-paper {
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.9), rgba(236, 238, 242, 0.95)),
-    repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.015) 0 1px, transparent 1px 3px),
-    #f4f5f7;
-}
-
-/* Thermal till slip: slightly grey, uneven print, torn bottom edge. */
-.hero-thermal {
-  background:
-    linear-gradient(90deg, rgba(0, 0, 0, 0.04), transparent 18%, transparent 82%, rgba(0, 0, 0, 0.05)),
-    linear-gradient(180deg, #f7f6f2, #ebe9e3);
-}
-.hero-receipt {
-  -webkit-mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / 7px 100%;
-  mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / 7px 100%;
-}
-
-/* Receipt barcode. */
-.hero-barcode {
-  background: repeating-linear-gradient(
-    90deg,
-    #2d2d2a 0 1px,
-    transparent 1px 3px,
-    #2d2d2a 3px 5px,
-    transparent 5px 6px,
-    #2d2d2a 6px 7px,
-    transparent 7px 10px
-  );
-}
-
-/* Sticky note on the pile. */
-.hero-sticky {
-  background: linear-gradient(180deg, #fff3a3 0%, #fde97a 100%);
-  border-radius: 1px 1px 2px 14px / 1px 1px 2px 6px;
-}
-
-/* Top and bottom fade on the scrolling statement in the order beat. */
-.hero-ledger-fade {
-  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 14px, #000 calc(100% - 28px), transparent 100%);
-  mask-image: linear-gradient(to bottom, transparent 0, #000 14px, #000 calc(100% - 28px), transparent 100%);
-}
-
-/* The month's report email in the decision beat: a light, real-mail surface
-   that stands out against the dark panel. */
-.hero-email {
-  background: #ffffff;
-  border: 1px solid rgba(15, 23, 42, 0.08);
-  box-shadow:
-    0 -24px 60px -20px rgba(0, 0, 0, 0.85),
-    0 2px 6px rgba(0, 0, 0, 0.25),
-    0 30px 60px -30px color-mix(in oklch, var(--brand-cyan) 45%, transparent);
-}
-
-/* Hero headline: large, tight and calm, with a quiet white-to-silver tone. */
-.hero-headline {
-  letter-spacing: -0.035em;
-  text-wrap: balance;
-  background: linear-gradient(180deg, #ffffff 30%, color-mix(in oklch, var(--foreground) 72%, #8fa3bf) 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-}
-
-/* Static brand gradient on the outcome half of the hero headline. */
-.hero-headline-accent {
-  background: linear-gradient(
-    100deg,
-    color-mix(in oklch, var(--foreground) 92%, var(--brand-cyan)) 0%,
-    var(--brand-cyan) 55%,
-    color-mix(in oklch, var(--primary) 85%, var(--brand-cyan)) 100%
-  );
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  padding-bottom: 0.06em;
-}
-
 /* ─── Skip link (WCAG 2.4.1) ─────────────────────────────────────────────────
    First focusable element on every (site) page. Off-screen until it receives
    keyboard focus, then pinned top-left above the sticky navbar (z-50). A named
@@ -2364,26 +2274,7 @@ body:has(> .proposal-light) {
    the headline's blur-in (a `filter` animation, which cannot run on the
    compositor) stalled behind hydration, so the subtext, buttons and an empty
    card painted first and the headline arrived up to 1.9 s later on a phone.
-   Only the story panel eases in, with opacity and transform. */
-@media (prefers-reduced-motion: no-preference) {
-  .hero-enter-panel {
-    animation: hero-enter-panel 0.8s cubic-bezier(0.16, 1, 0.3, 1) 0.15s both;
-  }
-}
-
-@media (max-width: 639px) and (prefers-reduced-motion: no-preference) {
-  .hero-enter-panel {
-    animation-duration: 0.5s;
-    animation-delay: 0s;
-  }
-}
-
-@keyframes hero-enter-panel {
-  from {
-    opacity: 0;
-    transform: translateY(16px) scale(0.985);
-  }
-}
+   Only the review excerpt beside it eases in (HeroReviewExcerpt). */
 
 /* Glow orbs behind the hero: compositor-only (transform, opacity), paused
    while the hero is off-screen, and still on phones and for reduced motion. */
@@ -2419,185 +2310,6 @@ body:has(> .proposal-light) {
   .hero-orb {
     animation: none;
   }
-}
-
-/* ─── Hero story beats (HeroStory.tsx) ────────────────────────────────────
-   Every beat is a CSS transition or keyframe on transform and opacity, keyed
-   off `data-phase` on `.hero-stage`, so it runs on the compositor and does
-   not wait on the main thread. Do not animate left, top, height, width,
-   filter or colours here. */
-.hero-story {
-  --hero-ease: cubic-bezier(0.16, 1, 0.3, 1);
-  /* Statement row height: 30px for 13px type on phones, 26px from sm up. */
-  --hero-row: 30px;
-}
-@media (min-width: 640px) {
-  .hero-story {
-    --hero-row: 26px;
-  }
-}
-
-/* No backdrop blur on the story card: behind it are only the already-blurred
-   glow orbs, so the blur was invisible but cost a re-blur every frame, and an
-   ancestor's entrance opacity made it pop in at the end of the entrance. */
-.hero-story-card.premium-card {
-  backdrop-filter: none;
-}
-
-/* Off-screen or in a background tab: freeze any running loop. */
-.hero-story[data-paused] * {
-  animation-play-state: paused !important;
-}
-
-/* The scene fades out before the next owner's story. */
-.hero-stage {
-  transition: opacity 450ms ease;
-}
-.hero-stage[data-phase="leaving"] {
-  opacity: 0;
-}
-
-/* Chaos: the pile. Positions are custom properties set per slot. */
-.hero-pile-slot {
-  position: absolute;
-  left: var(--l);
-  top: var(--t);
-  width: var(--w);
-}
-
-.hero-pile-back {
-  filter: brightness(0.8);
-}
-
-.hero-pile-card {
-  transform: rotate(var(--r)) scale(var(--s));
-  transition:
-    opacity 550ms var(--hero-ease) var(--o),
-    transform 550ms var(--hero-ease) var(--o);
-}
-
-.hero-stage:not([data-phase="chaos"]) .hero-pile-card {
-  opacity: 0;
-  transform: translateY(-10px) rotate(var(--r)) scale(calc(var(--s) * 0.9));
-}
-
-/* Each piece drops onto the pile. The page opens on the order beat, so this
-   first plays on the second story. */
-.hero-stage[data-phase="chaos"] .hero-pile-card {
-  animation: hero-pile-arrive 700ms var(--hero-ease) var(--d) both;
-}
-
-@keyframes hero-pile-arrive {
-  from {
-    opacity: 0;
-    transform: translateY(14px) rotate(var(--r)) scale(calc(var(--s) * 1.04));
-  }
-}
-
-/* A slow drift on the pile, desktop only. */
-@media (min-width: 640px) and (prefers-reduced-motion: no-preference) {
-  .hero-stage[data-phase="chaos"] .hero-pile-piece {
-    animation: hero-pile-drift 6.4s ease-in-out infinite;
-  }
-}
-
-@keyframes hero-pile-drift {
-  50% {
-    transform: translateY(-3px);
-  }
-}
-
-/* Reduced motion opens on the decision frame; hide the pile in CSS too, so
-   the server render never shows it. */
-@media (prefers-reduced-motion: reduce) {
-  .hero-pile {
-    display: none;
-  }
-}
-
-/* Order: the month's statement. */
-.hero-ledger {
-  opacity: 0;
-  transform: translateY(14px);
-  transition:
-    opacity 550ms var(--hero-ease),
-    transform 550ms var(--hero-ease);
-}
-.hero-stage[data-phase="order"] .hero-ledger {
-  opacity: 1;
-  transform: none;
-  transition-delay: 250ms;
-}
-.hero-stage:is([data-phase="arriving"], [data-phase="decision"], [data-phase="leaving"]) .hero-ledger {
-  opacity: 0.35;
-  transform: scale(0.97);
-}
-
-.hero-ledger-rows[data-moving] {
-  transition: transform 300ms var(--hero-ease);
-}
-
-.hero-ledger-progress {
-  transform-origin: left;
-  transition: transform 150ms linear;
-}
-
-.hero-ledger-current {
-  transition: opacity 200ms ease;
-}
-
-.hero-filed {
-  transition: opacity 600ms ease;
-}
-.hero-stage:is([data-phase="arriving"], [data-phase="decision"], [data-phase="leaving"]) .hero-filed {
-  opacity: 0.35;
-}
-
-.hero-filed-chip {
-  opacity: 0;
-  transform: translateY(6px) scale(0.9);
-  transition:
-    opacity 400ms var(--hero-ease),
-    transform 400ms var(--hero-ease);
-}
-.hero-ledger-wrap[data-done] .hero-filed-chip {
-  opacity: 1;
-  transform: none;
-}
-.hero-stage[data-phase="order"] .hero-ledger-wrap[data-done] .hero-filed-chip {
-  transition-delay: calc(150ms + var(--i) * 150ms);
-}
-
-/* Decision: the unread report arrives, then opens (a cross-fade). */
-.hero-email-wrap {
-  opacity: 0;
-  transform: translateY(48px);
-  transition:
-    opacity 600ms var(--hero-ease),
-    transform 600ms var(--hero-ease);
-}
-.hero-stage:is([data-phase="arriving"], [data-phase="decision"], [data-phase="leaving"]) .hero-email-wrap {
-  opacity: 1;
-  transform: none;
-}
-
-.hero-email-open {
-  opacity: 0;
-  transform: translateY(12px);
-  transition:
-    opacity 500ms var(--hero-ease),
-    transform 500ms var(--hero-ease);
-}
-.hero-stage:is([data-phase="decision"], [data-phase="leaving"]) .hero-email-open {
-  opacity: 1;
-  transform: none;
-}
-
-.hero-email-unread {
-  transition: opacity 350ms ease;
-}
-.hero-stage:is([data-phase="decision"], [data-phase="leaving"]) .hero-email-unread {
-  opacity: 0;
 }
 
 /* ─── Scroll reveal (ScrollReveal + RevealObserver, home-hydration) ───────
@@ -2887,4 +2599,470 @@ html.lenis {
 }
 @media (prefers-reduced-motion: reduce) {
   .switch-state { animation: none; }
+}
+
+/* ─── Hero: sample business review excerpt (HeroReviewExcerpt.tsx) ────────
+   A light paper on the plain page background (no photo: Zjak, 2026-12-05,
+   the background must be uniform) with the next page behind it: two report
+   pages and the email sent with them. Light comes from the upper left, so
+   every shadow falls down and right. Text is HTML at 11.5 px and up. Motion:
+   transform and opacity only; an entrance, then the pages turn every 5 s
+   (HeroReviewExcerpt.tsx); reduced motion shows page 1, still. */
+.hero-review {
+  --hr-ink: #0f172a;
+  --hr-body: #334155;
+  --hr-muted: #5b6b82;
+  --hr-line: #e2e8f0;
+  --hr-navy: #00175f;
+  --hr-cyan: #19b5e6;
+  --hr-ease: cubic-bezier(0.16, 1, 0.3, 1);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  isolation: isolate;
+}
+
+
+.hero-review-stack {
+  position: relative;
+  width: min(100%, 500px);
+}
+
+/* Both pages share one grid cell, so the box is as tall as the taller page and
+   never jumps. The back page is the sheet behind, tinted blank by ::after. */
+.hero-review-pages {
+  display: grid;
+}
+.hero-review-page {
+  grid-area: 1 / 1;
+  display: flex;
+  flex-direction: column;
+  --hr-back: translate(14px, 12px);
+}
+.hero-review-page .hero-review-foot {
+  margin-top: auto;
+}
+.hero-review-page::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(160deg, #eef1f6, #dfe5ee);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.4s ease;
+}
+.hero-review-page[data-pos="front"],
+.hero-review-page[data-pos="arriving"] {
+  z-index: 2;
+}
+.hero-review-page[data-pos="back"],
+.hero-review-page[data-pos="leaving"] {
+  z-index: 1;
+  transform: var(--hr-back);
+  box-shadow:
+    0 1px 1px rgba(0, 0, 0, 0.3),
+    10px 18px 36px -14px rgba(0, 0, 0, 0.7);
+}
+/* Leaving ends where back sits, one layer up, so the turn never drops through
+   the page waiting at the back. */
+.hero-review-page[data-pos="back"] {
+  z-index: 0;
+}
+.hero-review-page[data-pos="back"]::after,
+.hero-review-page[data-pos="leaving"]::after {
+  opacity: 1;
+}
+.hero-review-page[data-pos="leaving"]::after {
+  transition: opacity 0.35s ease 0.45s;
+}
+
+.hero-review-paper {
+  position: relative;
+  z-index: 1;
+  border-radius: 6px;
+  padding: 24px 28px 26px;
+  background: #ffffff;
+  color: var(--hr-body);
+  font-size: 13.5px;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+  box-shadow:
+    0 1px 1px rgba(0, 0, 0, 0.35),
+    4px 8px 14px -6px rgba(0, 0, 0, 0.45),
+    22px 36px 70px -24px rgba(0, 0, 0, 0.85);
+}
+
+.hero-review-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--hr-line);
+}
+.hero-review-tag {
+  padding: 2px 9px;
+  border: 1px solid var(--hr-line);
+  border-radius: 999px;
+  color: var(--hr-body);
+  font-size: 11.5px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.hero-review-title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px 12px;
+  margin-top: 14px;
+}
+.hero-review-title {
+  color: var(--hr-navy);
+  font-size: 13.5px;
+  font-weight: 600;
+}
+.hero-review-meta {
+  color: var(--hr-muted);
+  font-size: 12px;
+}
+.hero-review-takeaway {
+  margin-top: 8px;
+  color: var(--hr-ink);
+  font-size: 28px;
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.025em;
+}
+
+.hero-review-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-top: 16px;
+  border-top: 1px solid var(--hr-line);
+  border-bottom: 1px solid var(--hr-line);
+}
+.hero-review-metrics > div {
+  padding: 11px 10px 11px 0;
+}
+.hero-review-metrics > div + div {
+  padding-left: 12px;
+  border-left: 1px solid var(--hr-line);
+}
+.hero-review-metrics dt {
+  color: var(--hr-muted);
+  font-size: 11.5px;
+}
+.hero-review-value {
+  color: var(--hr-ink);
+  font-size: 19px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  white-space: nowrap;
+}
+.hero-review-change {
+  font-size: 12px;
+  font-weight: 600;
+}
+.hero-review-up { color: #0f5f4a; }
+.hero-review-down { color: #9a3412; }
+.hero-review-flat { color: var(--hr-body); }
+
+.hero-review-why {
+  margin-top: 14px;
+  color: var(--hr-body);
+}
+
+.hero-review-next {
+  margin-top: 14px;
+  margin-bottom: 16px;
+  padding: 11px 14px;
+  border-radius: 6px;
+  border-left: 3px solid var(--hr-cyan);
+  background: #f4f7fb;
+}
+.hero-review-next-label {
+  color: var(--hr-navy);
+  font-size: 11.5px;
+  font-weight: 600;
+}
+.hero-review-next-text {
+  color: var(--hr-ink);
+  font-size: 14.5px;
+  font-weight: 600;
+  line-height: 1.35;
+  margin-top: 1px;
+}
+.hero-review-next-meta {
+  margin-top: 3px;
+  color: var(--hr-muted);
+  font-size: 12px;
+}
+.hero-review-foot {
+  padding-top: 10px;
+  border-top: 1px solid var(--hr-line);
+  color: var(--hr-muted);
+  font-size: 11.5px;
+  text-align: right;
+}
+
+/* Page 3: the email the owner gets with the review, their question and our
+   answer. Same paper, so it turns with the others; a grey header band makes
+   it read as an email rather than a report page. */
+.hero-email-head {
+  margin: -24px -28px 0;
+  padding: 18px 28px 14px;
+  border-bottom: 1px solid var(--hr-line);
+  border-radius: 6px 6px 0 0;
+  background: #f4f7fb;
+}
+.hero-email-from {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.hero-email-fields {
+  display: grid;
+  gap: 3px;
+  margin-top: 12px;
+  font-size: 12.5px;
+}
+.hero-email-fields > div {
+  display: flex;
+  gap: 10px;
+}
+.hero-email-fields dt {
+  flex: none;
+  width: 52px;
+  color: var(--hr-muted);
+}
+.hero-email-fields dd {
+  color: var(--hr-ink);
+}
+.hero-email-subject {
+  font-weight: 600;
+}
+.hero-email-body {
+  margin: 18px 0 16px;
+}
+.hero-email-label {
+  color: var(--hr-navy);
+  font-size: 11.5px;
+  font-weight: 600;
+}
+.hero-email-question {
+  margin: 4px 0 16px;
+  padding: 10px 14px;
+  border-left: 3px solid var(--hr-cyan);
+  border-radius: 6px;
+  background: #f4f7fb;
+  color: var(--hr-ink);
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.015em;
+}
+.hero-email-answer {
+  margin-top: 4px;
+  color: var(--hr-body);
+  font-size: 14px;
+  line-height: 1.55;
+}
+.hero-email-answer + .hero-email-answer {
+  margin-top: 8px;
+}
+.hero-email-signoff {
+  margin-top: 14px;
+  color: var(--hr-body);
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+.hero-email-attachment {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 6px;
+  margin-top: auto;
+  padding: 6px 10px;
+  border: 1px solid var(--hr-line);
+  border-radius: 8px;
+  color: var(--hr-body);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+/* Page 2: the cash summary and this month's actions. */
+.hero-review-cash {
+  width: 100%;
+  margin-top: 14px;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.hero-review-cash th {
+  padding: 4px 0;
+  color: var(--hr-body);
+  font-weight: 400;
+  text-align: left;
+}
+.hero-review-cash td {
+  padding: 4px 0 4px 12px;
+  color: var(--hr-ink);
+  font-weight: 500;
+  text-align: right;
+  white-space: nowrap;
+}
+.hero-review-cash tr + tr {
+  border-top: 1px solid var(--hr-line);
+}
+.hero-review-cash-total th,
+.hero-review-cash-total td {
+  color: var(--hr-ink);
+  font-weight: 600;
+}
+.hero-review-cash tr.hero-review-cash-close {
+  border-top: 1px solid #94a3b8;
+  border-bottom: 3px double #94a3b8;
+}
+.hero-review-due {
+  margin-top: 8px;
+  color: var(--hr-muted);
+  font-size: 12.5px;
+}
+.hero-review-due strong {
+  color: var(--hr-ink);
+  font-weight: 600;
+}
+.hero-review-actions-label {
+  margin-top: 12px;
+}
+.hero-review-actions {
+  margin: 4px 0 16px;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+}
+.hero-review-actions li {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  padding: 5px 0;
+  color: var(--hr-ink);
+}
+.hero-review-actions li + li {
+  border-top: 1px solid var(--hr-line);
+}
+.hero-review-actions .hero-review-action-main {
+  padding: 6px 10px;
+  border: 0;
+  border-left: 3px solid var(--hr-cyan);
+  border-radius: 6px;
+  background: #f4f7fb;
+  font-weight: 600;
+}
+.hero-review-action-main + li {
+  border-top: 0;
+}
+.hero-review-action-by {
+  color: var(--hr-muted);
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Entrance: only before the first turn (a page that settles at the back
+     after a turn must not replay it). */
+  .hero-review-stack:not([data-turned]) .hero-review-page[data-pos="front"] {
+    animation: hero-review-rise 0.75s var(--hr-ease) 0.1s both;
+  }
+  .hero-review-stack:not([data-turned]) .hero-review-page[data-pos="back"] {
+    animation: hero-review-settle 0.8s var(--hr-ease) 0.3s both;
+  }
+  /* The turn: the front page lifts up and left, drops behind halfway, and
+     settles into the back position while the other comes forward. */
+  .hero-review-page[data-pos="leaving"] {
+    animation: hero-page-out 0.9s cubic-bezier(0.45, 0, 0.2, 1) both;
+  }
+  .hero-review-page[data-pos="arriving"] {
+    animation: hero-page-in 0.9s cubic-bezier(0.45, 0, 0.2, 1) both;
+  }
+}
+@keyframes hero-review-rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+@keyframes hero-page-out {
+  0% { transform: none; z-index: 2; }
+  45% { transform: translate(-26px, -16px) rotate(-1.4deg); z-index: 2; }
+  55% { transform: translate(-24px, -14px) rotate(-1.2deg); z-index: 1; }
+  100% { transform: var(--hr-back); z-index: 1; }
+}
+@keyframes hero-page-in {
+  0% { transform: var(--hr-back); z-index: 1; }
+  45% { z-index: 1; }
+  55% { z-index: 2; }
+  100% { transform: none; z-index: 2; }
+}
+.hero-review-stack[data-instant] .hero-review-page {
+  animation: none;
+}
+.hero-review-stack[data-instant] .hero-review-page::after {
+  transition: none;
+}
+@keyframes hero-review-settle {
+  from {
+    opacity: 0;
+    transform: translate(0, 0);
+  }
+}
+
+@media (max-width: 1023px) {
+  .hero-review {
+    align-items: center;
+  }
+}
+
+@media (max-width: 639px) {
+  .hero-review-stack {
+    width: 100%;
+  }
+  .hero-review-page {
+    --hr-back: translate(8px, 8px);
+  }
+  /* The email sets the height on phones, so page 1 keeps its "why" and
+     every page its footer. */
+  .hero-review-due {
+    display: none;
+  }
+  .hero-review-paper {
+    padding: 18px 18px 20px;
+  }
+  .hero-review-head img {
+    height: 19px;
+  }
+  .hero-review-takeaway {
+    font-size: 23px;
+  }
+  .hero-review-metrics > div {
+    padding-right: 6px;
+  }
+  .hero-review-metrics > div + div {
+    padding-left: 8px;
+  }
+  .hero-review-value {
+    font-size: 15.5px;
+  }
+  .hero-email-head {
+    margin: -18px -18px 0;
+    padding: 14px 18px 12px;
+  }
+  .hero-email-question {
+    font-size: 18px;
+  }
 }
