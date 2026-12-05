@@ -2324,8 +2324,8 @@ body:has(> .proposal-light) {
 .hero-headline-accent {
   background: linear-gradient(
     100deg,
-    color-mix(in oklch, var(--foreground) 92%, var(--brand-cyan)) 0%,
-    var(--brand-cyan) 55%,
+    color-mix(in oklch, var(--foreground) 45%, var(--brand-cyan)) 0%,
+    var(--brand-cyan) 45%,
     color-mix(in oklch, var(--primary) 85%, var(--brand-cyan)) 100%
   );
   -webkit-background-clip: text;
@@ -2887,4 +2887,470 @@ html.lenis {
 }
 @media (prefers-reduced-motion: reduce) {
   .switch-state { animation: none; }
+}
+
+/* ─── Hero: sample business review excerpt (HeroReviewExcerpt.tsx) ────────
+   A light paper on the plain page background (no photo: Zjak, 2026-12-05,
+   the background must be uniform) with the next page behind it: two report
+   pages and the email sent with them. Light comes from the upper left, so
+   every shadow falls down and right. Text is HTML at 11.5 px and up. Motion:
+   transform and opacity only; an entrance, then the pages turn every 5 s
+   (HeroReviewExcerpt.tsx); reduced motion shows page 1, still. */
+.hero-review {
+  --hr-ink: #0f172a;
+  --hr-body: #334155;
+  --hr-muted: #5b6b82;
+  --hr-line: #e2e8f0;
+  --hr-navy: #00175f;
+  --hr-cyan: #19b5e6;
+  --hr-ease: cubic-bezier(0.16, 1, 0.3, 1);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  isolation: isolate;
+}
+
+
+.hero-review-stack {
+  position: relative;
+  width: min(100%, 500px);
+}
+
+/* Both pages share one grid cell, so the box is as tall as the taller page and
+   never jumps. The back page is the sheet behind, tinted blank by ::after. */
+.hero-review-pages {
+  display: grid;
+}
+.hero-review-page {
+  grid-area: 1 / 1;
+  display: flex;
+  flex-direction: column;
+  --hr-back: translate(14px, 12px);
+}
+.hero-review-page .hero-review-foot {
+  margin-top: auto;
+}
+.hero-review-page::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(160deg, #eef1f6, #dfe5ee);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.4s ease;
+}
+.hero-review-page[data-pos="front"],
+.hero-review-page[data-pos="arriving"] {
+  z-index: 2;
+}
+.hero-review-page[data-pos="back"],
+.hero-review-page[data-pos="leaving"] {
+  z-index: 1;
+  transform: var(--hr-back);
+  box-shadow:
+    0 1px 1px rgba(0, 0, 0, 0.3),
+    10px 18px 36px -14px rgba(0, 0, 0, 0.7);
+}
+/* Leaving ends where back sits, one layer up, so the turn never drops through
+   the page waiting at the back. */
+.hero-review-page[data-pos="back"] {
+  z-index: 0;
+}
+.hero-review-page[data-pos="back"]::after,
+.hero-review-page[data-pos="leaving"]::after {
+  opacity: 1;
+}
+.hero-review-page[data-pos="leaving"]::after {
+  transition: opacity 0.35s ease 0.45s;
+}
+
+.hero-review-paper {
+  position: relative;
+  z-index: 1;
+  border-radius: 6px;
+  padding: 24px 28px 26px;
+  background: #ffffff;
+  color: var(--hr-body);
+  font-size: 13.5px;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+  box-shadow:
+    0 1px 1px rgba(0, 0, 0, 0.35),
+    4px 8px 14px -6px rgba(0, 0, 0, 0.45),
+    22px 36px 70px -24px rgba(0, 0, 0, 0.85);
+}
+
+.hero-review-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--hr-line);
+}
+.hero-review-tag {
+  padding: 2px 9px;
+  border: 1px solid var(--hr-line);
+  border-radius: 999px;
+  color: var(--hr-body);
+  font-size: 11.5px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.hero-review-title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px 12px;
+  margin-top: 14px;
+}
+.hero-review-title {
+  color: var(--hr-navy);
+  font-size: 13.5px;
+  font-weight: 600;
+}
+.hero-review-meta {
+  color: var(--hr-muted);
+  font-size: 12px;
+}
+.hero-review-takeaway {
+  margin-top: 8px;
+  color: var(--hr-ink);
+  font-size: 28px;
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.025em;
+}
+
+.hero-review-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-top: 16px;
+  border-top: 1px solid var(--hr-line);
+  border-bottom: 1px solid var(--hr-line);
+}
+.hero-review-metrics > div {
+  padding: 11px 10px 11px 0;
+}
+.hero-review-metrics > div + div {
+  padding-left: 12px;
+  border-left: 1px solid var(--hr-line);
+}
+.hero-review-metrics dt {
+  color: var(--hr-muted);
+  font-size: 11.5px;
+}
+.hero-review-value {
+  color: var(--hr-ink);
+  font-size: 19px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  white-space: nowrap;
+}
+.hero-review-change {
+  font-size: 12px;
+  font-weight: 600;
+}
+.hero-review-up { color: #0f5f4a; }
+.hero-review-down { color: #9a3412; }
+.hero-review-flat { color: var(--hr-body); }
+
+.hero-review-why {
+  margin-top: 14px;
+  color: var(--hr-body);
+}
+
+.hero-review-next {
+  margin-top: 14px;
+  margin-bottom: 16px;
+  padding: 11px 14px;
+  border-radius: 6px;
+  border-left: 3px solid var(--hr-cyan);
+  background: #f4f7fb;
+}
+.hero-review-next-label {
+  color: var(--hr-navy);
+  font-size: 11.5px;
+  font-weight: 600;
+}
+.hero-review-next-text {
+  color: var(--hr-ink);
+  font-size: 14.5px;
+  font-weight: 600;
+  line-height: 1.35;
+  margin-top: 1px;
+}
+.hero-review-next-meta {
+  margin-top: 3px;
+  color: var(--hr-muted);
+  font-size: 12px;
+}
+.hero-review-foot {
+  padding-top: 10px;
+  border-top: 1px solid var(--hr-line);
+  color: var(--hr-muted);
+  font-size: 11.5px;
+  text-align: right;
+}
+
+/* Page 3: the email the owner gets with the review, their question and our
+   answer. Same paper, so it turns with the others; a grey header band makes
+   it read as an email rather than a report page. */
+.hero-email-head {
+  margin: -24px -28px 0;
+  padding: 18px 28px 14px;
+  border-bottom: 1px solid var(--hr-line);
+  border-radius: 6px 6px 0 0;
+  background: #f4f7fb;
+}
+.hero-email-from {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.hero-email-fields {
+  display: grid;
+  gap: 3px;
+  margin-top: 12px;
+  font-size: 12.5px;
+}
+.hero-email-fields > div {
+  display: flex;
+  gap: 10px;
+}
+.hero-email-fields dt {
+  flex: none;
+  width: 52px;
+  color: var(--hr-muted);
+}
+.hero-email-fields dd {
+  color: var(--hr-ink);
+}
+.hero-email-subject {
+  font-weight: 600;
+}
+.hero-email-body {
+  margin: 18px 0 16px;
+}
+.hero-email-label {
+  color: var(--hr-navy);
+  font-size: 11.5px;
+  font-weight: 600;
+}
+.hero-email-question {
+  margin: 4px 0 16px;
+  padding: 10px 14px;
+  border-left: 3px solid var(--hr-cyan);
+  border-radius: 6px;
+  background: #f4f7fb;
+  color: var(--hr-ink);
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.015em;
+}
+.hero-email-answer {
+  margin-top: 4px;
+  color: var(--hr-body);
+  font-size: 14px;
+  line-height: 1.55;
+}
+.hero-email-answer + .hero-email-answer {
+  margin-top: 8px;
+}
+.hero-email-signoff {
+  margin-top: 14px;
+  color: var(--hr-body);
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+.hero-email-attachment {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 6px;
+  margin-top: auto;
+  padding: 6px 10px;
+  border: 1px solid var(--hr-line);
+  border-radius: 8px;
+  color: var(--hr-body);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+/* Page 2: the cash summary and this month's actions. */
+.hero-review-cash {
+  width: 100%;
+  margin-top: 14px;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.hero-review-cash th {
+  padding: 4px 0;
+  color: var(--hr-body);
+  font-weight: 400;
+  text-align: left;
+}
+.hero-review-cash td {
+  padding: 4px 0 4px 12px;
+  color: var(--hr-ink);
+  font-weight: 500;
+  text-align: right;
+  white-space: nowrap;
+}
+.hero-review-cash tr + tr {
+  border-top: 1px solid var(--hr-line);
+}
+.hero-review-cash-total th,
+.hero-review-cash-total td {
+  color: var(--hr-ink);
+  font-weight: 600;
+}
+.hero-review-cash tr.hero-review-cash-close {
+  border-top: 1px solid #94a3b8;
+  border-bottom: 3px double #94a3b8;
+}
+.hero-review-due {
+  margin-top: 8px;
+  color: var(--hr-muted);
+  font-size: 12.5px;
+}
+.hero-review-due strong {
+  color: var(--hr-ink);
+  font-weight: 600;
+}
+.hero-review-actions-label {
+  margin-top: 12px;
+}
+.hero-review-actions {
+  margin: 4px 0 16px;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+}
+.hero-review-actions li {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  padding: 5px 0;
+  color: var(--hr-ink);
+}
+.hero-review-actions li + li {
+  border-top: 1px solid var(--hr-line);
+}
+.hero-review-actions .hero-review-action-main {
+  padding: 6px 10px;
+  border: 0;
+  border-left: 3px solid var(--hr-cyan);
+  border-radius: 6px;
+  background: #f4f7fb;
+  font-weight: 600;
+}
+.hero-review-action-main + li {
+  border-top: 0;
+}
+.hero-review-action-by {
+  color: var(--hr-muted);
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Entrance: only before the first turn (a page that settles at the back
+     after a turn must not replay it). */
+  .hero-review-stack:not([data-turned]) .hero-review-page[data-pos="front"] {
+    animation: hero-review-rise 0.75s var(--hr-ease) 0.1s both;
+  }
+  .hero-review-stack:not([data-turned]) .hero-review-page[data-pos="back"] {
+    animation: hero-review-settle 0.8s var(--hr-ease) 0.3s both;
+  }
+  /* The turn: the front page lifts up and left, drops behind halfway, and
+     settles into the back position while the other comes forward. */
+  .hero-review-page[data-pos="leaving"] {
+    animation: hero-page-out 0.9s cubic-bezier(0.45, 0, 0.2, 1) both;
+  }
+  .hero-review-page[data-pos="arriving"] {
+    animation: hero-page-in 0.9s cubic-bezier(0.45, 0, 0.2, 1) both;
+  }
+}
+@keyframes hero-review-rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+@keyframes hero-page-out {
+  0% { transform: none; z-index: 2; }
+  45% { transform: translate(-26px, -16px) rotate(-1.4deg); z-index: 2; }
+  55% { transform: translate(-24px, -14px) rotate(-1.2deg); z-index: 1; }
+  100% { transform: var(--hr-back); z-index: 1; }
+}
+@keyframes hero-page-in {
+  0% { transform: var(--hr-back); z-index: 1; }
+  45% { z-index: 1; }
+  55% { z-index: 2; }
+  100% { transform: none; z-index: 2; }
+}
+.hero-review-stack[data-instant] .hero-review-page {
+  animation: none;
+}
+.hero-review-stack[data-instant] .hero-review-page::after {
+  transition: none;
+}
+@keyframes hero-review-settle {
+  from {
+    opacity: 0;
+    transform: translate(0, 0);
+  }
+}
+
+@media (max-width: 1023px) {
+  .hero-review {
+    align-items: center;
+  }
+}
+
+@media (max-width: 639px) {
+  .hero-review-stack {
+    width: 100%;
+  }
+  .hero-review-page {
+    --hr-back: translate(8px, 8px);
+  }
+  /* The email sets the height on phones, so page 1 keeps its "why" and
+     every page its footer. */
+  .hero-review-due {
+    display: none;
+  }
+  .hero-review-paper {
+    padding: 18px 18px 20px;
+  }
+  .hero-review-head img {
+    height: 19px;
+  }
+  .hero-review-takeaway {
+    font-size: 23px;
+  }
+  .hero-review-metrics > div {
+    padding-right: 6px;
+  }
+  .hero-review-metrics > div + div {
+    padding-left: 8px;
+  }
+  .hero-review-value {
+    font-size: 15.5px;
+  }
+  .hero-email-head {
+    margin: -18px -18px 0;
+    padding: 14px 18px 12px;
+  }
+  .hero-email-question {
+    font-size: 18px;
+  }
 }

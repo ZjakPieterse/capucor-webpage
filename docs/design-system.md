@@ -122,14 +122,21 @@ layout, no Navbar/Footer and no section rhythm. It lives here and stays here.
   intros stay plain.
 - **Layout that differs by screen size is CSS, not a `matchMedia` switch in React.** The server
   renders the desktop branch, so a JS switch makes phones jump after hydration.
+- **The hero visual turns three pages** (`HeroReviewExcerpt`, business-review hero 2026-12-05):
+  two pages of a fictional monthly business review (`config/sampleReview.ts`) and the email sent
+  with it (the owner's question and our answer; no card overlaps the paper, so phones show the
+  same thing). Desktop columns are vertically centred. Plain page background: no photo behind
+  it, the background stays uniform (Zjak, 2026-12-05). Every
+  5 s the front page lifts and slides behind (transform only) and it loops. It pauses on hover,
+  off-screen and in a hidden tab; reduced motion shows page 1 only. No full sample review is
+  published and nothing links to one, and there are no page dots or pause button (Zjak,
+  2026-12-05: clients must not hold us to an exact report), so it falls short of WCAG 2.2.2's
+  pause control by choice. All pages sit in one grid cell so the box never changes height.
+  Phones drop page 2's "due" line. Figures are computed, never
+  typed; `sample-review.test.ts` checks them. The old looping story (`HeroStory`,
+  with its phone chaos cut and keyboard-only pause button) is no longer rendered.
 - Loops pause off-screen, and phones get a calmer cut rather than a smaller one (no drift, no
-  backdrop blur). The exception is the hero's chaos beat: on a phone (<640px) it keeps every
-  desktop piece so the chaos is felt, with the three meant to be read landing on top at 13px or
-  more, on the desktop timeline (F07, Zjak, 2026-10-13). `hero-phone.test.ts` checks it and that
-  desktop is unchanged.
-- The hero visual's pause button (WCAG 2.2.2) is out of sight for mouse and touch, so only
-  Chaos → Order → Decision sits at the top (Zjak, 2026-10-27). It shows on keyboard focus and
-  stays while paused. Pointer users cannot pause the loop; don't delete the button.
+  backdrop blur).
 - **Cards that stack as you scroll:** reuse `useCardDeck` (`hooks/useCardDeck.ts`) with `.stack-deck` /
   `.stack-card` in `globals.css`.
   It handles centring, equal heights, phones shorter than a card and the dim. Add `.stack-deck-phone` to
