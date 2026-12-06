@@ -18,15 +18,15 @@ const m010 = readFileSync(join(MIGRATIONS, '010_pricing_ladder_reset.sql'), 'utf
 
 type V = { slug: string; n: number; basic: number; pro: number; premium: number };
 
-/** Nearest R10; a half rounds up (R3 375 → R3 380, per the decision's R8 220 example). */
-const nearest10 = (x: number) => Math.floor(x / 10 + 0.5 + 1e-9) * 10;
+/** Up to the next R10 (Zjak, 2026-12-06: "R 1651 always becomes R 1660"). */
+const up10 = (x: number) => Math.ceil(Math.round(x * 100) / 1000) * 10;
 
 function expected(): V[] {
   const out: V[] = [];
   const core = (slug: string, dormant: number, first: number, step: number, bands: number) => {
     for (let n = 0; n <= bands; n++) {
       const basic = n === 0 ? dormant : first + step * (n - 1);
-      out.push({ slug, n, basic, pro: nearest10(basic * 1.4), premium: nearest10(basic * 2.25) });
+      out.push({ slug, n, basic, pro: up10(basic * 1.4), premium: up10(basic * 2.25) });
     }
   };
   core('accounting', 600, 750, 250, 25);
@@ -68,6 +68,8 @@ describe('2026-12-06 ladder reset: the figures', () => {
     expect(find(rows, 'payroll', 0).basic).toBe(250);
     expect(find(rows, 'payroll', 1).basic).toBe(450);
     expect(find(rows, 'payroll', 100).basic).toBe(8370);
+    // Always UP to the next R10: R2 812.50 → R2 820, never R2 810.
+    expect(find(rows, 'accounting', 3).premium).toBe(2820);
   });
 
   it("the decision's worked examples (Basic / Pro / Premium)", () => {
