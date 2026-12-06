@@ -481,7 +481,7 @@ export function renderRenewalReminderEmail(stage, p, proposalUrl) {
       startDay
         ? ` Your new fee starts on ${escapeHtml(longDay(startDay))}. Your current plan continues until you sign.`
         : ' Your current plan continues until you sign.'
-    } Choosing and signing takes about 2 minutes.</p>${
+    } Reviewing and signing takes about 2 minutes.</p>${
       validUntil ? `\n      <p style="${para}">Valid until ${validUntil}.</p>` : ''
     }`;
   }
