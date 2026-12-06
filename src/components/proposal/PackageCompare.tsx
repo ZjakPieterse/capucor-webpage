@@ -90,11 +90,25 @@ export function PackageCompare({
                 const next = rows[i + 1];
                 const nextIsChild = next !== undefined && (next.kind === 'note' || (next.kind === 'tick' && next.sub === true));
                 if (row.kind === 'note') {
+                  // One cell across the table, so the chosen column's tint is
+                  // painted as a band at that column's position (--c is the
+                  // label column's width, as in the colgroup).
+                  const k = chosenSlug ? tiers.indexOf(chosenSlug) : -1;
+                  const n = tiers.length;
+                  const edge = (j: number) => `calc(var(--c) + ${j} * (100% - var(--c)) / ${n})`;
+                  const tint = 'color-mix(in oklab, var(--primary) 5%, transparent)';
                   return (
                     <tr key={row.text} className="border-b border-[var(--line)] last:border-b-0">
                       <td
-                        colSpan={tiers.length + 1}
-                        className="pb-3 pl-7 pr-3.5 pt-1 text-left text-[11.5px] italic text-muted-foreground sm:pb-4 sm:pl-10 sm:pr-5 sm:text-[13px]"
+                        colSpan={n + 1}
+                        style={
+                          k >= 0
+                            ? {
+                                backgroundImage: `linear-gradient(to right, transparent ${edge(k)}, ${tint} ${edge(k)}, ${tint} ${edge(k + 1)}, transparent ${edge(k + 1)})`,
+                              }
+                            : undefined
+                        }
+                        className="[--c:30%] sm:[--c:31%] pb-3 pl-7 pr-3.5 pt-1 text-left text-[11.5px] italic text-muted-foreground sm:pb-4 sm:pl-10 sm:pr-5 sm:text-[13px]"
                       >
                         {row.text}
                       </td>
