@@ -2244,6 +2244,22 @@ body:has(> .proposal-light) {
   }
 }
 
+/* Static brand gradient on the outcome line of the hero headline ("work for
+   you."). HeroSection still uses this class: keep it when hero CSS is pruned
+   (it was deleted with HeroStory's CSS on 2026-12-05 by mistake). */
+.hero-headline-accent {
+  background: linear-gradient(
+    100deg,
+    color-mix(in oklch, var(--foreground) 45%, var(--brand-cyan)) 0%,
+    var(--brand-cyan) 45%,
+    color-mix(in oklch, var(--primary) 85%, var(--brand-cyan)) 100%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  padding-bottom: 0.06em;
+}
+
 /* ─── Skip link (WCAG 2.4.1) ─────────────────────────────────────────────────
    First focusable element on every (site) page. Off-screen until it receives
    keyboard focus, then pinned top-left above the sticky navbar (z-50). A named
