@@ -255,8 +255,8 @@ export function formatDateSast(iso) {
 // Zjak 2026-12-01). An options proposal lists every package with its monthly
 // fee, the visitor's own marked; a single-package proposal (payroll only)
 // keeps its line-by-line breakdown. Then the validity date as body text
-// directly above the one button, "Choose and sign" (F5, F8), or "Review and
-// sign" for one package that is not a renewal (N5).
+// directly above the one button: "Review and sign", or "Choose and sign" for a
+// renewal or a staff proposal with several packages (F5, F8, N5; 2026-12-06).
 // A renewal (PR 5, approved as drawn by Zjak 2026-12-01): "here's your updated
 // plan", today's fee once, then each package's new fee and its change, and
 // "Your new fee starts on <date>. Your current plan continues until you sign."
@@ -360,6 +360,10 @@ export function renderCreatedProposalClientEmail(d) {
   const count = options.length === 3 ? 'three' : 'two';
   const tierName = escapeHtml(options[0]?.tierName ?? d.tierName ?? '');
   const business = `<strong>${escapeHtml(d.businessName)}</strong>`;
+  // A visitor who clicked "Choose <package>" on /pricing (web #232): the email
+  // names their pick and asks them to confirm, not choose (Zjak, 2026-12-06).
+  const picked = !renewal && !staff && multiple ? options.find((o) => o.preselected) : undefined;
+  const chosenName = picked ? escapeHtml(picked.tierName) : '';
   const intro = renewal
     ? multiple
       ? `It&rsquo;s time for your plan review. We&rsquo;ve priced ${count} packages for ${business}${
@@ -375,6 +379,10 @@ export function renderCreatedProposalClientEmail(d) {
         : `Thanks for speaking with us. Here is your proposal for ${business}:
         a summary of your ${tierName} package is below. Open your proposal
         to review the full details and sign online. There&rsquo;s no payment to get started.`
+      : chosenName
+        ? `Thanks for building a subscription for ${business}. We&rsquo;ve priced
+        ${count} packages for your answers, with <strong>${chosenName}</strong>, your choice, marked.
+        Add any extras, confirm and sign online. There&rsquo;s no payment to get started.`
       : multiple
         ? `Thanks for building a subscription for ${business}. We&rsquo;ve priced
         ${count} packages for your answers. Choose the one that suits you, add any extras and
@@ -388,14 +396,15 @@ export function renderCreatedProposalClientEmail(d) {
       : 'Choose your package and sign online.'
     : multiple
       ? d.expiresAt
-        ? `Pick your package and sign online. Valid until ${escapeHtml(formatDateSast(d.expiresAt))}.`
-        : 'Pick your package and sign online.'
+        ? `${chosenName ? 'Confirm' : 'Pick'} your package and sign online. Valid until ${escapeHtml(formatDateSast(d.expiresAt))}.`
+        : `${chosenName ? 'Confirm' : 'Pick'} your package and sign online.`
       : d.expiresAt
         ? `Review your proposal and sign online. Valid until ${escapeHtml(formatDateSast(d.expiresAt))}.`
         : 'Review your proposal and sign online.';
-  // One package (payroll only, or a staff proposal with one) has nothing to
-  // choose: "Review and sign" (N5, Zjak 2026-12-01). Renewals keep "Choose and sign".
-  const buttonLabel = !renewal && !multiple ? 'Review and sign' : 'Choose and sign';
+  // "Review and sign" on every calculator proposal, one package or several,
+  // pre-selected or not (Zjak 2026-12-06; N5 2026-12-01 for one package).
+  // Renewals and staff proposals with several packages keep "Choose and sign".
+  const buttonLabel = renewal || (staff && multiple) ? 'Choose and sign' : 'Review and sign';
   // Staff's personal note, in quotes and signed (PR 4). Line breaks kept.
   const note =
     staff && d.personalNote

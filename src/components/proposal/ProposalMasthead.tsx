@@ -16,7 +16,8 @@ const COUNT_WORDS: Record<number, string> = { 2: 'Two', 3: 'Three', 4: 'Four' };
  * The masthead's one line under the heading (approved wording, decision 3,
  * Zjak 2026-12-02). A staff-issued client answered no questions, so theirs is
  * priced for the business (F2, Zjak 2026-12-01). A renewal keeps its live
- * line (item 30).
+ * line (item 30). A visitor who clicked "Choose <package>" on /pricing is
+ * told their pick and asked to confirm it (Zjak 2026-12-06).
  */
 export function mastheadLine({
   packages,
@@ -24,12 +25,15 @@ export function mastheadLine({
   payrollOnly,
   staffIssued,
   renewal,
+  visitorPick = null,
 }: {
   packages: number;
   hasExtras: boolean;
   payrollOnly: boolean;
   staffIssued: boolean;
   renewal: { previousMonthly: number | null; startDate: string | null } | null;
+  /** The package a visitor chose on /pricing (not staff, not a renewal). */
+  visitorPick?: string | null;
 }): string {
   const noPayment = 'There’s no payment up front.';
   if (renewal) {
@@ -39,6 +43,9 @@ export function mastheadLine({
   }
   const pricedFor = staffIssued ? 'your business' : 'your answers';
   if (payrollOnly) return `Here’s your payroll proposal. Review it, then sign below. ${noPayment}`;
+  if (packages > 1 && visitorPick && !staffIssued) {
+    return `${COUNT_WORDS[packages] ?? packages} packages, priced for ${pricedFor}. You chose ${visitorPick}: add any extras, then sign. You can still switch package. ${noPayment}`;
+  }
   if (packages > 1) {
     return `${COUNT_WORDS[packages] ?? packages} packages, priced for ${pricedFor}. Choose one, add any extras, then sign. ${noPayment}`;
   }
