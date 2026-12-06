@@ -357,7 +357,7 @@ describe('CORE_SERVICES (core services included)', () => {
 
     const note = rows[at + 1 + subs.length];
     expect(note?.kind).toBe('note');
-    expect(note?.text).toMatch(/^Not included: SARS audits and objections, and CIPC or SARS change requests/);
+    expect(note?.text).toMatch(/^Not included: SARS audits, verifications, objections and disputes, and CIPC or SARS change requests/);
     expect(ALWAYS_OUT_OF_SCOPE).toContain('SARS audits, verifications, objections and disputes');
     expect(ALWAYS_OUT_OF_SCOPE.some((s) => s.startsWith('CIPC or SARS change requests'))).toBe(true);
   });
