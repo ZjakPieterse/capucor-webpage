@@ -14,9 +14,11 @@ import { FEATURED_BADGE, FEATURED_TIER, PACKAGES_COPY } from '@/config/calculato
 import type { Bracket, BracketValue, CalculatorAnswers, Tier, Testimonial } from '@/types';
 
 // Step 2 of /pricing, your packages (build-a-plan E4, Zjak 2026-12-02): the
-// package cards, answer chips and side-by-side table, with NO package chosen
-// here. The one action is "Send my proposal": the proposal carries all
-// three packages and the client chooses, ticks extras and signs from the
+// package cards, answer chips and side-by-side table. The main action is
+// "Send my proposal" with no package chosen; each card also has a quiet
+// "Choose <package>" button (back by Zjak, 2026-12-06) that opens the same
+// form and sends the same three-package proposal with that package
+// pre-selected, so the client confirms it, ticks extras and signs from the
 // email. Payroll only shows its one Payroll card. Prices count up as the
 // cards arrive.
 
@@ -38,7 +40,8 @@ interface PackagesStepProps {
   payrollOnly: boolean;
   onEditAnswer: (field: BusinessField) => void;
   onBack: () => void;
-  onEmail: () => void;
+  /** Opens the details form; a package slug when a card's Choose button was used. */
+  onEmail: (tierSlug?: string) => void;
   testimonial?: Testimonial | null;
 }
 
@@ -56,7 +59,6 @@ export function packagePrice(
 export function PackagesStep(props: PackagesStepProps) {
   const { brackets, tiers, selectedServices, selectedBrackets, answerAddons, answers, payrollOnly } = props;
   const sortedTiers = [...tiers].sort((a, b) => a.display_order - b.display_order);
-  const caption = payrollOnly ? PACKAGES_COPY.payrollCaption : PACKAGES_COPY.caption;
 
   return (
     // Slightly tighter on phones so the first price lands on the first screen.
@@ -159,6 +161,13 @@ export function PackagesStep(props: PackagesStepProps) {
                     </ul>
                   )}
                 </div>
+
+                {/* Row 4: the quiet per-package action (the subgrid's last row) */}
+                <div className="pricing-card-cta pt-5 lg:pt-6">
+                  <Button variant="outline" size="lg" onClick={() => props.onEmail(tier.slug)} className="w-full">
+                    {PACKAGES_COPY.choose(tier.name)}
+                  </Button>
+                </div>
               </article>
             );
           })}
@@ -171,9 +180,8 @@ export function PackagesStep(props: PackagesStepProps) {
         </Button>
         {/* Phones get the same button in a bar at the bottom of the screen
             (one gradient per screen-height). */}
-        <div className="packages-inline-cta flex flex-col gap-1.5 sm:items-end">
-          <EmailButton onClick={props.onEmail} />
-          <p className="text-xs text-muted-foreground sm:text-right">{caption}</p>
+        <div className="packages-inline-cta">
+          <EmailButton onClick={() => props.onEmail()} />
         </div>
       </div>
 
@@ -187,8 +195,7 @@ export function PackagesStep(props: PackagesStepProps) {
       )}
 
       <div className="packages-mobile-cta">
-        <EmailButton onClick={props.onEmail} className="w-full" />
-        <p className="mt-1.5 text-center text-xs text-muted-foreground">{caption}</p>
+        <EmailButton onClick={() => props.onEmail()} className="w-full" />
       </div>
     </div>
   );

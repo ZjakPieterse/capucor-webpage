@@ -1,7 +1,8 @@
 // The packages screen (build-a-plan E4, Zjak 2026-12-02): package cards are
-// articles named by their heading (design review D2), with no Choose button,
-// since no package is chosen on the site; Pro carries the Recommended badge
-// and the one action is "Send my proposal".
+// articles named by their heading (design review D2); Pro carries the
+// Recommended badge and the main action is "Send my proposal". Each card's
+// "Choose <package>" button (back by Zjak, 2026-12-06) opens the same form
+// with that package pre-selected; no caption under the buttons.
 
 import { describe, it, expect } from 'vitest';
 import { createElement } from 'react';
@@ -22,7 +23,7 @@ const tiers = [
   { slug: 'premium', name: 'Premium', display_order: 3 },
 ] as Tier[];
 
-const render = (payrollOnly = false) =>
+const render = (payrollOnly = false, onEmail: (tierSlug?: string) => void = noop) =>
   renderToStaticMarkup(
     createElement(PackagesStep, {
       brackets,
@@ -34,7 +35,7 @@ const render = (payrollOnly = false) =>
       answerAddons: [],
       onEditAnswer: noop,
       onBack: noop,
-      onEmail: noop,
+      onEmail,
     }),
   );
 
@@ -42,14 +43,16 @@ const render = (payrollOnly = false) =>
 const cards = (html: string) => html.match(/<article[\s\S]*?<\/article>/g) ?? [];
 
 describe('package cards (E4)', () => {
-  it('renders each package as an article named by its heading, with no button inside', () => {
+  it('renders each package as an article named by its heading, with one Choose button', () => {
     const html = render();
     const list = cards(html);
     expect(list).toHaveLength(3);
-    for (const t of tiers) {
+    tiers.forEach((t, i) => {
       expect(html).toMatch(new RegExp(`<h3 id="tier-name-${t.slug}"[^>]*>${t.name}</h3>`));
-    }
-    for (const card of list) expect(card).not.toMatch(/<button|aria-pressed|Choose /);
+      expect(list[i]!.match(/<button/g)).toHaveLength(1);
+      expect(list[i]).toContain(`Choose ${t.name}`);
+      expect(list[i]).not.toContain('aria-pressed');
+    });
   });
 
   it('badges Pro as Recommended and offers only Back and the proposal button', () => {
@@ -58,7 +61,7 @@ describe('package cards (E4)', () => {
     expect(pro).toContain('Recommended');
     expect(html.match(/Recommended/g)).toHaveLength(1);
     expect(html).toContain(PACKAGES_COPY.action);
-    expect(html).toContain('All three packages. Choose and sign from the email.');
+    expect(html).not.toMatch(/Choose and sign from the email|Review and sign from the email/);
     expect(html).not.toMatch(/Continue to add-ons|Let&#x27;s talk|Let’s talk|Switch to/);
   });
 
@@ -70,8 +73,7 @@ describe('package cards (E4)', () => {
     const html = render(true);
     expect(cards(html)).toHaveLength(1);
     expect(html).toContain('Your payroll package');
-    expect(html).toContain('Review and sign from the email.');
-    expect(html).not.toContain('Recommended');
+    expect(html).not.toMatch(/Recommended|Choose /);
   });
 });
 

@@ -71,6 +71,8 @@ function PricingCalculatorInner({ data, testimonials = [] }: PricingCalculatorPr
 
   // The "Get your proposal" details form.
   const [modalOpen, setModalOpen] = useState(false);
+  // The package a card's "Choose …" button pre-selects; none for "Send my proposal".
+  const [chosenTier, setChosenTier] = useState<string | undefined>(undefined);
 
   // The business field an answer chip asked to change, focused on arrival.
   const [focusField, setFocusField] = useState<BusinessField | null>(null);
@@ -165,7 +167,10 @@ function PricingCalculatorInner({ data, testimonials = [] }: PricingCalculatorPr
             payrollOnly={payrollOnly}
             onEditAnswer={editAnswer}
             onBack={back}
-            onEmail={() => setModalOpen(true)}
+            onEmail={(tierSlug) => {
+              setChosenTier(tierSlug);
+              setModalOpen(true);
+            }}
             testimonial={spotlightTestimonial}
           />
         );
@@ -225,6 +230,7 @@ function PricingCalculatorInner({ data, testimonials = [] }: PricingCalculatorPr
         selectedServices={state.selectedServices}
         selectedBrackets={selectedBrackets}
         answers={answers}
+        chosenTier={payrollOnly ? undefined : chosenTier}
         onSuccess={markCompleted}
       />
     </MotionConfig>

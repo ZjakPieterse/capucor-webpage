@@ -31,15 +31,14 @@ export const BUSINESS_FIELD_COPY = {
   nextPayroll: 'See your price',
 } as const;
 
-// Step 2, your packages. No package is chosen here: the proposal carries all
-// three and the client chooses and signs from the email.
+// Step 2, your packages. The proposal always carries all three; "Choose …"
+// only pre-selects one, and the client confirms and signs from the email. No
+// caption under the buttons (Zjak, 2026-12-06: cleaner).
 export const PACKAGES_COPY = {
   title: 'Find the right fit for your business',
   why: 'Every package covers the essentials. The difference is the level of support and insight.',
-  caption: 'All three packages. Choose and sign from the email.',
   payrollTitle: 'Your payroll package',
   payrollWhy: 'One fixed monthly fee for your headcount.',
-  payrollCaption: 'Review and sign from the email.',
   payrollLines: [
     'Payslips for every employee, every month',
     'Monthly PAYE and UIF (EMP201)',
@@ -47,6 +46,7 @@ export const PACKAGES_COPY = {
     'Annual COIDA return',
   ],
   action: 'Send my proposal',
+  choose: (name: string) => `Choose ${name}`,
 } as const;
 
 // Above the packages: the visitor's answers, each tap-to-change, read as a
@@ -127,6 +127,8 @@ export const RHYTHM_ROWS: RhythmRow[] = [
 export const PROPOSAL_FORM_COPY = {
   title: 'Get your proposal',
   body: 'Tell us where to send it. You’ll choose your package and sign from the email. No payment required to get started.',
+  chosenBody: (name: string) =>
+    `Tell us where to send it. Your proposal opens on ${name}: confirm it and sign from the email. No payment required to get started.`,
   payrollBody: 'Tell us where to send it. You’ll review and sign from the email. No payment required to get started.',
   submit: 'Send my proposal',
   submitting: 'Sending your proposal...',

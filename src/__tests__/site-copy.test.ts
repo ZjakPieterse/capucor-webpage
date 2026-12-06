@@ -244,8 +244,6 @@ describe('after signing (full-site audit A02/A03, 2026-10-13)', () => {
 
 describe('payroll-only copy promises no choice (Zjak, 2026-12-01)', () => {
   it('uses the one-package lines on the payroll path', () => {
-    expect(PACKAGES_COPY.payrollCaption).toBe('Review and sign from the email.');
     expect(PROPOSAL_FORM_COPY.payrollBody).toMatch(/review and sign from the email/);
-    expect(src('components/pricing/PackagesStep.tsx')).toMatch(/payrollOnly \? PACKAGES_COPY\.payrollCaption/);
   });
 });
