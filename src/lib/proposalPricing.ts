@@ -27,7 +27,10 @@ import type { Bracket } from '@/types';
 type BracketRow = Pick<
   Bracket,
   'service_slug' | 'ordinal' | 'label' | 'basic_price' | 'pro_price' | 'premium_price'
->;
+> & { active?: boolean };
+
+/** Shown when a new proposal names a band from a retired price list (stale page). */
+export const RETIRED_BAND_ERROR = 'Our prices have been updated. Please reload the page and choose again.';
 
 export interface ProposalSelectionInput {
   services: string[];
@@ -55,7 +58,7 @@ async function fetchBracketRows(
   try {
     const { data, error } = await admin
       .from('brackets')
-      .select('service_slug, ordinal, label, basic_price, pro_price, premium_price')
+      .select('service_slug, ordinal, label, basic_price, pro_price, premium_price, active')
       .in('service_slug', services);
 
     if (error || !data) throw error ?? new Error('Brackets fetch returned no rows');
@@ -114,6 +117,19 @@ export async function priceProposalOptions(
   if (!bracketRows) {
     return { ok: false, error: 'Could not price your proposal. Please try again.', status: 500 };
   }
+  // A NEW proposal prices from the current price list only (ladder reset,
+  // 2026-12-06): a band from a retired list (a cached calculator page, or a
+  // crafted request), or one with no row at all, is refused, never frozen at
+  // an old price or silently dropped. Re-pricing a stored proposal
+  // (priceProposalSelection) still reads retired rows.
+  const retired = input.services.some((slug) => {
+    const sel = input.brackets[slug];
+    if (typeof sel !== 'number') return false;
+    const row = bracketRows.find((b) => b.service_slug === slug && b.ordinal === sel);
+    return !row || row.active === false;
+  });
+  if (retired) return { ok: false, error: RETIRED_BAND_ERROR, status: 409 };
+
   // Scope flags from the answers (not VAT-registered) travel with every option.
   const flags = input.addons.filter((t) => PRICING_ADDONS.find((a) => a.slug === parseAddonToken(t).slug)?.scopeFlag);
 

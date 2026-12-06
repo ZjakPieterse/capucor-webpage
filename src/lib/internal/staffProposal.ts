@@ -31,7 +31,8 @@ export const MAX_BUILDER_BODY_BYTES = 8 * 1024;
 export const PERSONAL_NOTE_MAX = 600;
 
 const PACKAGE = z.enum(['basic', 'pro', 'premium']);
-const band = z.number().int().nonnegative().max(1000).optional();
+// Ordinals are (price-list version × 1000) + band: payroll v1 1000–1100, v2 2000+.
+const band = z.number().int().nonnegative().max(9999).optional();
 
 export const StaffProposalSchema = z
   .object({

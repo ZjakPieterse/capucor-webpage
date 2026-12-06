@@ -5,9 +5,10 @@
 // `brackets` table), so these tests prove the RULES, not the live figures:
 // a ladder change is a data change and does not need a code change here.
 //
-// What these tests deliberately do not cover: the live bracket figures, the
-// payroll rows' flat Basic price (a data property of the 1000+n rows), and the
-// anon read path used by the proposal page and the signed PDF.
+// What these tests deliberately do not cover: the live bracket figures (the
+// current ladder's rows and formulas are locked against migration 010 in
+// pricing-ladder-2026-12.test.ts), and the anon read path used by the proposal
+// page and the signed PDF.
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { SupabaseClient } from '@supabase/supabase-js';
@@ -16,12 +17,13 @@ import {
   addonTotal,
   addonsForTier,
   buildAddonLineItems,
+  currentBandOrdinal,
   formatBandLabel,
   monthlyTotal,
   payrollOnlyError,
   resolveAddons,
 } from '@/lib/pricing';
-import { priceProposalSelection, type ProposalSelectionInput } from '@/lib/proposalPricing';
+import { RETIRED_BAND_ERROR, priceProposalOptions, priceProposalSelection, type ProposalSelectionInput } from '@/lib/proposalPricing';
 import * as calculatorFlow from '@/lib/calculatorFlow';
 import { deriveServices, effectiveAddons } from '@/lib/calculatorFlow';
 import * as calculatorCopy from '@/config/calculatorCopy';
@@ -67,17 +69,20 @@ const row = (service_slug: string, ordinal: number, label: string, basic: number
 });
 
 const ROWS: Row[] = [
-  row('accounting', 0, 'Dormant', 500, 650, 1050),
-  row('accounting', 1, '0 – 1 Mil', 725, 950, 1525),
-  row('accounting', 12, '35 Mil – 50 Mil', 4000, 5200, 8400),
-  row('accounting', 13, '50 Mil – 75 Mil', 5000, 6500, 10500),
-  row('accounting', 25, '350 Mil+', 6125, 7975, 12875),
-  row('bookkeeping', 0, 'Dormant', 0, 0, 0),
-  row('bookkeeping', 12, 'Up to 300', 2850, 3700, 6000),
-  row('bookkeeping', 13, 'Up to 325', 3050, 3975, 6400),
-  // Payroll re-issued at ordinal 1000+n with one flat (Basic) price in every
-  // tier; the original 0–100 rows stay, inactive, for proposals sent before.
-  row('payroll', 1005, 'Employees: 5', 750, 750, 750),
+  // Price list v2 (ladder reset, 2026-12-06) at ordinal 2000+n; migration 010.
+  row('accounting', 2000, 'Dormant', 600, 840, 1350),
+  row('accounting', 2001, '0 – 1 Mil', 750, 1050, 1690),
+  row('accounting', 2012, '45 Mil – 50 Mil', 3500, 4900, 7880),
+  row('accounting', 2013, '50 Mil – 75 Mil', 3750, 5250, 8440),
+  row('accounting', 2025, '350 Mil+', 6750, 9450, 15190),
+  row('bookkeeping', 2000, 'Dormant', 0, 0, 0),
+  row('bookkeeping', 2012, 'Up to 300', 2950, 4130, 6640),
+  row('bookkeeping', 2013, 'Up to 325', 3150, 4410, 7090),
+  row('payroll', 2005, 'Employees: 5', 770, 770, 770),
+  // Retired price lists stay, inactive, for proposals sent before: October
+  // accounting (0+n), payroll v1 (1000+n, flat) and the original payroll rows.
+  row('accounting', 1, '0 – 1 Mil', 725, 950, 1525, false),
+  row('payroll', 1005, 'Employees: 5', 750, 750, 750, false),
   row('payroll', 5, 'Employees: 5', 750, 975, 1575, false),
 ];
 
@@ -106,7 +111,7 @@ function fakeAdmin(rows: Row[] = ROWS, error: unknown = null) {
   return { admin: client as unknown as SupabaseClient<Database>, calls };
 }
 
-const CORE = { accounting: 1, bookkeeping: 12 };
+const CORE = { accounting: 2001, bookkeeping: 2012 };
 
 async function price(input: Partial<ProposalSelectionInput> & { tierSlug: string }) {
   const { admin } = fakeAdmin();
@@ -136,8 +141,8 @@ afterEach(() => {
 describe('core service (calculator-v2 package structure 1; review answers 2)', () => {
   it.each(TIER_ORDER)('on %s, accounting and bookkeeping are their own lines, summing to the total', async (tier) => {
     const d = await price({ tierSlug: tier });
-    const acc = ROWS.find((r) => r.service_slug === 'accounting' && r.ordinal === 1)!;
-    const bk = ROWS.find((r) => r.service_slug === 'bookkeeping' && r.ordinal === 12)!;
+    const acc = ROWS.find((r) => r.service_slug === 'accounting' && r.ordinal === 2001)!;
+    const bk = ROWS.find((r) => r.service_slug === 'bookkeeping' && r.ordinal === 2012)!;
     const key = `${tier}_price` as 'basic_price' | 'pro_price' | 'premium_price';
     // Premium also lists WhatsApp support, included at no charge (2026-10-18, kept 2026-10-24).
     expect(d.lineItems.filter((l) => l.slug !== 'whatsapp-support')).toEqual([
@@ -149,14 +154,14 @@ describe('core service (calculator-v2 package structure 1; review answers 2)', (
   });
 
   it('Accounting and Bookkeeping come first, in that order, whatever order the services arrive in', async () => {
-    const d = await price({ tierSlug: 'basic', services: ['payroll', 'bookkeeping', 'accounting'], brackets: { ...CORE, payroll: 1005 } });
+    const d = await price({ tierSlug: 'basic', services: ['payroll', 'bookkeeping', 'accounting'], brackets: { ...CORE, payroll: 2005 } });
     expect(d.lineItems.map((l) => l.slug)).toEqual(['accounting', 'bookkeeping', 'payroll']);
     expect(sum(d.lineItems)).toBe(d.monthlyTotalZAR);
   });
 
   it('a dormant business still pays the dormant accounting price (bookkeeping dormant is R0)', async () => {
-    const d = await price({ tierSlug: 'basic', brackets: { accounting: 0, bookkeeping: 0 } });
-    expect(d.monthlyTotalZAR).toBe(500);
+    const d = await price({ tierSlug: 'basic', brackets: { accounting: 2000, bookkeeping: 2000 } });
+    expect(d.monthlyTotalZAR).toBe(600);
     expect(d.lineItems.map((l) => l.label)).toEqual(['Dormant', 'no transactions']);
   });
 });
@@ -165,25 +170,25 @@ describe('core service (calculator-v2 package structure 1; review answers 2)', (
 
 describe('payroll on and off (package structure 3; pricing figures 2)', () => {
   it('a payroll No drops a remembered headcount, so it is not priced', () => {
-    const brackets = { ...CORE, payroll: 1005 };
+    const brackets = { ...CORE, payroll: 2005 };
     const no = [...deriveServices(brackets, { needsAccounting: true, needsPayroll: false })];
     const yes = [...deriveServices(brackets, { needsAccounting: true, needsPayroll: true })];
     expect(no).not.toContain('payroll');
-    expect(monthlyTotal(yes, brackets, 'basic', ROWS) - monthlyTotal(no, brackets, 'basic', ROWS)).toBe(750);
+    expect(monthlyTotal(yes, brackets, 'basic', ROWS) - monthlyTotal(no, brackets, 'basic', ROWS)).toBe(770);
   });
 
   it('with flat payroll rows, the only difference between packages is the core uplift', async () => {
-    const withPayroll = { services: ['accounting', 'bookkeeping', 'payroll'], brackets: { ...CORE, payroll: 1005 } };
+    const withPayroll = { services: ['accounting', 'bookkeeping', 'payroll'], brackets: { ...CORE, payroll: 2005 } };
     for (const tier of TIER_ORDER) {
       const core = (await price({ tierSlug: tier })).monthlyTotalZAR;
       const all = (await price({ tierSlug: tier, ...withPayroll })).monthlyTotalZAR;
-      expect(all - core).toBe(750);
+      expect(all - core).toBe(770);
     }
   });
 
   it('payroll shows as its own line with a plain headcount label', async () => {
-    const d = await price({ tierSlug: 'pro', services: ['accounting', 'bookkeeping', 'payroll'], brackets: { ...CORE, payroll: 1005 } });
-    expect(d.lineItems.find((l) => l.slug === 'payroll')).toMatchObject({ label: '5 employees', price: 750 });
+    const d = await price({ tierSlug: 'pro', services: ['accounting', 'bookkeeping', 'payroll'], brackets: { ...CORE, payroll: 2005 } });
+    expect(d.lineItems.find((l) => l.slug === 'payroll')).toMatchObject({ label: '5 employees', price: 770 });
   });
 });
 
@@ -200,6 +205,32 @@ describe('retired bracket rows (pricing figures, "How it is implemented")', () =
     });
     expect(r.ok && r.data.lineItems.find((l) => l.slug === 'payroll')?.price).toBe(975);
     expect(calls.some((c) => c[0] === 'eq')).toBe(false);
+  });
+
+  it('an open proposal on an October accounting ordinal still prices as quoted after the reset', async () => {
+    const d = await price({ tierSlug: 'pro', brackets: { accounting: 1, bookkeeping: 2012 } });
+    expect(d.lineItems.find((l) => l.slug === 'accounting')?.price).toBe(950);
+  });
+
+  it('a NEW proposal on a retired band is refused, never frozen at the old price (ladder reset, verifier)', async () => {
+    const opts = (brackets: Record<string, number>, services = ['accounting', 'bookkeeping']) =>
+      priceProposalOptions(fakeAdmin().admin, {
+        services, brackets, tierSlugs: [...TIER_ORDER], preselectedTier: 'pro', addons: [],
+      });
+    expect(await opts({ accounting: 1, bookkeeping: 2012 })).toEqual({ ok: false, error: RETIRED_BAND_ERROR, status: 409 });
+    expect(await opts({ payroll: 1005 }, ['payroll'])).toMatchObject({ ok: false, status: 409 });
+    expect(await opts({ accounting: 99999, bookkeeping: 2012 })).toMatchObject({ ok: false, status: 409 });
+    const ok = await opts(CORE);
+    expect(ok.ok && ok.stored.base_monthly_zar).toBe(1050 + 4130);
+  });
+
+  it('a staff review opens on the current ladder at the same band (ladder reset, 2026-12-06)', () => {
+    const active = ROWS.filter((r) => r.active);
+    expect(currentBandOrdinal('accounting', 1, active)).toBe(2001);
+    expect(currentBandOrdinal('payroll', 5, active)).toBe(2005);
+    expect(currentBandOrdinal('payroll', 1005, active)).toBe(2005);
+    expect(currentBandOrdinal('accounting', 2013, active)).toBe(2013);
+    expect(currentBandOrdinal('bookkeeping', 40, active)).toBe(40); // no such band: unchanged
   });
 
   it('a stored ordinal with no row at all is left out rather than priced at zero', async () => {
@@ -223,14 +254,14 @@ describe('retired bracket rows (pricing figures, "How it is implemented")', () =
 // (revenue above R50m to a call), which this block used to lock.
 describe('every band is self-serve (audit decision 1; supersedes review answers 4)', () => {
   it.each([
-    [13, 'R50m to R75m'],
-    [25, 'R350m+'],
+    [2013, 'R50m to R75m'],
+    [2025, 'R350m+'],
   ])('revenue ordinal %i (%s) prices on Basic and Pro like any other band', async (ordinal, label) => {
     const band = ROWS.find((r) => r.service_slug === 'accounting' && r.ordinal === ordinal)!;
     expect(formatBandLabel('accounting', band.label)).toBe(label);
     for (const tierSlug of ['basic', 'pro'] as const) {
-      const d = await price({ tierSlug, brackets: { accounting: ordinal, bookkeeping: 12 } });
-      const bk = ROWS.find((r) => r.service_slug === 'bookkeeping' && r.ordinal === 12)!;
+      const d = await price({ tierSlug, brackets: { accounting: ordinal, bookkeeping: 2012 } });
+      const bk = ROWS.find((r) => r.service_slug === 'bookkeeping' && r.ordinal === 2012)!;
       expect(d.monthlyTotalZAR).toBe(band[`${tierSlug}_price`] + bk[`${tierSlug}_price`]);
     }
   });
@@ -244,7 +275,7 @@ describe('every band is self-serve (audit decision 1; supersedes review answers 
 
   it('adjacent transaction bands price independently (up to 300 vs up to 325)', () => {
     const at = (bk: number) => monthlyTotal(['bookkeeping'], { bookkeeping: bk }, 'basic', ROWS);
-    expect(at(13) - at(12)).toBe(200);
+    expect(at(2013) - at(2012)).toBe(200);
     expect(formatBandLabel('bookkeeping', 'Up to 1000')).toBe('up to 1,000 transactions');
   });
 });
@@ -259,8 +290,8 @@ describe('Premium is a firm, signable price (proposal-journey PR 3)', () => {
   });
 
   it('the Premium price is the calculated price: no floor (premium floor decision 1)', async () => {
-    const d = await price({ tierSlug: 'premium', brackets: { accounting: 0, bookkeeping: 0 } });
-    expect(d.monthlyTotalZAR).toBe(1050);
+    const d = await price({ tierSlug: 'premium', brackets: { accounting: 2000, bookkeeping: 2000 } });
+    expect(d.monthlyTotalZAR).toBe(1350);
   });
 });
 
@@ -374,7 +405,7 @@ describe('legacy slugs on proposals already sent (tweaks round 1 item 7; review 
       brackets: { ...CORE, payroll: 5 },
       addons: ['xero-invoicing', 'dext', 'not-vat-registered', 'whatsapp-support', 'personal-tax:2'],
     });
-    expect(d.monthlyTotalZAR).toBe(725 + 2850 + 200 + 750 + 375 + 750 + 150);
+    expect(d.monthlyTotalZAR).toBe(750 + 2950 + 200 + 750 + 375 + 750 + 150);
     expect(sum(d.lineItems)).toBe(d.monthlyTotalZAR);
   });
 });
@@ -415,12 +446,12 @@ describe('catch-up (pricing figures 4)', () => {
 // no add-ons, and the client gets a proposal to sign online like any package.
 
 describe('payroll-only package (2026-10-18)', () => {
-  const PAYROLL_ONLY = { tierSlug: PAYROLL_ONLY_TIER, services: ['payroll'], brackets: { payroll: 1005 } };
+  const PAYROLL_ONLY = { tierSlug: PAYROLL_ONLY_TIER, services: ['payroll'], brackets: { payroll: 2005 } };
 
   it('prices payroll alone at its Basic price, as one "Payroll" line', async () => {
     const d = await price(PAYROLL_ONLY);
-    expect(d.lineItems).toEqual([{ slug: 'payroll', name: 'Payroll', label: '5 employees', price: 750 }]);
-    expect(d.monthlyTotalZAR).toBe(750);
+    expect(d.lineItems).toEqual([{ slug: 'payroll', name: 'Payroll', label: '5 employees', price: 770 }]);
+    expect(d.monthlyTotalZAR).toBe(770);
     expect(d.addonSlugs).toEqual([]);
   });
 
@@ -428,7 +459,7 @@ describe('payroll-only package (2026-10-18)', () => {
     const only = (await price(PAYROLL_ONLY)).monthlyTotalZAR;
     for (const tier of TIER_ORDER) {
       const core = (await price({ tierSlug: tier })).monthlyTotalZAR;
-      const all = (await price({ tierSlug: tier, services: ['accounting', 'bookkeeping', 'payroll'], brackets: { ...CORE, payroll: 1005 } })).monthlyTotalZAR;
+      const all = (await price({ tierSlug: tier, services: ['accounting', 'bookkeeping', 'payroll'], brackets: { ...CORE, payroll: 2005 } })).monthlyTotalZAR;
       expect(all - core).toBe(only);
     }
   });
@@ -447,13 +478,13 @@ describe('payroll-only package (2026-10-18)', () => {
   it('is self-serve, shown as the "Payroll" package, and only payroll with a headcount qualifies', () => {
     expect(PROPOSAL_TIER_SLUGS).toEqual([...TIER_ORDER, PAYROLL_ONLY_TIER]);
     expect(tierDisplayName(PAYROLL_ONLY_TIER)).toBe('Payroll');
-    expect(payrollOnlyError(['payroll'], { payroll: 1005 })).toBeNull();
+    expect(payrollOnlyError(['payroll'], { payroll: 2005 })).toBeNull();
     expect(payrollOnlyError(['payroll'], {})).not.toBeNull();
-    expect(payrollOnlyError(['accounting', 'bookkeeping', 'payroll'], { ...CORE, payroll: 1005 })).not.toBeNull();
+    expect(payrollOnlyError(['accounting', 'bookkeeping', 'payroll'], { ...CORE, payroll: 2005 })).not.toBeNull();
   });
 
   it('No to accounting drops remembered core bands from the priced services', () => {
-    const remembered = { ...CORE, payroll: 1005 };
+    const remembered = { ...CORE, payroll: 2005 };
     expect([...deriveServices(remembered, { needsAccounting: false, needsPayroll: true })]).toEqual(['payroll']);
   });
 
