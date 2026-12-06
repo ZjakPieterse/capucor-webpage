@@ -25,8 +25,11 @@ const call = (secret: string) =>
   );
 
 // The tag Next's revalidatePath(path, type) writes (next/cache, revalidate.js).
-const tagWritten = (path: string, type?: string) =>
-  `${NEXT_CACHE_IMPLICIT_TAG_ID}${path.replace(/\/$/, '') || '/'}${type ? `/${type}` : ''}`;
+const tagWritten = (path: string, type?: string) => {
+  const trimmed = path.length > 1 && path.endsWith('/') ? path.slice(0, -1) : path;
+  const tag = `${NEXT_CACHE_IMPLICIT_TAG_ID}${trimmed}`;
+  return type ? `${tag}${tag.endsWith('/') ? '' : '/'}${type}` : tag;
+};
 
 describe('/api/revalidate', () => {
   beforeEach(() => {

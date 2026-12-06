@@ -69,14 +69,17 @@ These are hard-won and load-bearing — ignoring them has taken production down:
   `'page'` type: the pages sit in the `(site)` route group, so `revalidatePath('/pricing', 'page')`
   writes a tag the page never carries. KV is eventually consistent, so allow **up to ~60 s**.
   **Live check** (run after the first deploy of this wiring, and whenever a price change matters):
-  1. `curl -sD- -o /dev/null https://capucor.com/pricing | grep -i x-nextjs-cache` shows `HIT`.
-  2. Call the revalidate endpoint above; it returns `{"revalidated":true,"paths":["/","/pricing"]}`.
+  1. `curl -sD- -o /dev/null https://capucor.com/pricing | grep -i x-nextjs-cache`, twice: the second
+     shows `HIT` (right after a deploy the first is `MISS`, since the cache starts empty).
+  2. Call the revalidate endpoint above; it returns `revalidated: true`, `paths: ["/", "/pricing"]` and a
+     `timestamp`.
   3. Wait ~60 s and repeat step 1: the first response is `MISS` (a fresh render, so the new
      prices), the next `HIT` again. Still `HIT` with the old figures after two minutes means
      revalidation is broken: re-dispatch `deploy.yml` (a new build clears the cache) and look again.
   Time-based refresh, unprompted: a request after the hour gets `STALE` and queues a regeneration;
-  a later request gets the new page. Do not add `revalidate` to `/proposal/[token]`, as it mutates
-  status on view.
+  a later request gets the new page. The visitor who triggers it waits for that
+  regeneration (the queue awaits the self-request, 10 s timeout). Do not add `revalidate` to
+  `/proposal/[token]`, as it mutates status on view.
   If the pricing tables cannot be read at runtime, `/pricing` throws so ISR keeps the last good
   page (a cold miss shows `(site)/pricing/error.tsx`); only the build prerender renders the
   fallback. That split reads a Next internal (`lib/pricing/isBuildPrerender.ts`), so recheck it on a
