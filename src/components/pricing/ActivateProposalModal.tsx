@@ -14,6 +14,7 @@ import { ProposalRequestSchema } from '@/lib/validations';
 import { PROPOSAL_FORM_COPY } from '@/config/calculatorCopy';
 import { siteConfig } from '@/config/site';
 import { isPayrollOnly, proposalTier } from '@/lib/calculatorFlow';
+import { tierDisplayName } from '@/config/tiers';
 import type { BracketValue, CalculatorAnswers } from '@/types';
 
 const FormSchema = z.object({
@@ -39,6 +40,8 @@ interface ActivateProposalModalProps {
   selectedBrackets: Record<string, BracketValue>;
   /** The plan and the VAT answer; the VAT answer is stored with the lead. */
   answers: CalculatorAnswers;
+  /** The package a card's "Choose …" button pre-selects; the proposal still carries all three. */
+  chosenTier?: string;
   /** Called after a proposal is successfully created — marks the flow complete. */
   onSuccess: () => void;
 }
@@ -49,6 +52,7 @@ export function ActivateProposalModal({
   selectedServices,
   selectedBrackets,
   answers,
+  chosenTier,
   onSuccess,
 }: ActivateProposalModalProps) {
   const [serverError, setServerError] = useState<string | null>(null);
@@ -95,7 +99,11 @@ export function ActivateProposalModal({
   // no package summary is shown here; the request names the payroll-only
   // package on that path and none otherwise, and the server freezes Basic,
   // Pro and Premium with nothing pre-selected. Extras are ticked in the proposal.
+  // A card's "Choose …" button (Zjak, 2026-12-06) names one package: the
+  // server still freezes all three, with that one pre-selected.
   const payrollOnly = isPayrollOnly(answers);
+  const chosen = payrollOnly ? undefined : chosenTier;
+  const chosenName = chosen ? tierDisplayName(chosen) : null;
 
   // Reset to a clean form whenever the modal closes, so a second visit after a
   // successful send starts fresh rather than showing the old success panel.
@@ -114,7 +122,7 @@ export function ActivateProposalModal({
     const payload = {
       services: activeServiceSlugs,
       brackets: integerBrackets,
-      tierSlug: proposalTier(answers),
+      tierSlug: chosen ?? proposalTier(answers),
       addons: [],
       answers: {
         // Payroll-only asks no VAT question; an answer left from the package
@@ -188,7 +196,9 @@ export function ActivateProposalModal({
                     <span className="font-medium text-foreground">{delivery.email}</span>.{' '}
                     {payrollOnly
                       ? 'Review it and sign from that email; it takes about 2 minutes.'
-                      : 'Choose your package and sign from that email; it takes about 2 minutes.'}
+                      : chosenName
+                        ? `Confirm ${chosenName} and sign from that email; it takes about 2 minutes.`
+                        : 'Choose your package and sign from that email; it takes about 2 minutes.'}
                     {delivery.validUntil && <> Valid until {delivery.validUntil}.</>}
                   </>
                 ) : (
@@ -223,7 +233,11 @@ export function ActivateProposalModal({
                 {PROPOSAL_FORM_COPY.title}
               </DialogTitle>
               <DialogDescription>
-                {payrollOnly ? PROPOSAL_FORM_COPY.payrollBody : PROPOSAL_FORM_COPY.body}
+                {payrollOnly
+                  ? PROPOSAL_FORM_COPY.payrollBody
+                  : chosenName
+                    ? PROPOSAL_FORM_COPY.chosenBody(chosenName)
+                    : PROPOSAL_FORM_COPY.body}
               </DialogDescription>
             </DialogHeader>
 
