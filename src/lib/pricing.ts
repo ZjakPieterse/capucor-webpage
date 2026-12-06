@@ -98,6 +98,21 @@ function revenueBand(label: string): string {
 }
 
 /**
+ * A price list is issued at ordinal (version × 1000) + band, band 0 being the
+ * dormant row (October accounting and bookkeeping at 0+n, payroll at 1000+n; the
+ * 2026-12-06 reset at 2000+n). Maps a stored ordinal to the active row of the
+ * same band, so a staff review opens on the current ladder. No match: unchanged.
+ */
+export function currentBandOrdinal(
+  serviceSlug: string,
+  ordinal: number,
+  activeBrackets: Pick<Bracket, 'service_slug' | 'ordinal'>[],
+): number {
+  const band = ordinal % 1000;
+  return activeBrackets.find((b) => b.service_slug === serviceSlug && b.ordinal % 1000 === band)?.ordinal ?? ordinal;
+}
+
+/**
  * A bracket label in plain form for the client (F17, October 2026 review).
  * The rows in `brackets.label` stay as they are; this only changes display.
  * Unrecognised labels pass through unchanged.

@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { requireInternalPage } from '@/lib/internal/guard';
 import { firstOfNextMonth, loadPlanInForce } from '@/lib/internal/staffProposal';
 import { logError } from '@/lib/log';
-import { parseAddonToken } from '@/lib/pricing';
+import { currentBandOrdinal, parseAddonToken } from '@/lib/pricing';
 import { addonSlugsFromStored, bracketMapFromStored } from '@/lib/portal/proposalJson';
 import { createSupabaseAdminClient } from '@/lib/supabase/admin';
 import { createSupabaseAnonClient } from '@/lib/supabase/anon';
@@ -27,10 +27,12 @@ export default async function NewProposalPage({
   const { review } = await searchParams;
 
   // Public pricing rows: the anon client (the admin client is for proposals).
+  // Active rows only: the live policy also lets anon read retired price lists.
   const { data: bracketData, error: bracketErr } = await createSupabaseAnonClient()
     .from('brackets')
     .select('*')
     .in('service_slug', ['accounting', 'bookkeeping', 'payroll'])
+    .eq('active', true)
     .order('display_order');
   if (bracketErr) logError('internal.builder_brackets_failed', bracketErr);
   const brackets = ((bracketData ?? []) as Bracket[]).filter((b) => !b.is_enterprise);
@@ -46,7 +48,8 @@ export default async function NewProposalPage({
       const stored = bracketMapFromStored(plan.brackets, plan.id);
       const addons = addonSlugsFromStored(plan.addons, plan.id);
       const map: Record<string, number> = {};
-      for (const [k, v] of Object.entries(stored)) if (typeof v === 'number') map[k] = v;
+      // A review opens on the current ladder at the plan's band; staff see the price before sending.
+      for (const [k, v] of Object.entries(stored)) if (typeof v === 'number') map[k] = currentBandOrdinal(k, v, brackets);
       initial = {
         mode: 'review',
         reviewOf: {
