@@ -191,7 +191,7 @@ describe('send: a new prospect from a phone call', () => {
     expect(msg.html).not.toContain('your choice');
     expect(msg.html).toContain('Prices include the extras we discussed.');
     expect(msg.html).toContain('Valid until 22 December 2026.');
-    expect(msg.html).toContain('Choose and sign');
+    expect(msg.html).toContain('>Review and sign</a>');
     const owner = sent('proposal.created_owner')!.message;
     expect(owner.text).toContain('You sent a proposal from internal.capucor.com.');
     expect(owner.text).toContain('Package: Pro (recommended)');

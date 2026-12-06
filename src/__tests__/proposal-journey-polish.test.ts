@@ -68,7 +68,7 @@ describe('N5: a single-package proposal email says review, not choose', () => {
     expect(html).not.toMatch(/your choice|Confirm your package|Choose and sign/);
   });
 
-  it('a staff proposal with several packages keeps "Choose" and "Choose and sign"', () => {
+  it('a staff proposal with several packages keeps "Choose the one that suits you", with "Review and sign"', () => {
     const html = renderCreatedProposalClientEmail({
       ...base,
       staffIssued: true,
@@ -79,11 +79,11 @@ describe('N5: a single-package proposal email says review, not choose', () => {
     });
     expect(html).toContain('Choose the one that suits you');
     expect(html).toContain('Pick your package and sign online.');
-    expect(html).toContain('>Choose and sign</a>');
-    expect(html).not.toMatch(/your choice|Confirm your package|Review and sign/);
+    expect(html).toContain('>Review and sign</a>');
+    expect(html).not.toMatch(/your choice|Confirm your package|Choose and sign/);
   });
 
-  it('a single-package renewal keeps "Choose and sign" (the renewal flow is unchanged)', () => {
+  it('a single-package renewal also reads "Review and sign" (every proposal email, Zjak 2026-12-06)', () => {
     const html = renderCreatedProposalClientEmail({
       ...base,
       renewal: true,
@@ -91,8 +91,8 @@ describe('N5: a single-package proposal email says review, not choose', () => {
       effectiveFrom: '2027-03-01',
       options: [{ tierName: 'Payroll only', monthlyZAR: 450, preselected: true, current: true }],
     });
-    expect(html).toContain('>Choose and sign</a>');
-    expect(html).not.toContain('Review and sign');
+    expect(html).toContain('>Review and sign</a>');
+    expect(html).not.toContain('Choose and sign');
     expect(html).not.toContain('Review your proposal');
   });
 });

@@ -255,8 +255,8 @@ export function formatDateSast(iso) {
 // Zjak 2026-12-01). An options proposal lists every package with its monthly
 // fee, the visitor's own marked; a single-package proposal (payroll only)
 // keeps its line-by-line breakdown. Then the validity date as body text
-// directly above the one button: "Review and sign", or "Choose and sign" for a
-// renewal or a staff proposal with several packages (F5, F8, N5; 2026-12-06).
+// directly above the one button, "Review and sign" (every proposal email,
+// Zjak 2026-12-06).
 // A renewal (PR 5, approved as drawn by Zjak 2026-12-01): "here's your updated
 // plan", today's fee once, then each package's new fee and its change, and
 // "Your new fee starts on <date>. Your current plan continues until you sign."
@@ -401,10 +401,9 @@ export function renderCreatedProposalClientEmail(d) {
       : d.expiresAt
         ? `Review your proposal and sign online. Valid until ${escapeHtml(formatDateSast(d.expiresAt))}.`
         : 'Review your proposal and sign online.';
-  // "Review and sign" on every calculator proposal, one package or several,
-  // pre-selected or not (Zjak 2026-12-06; N5 2026-12-01 for one package).
-  // Renewals and staff proposals with several packages keep "Choose and sign".
-  const buttonLabel = renewal || (staff && multiple) ? 'Choose and sign' : 'Review and sign';
+  // "Review and sign" on every proposal email: calculator, staff and renewal,
+  // one package or several (Zjak 2026-12-06).
+  const buttonLabel = 'Review and sign';
   // Staff's personal note, in quotes and signed (PR 4). Line breaks kept.
   const note =
     staff && d.personalNote
@@ -490,7 +489,7 @@ export function renderRenewalReminderEmail(stage, p, proposalUrl) {
       ${reference(p.ref_number)}
       <h1 style="margin:0 0 12px;font-size:20px;line-height:1.3;color:#111827;">${heading}</h1>
       ${body}
-      ${button(proposalUrl, 'Choose and sign')}
+      ${button(proposalUrl, 'Review and sign')}
       ${signOff()}`);
 }
 
