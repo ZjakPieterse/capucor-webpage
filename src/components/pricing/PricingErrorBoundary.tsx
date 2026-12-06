@@ -95,7 +95,7 @@ export function PricingUnavailable({ onRetry }: { onRetry?: () => void } = {}) {
           }
           className="gap-2"
         >
-          Book a fit call
+          Book a call
         </Button>
       </div>
     </div>

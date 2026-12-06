@@ -47,13 +47,13 @@ function BottomCTA() {
       <div className="max-w-4xl mx-auto px-6">
         <p className="text-lg font-semibold mb-1">Not ready to commit?</p>
         <p className="text-sm text-muted-foreground mb-6">
-          Book a fit call and we&rsquo;ll walk you through which services fit your business.
+          Book a call and we&rsquo;ll walk you through which services fit your business.
         </p>
         <a
           href={siteConfig.links.fitCall}
           className="premium-button btn-quiet btn-outline-hover inline-flex items-center gap-2 rounded-lg border border-input bg-input/30 backdrop-blur-md h-11 px-5 text-sm font-medium transition-all"
         >
-          Book a fit call <ArrowRight className="h-4 w-4" aria-hidden />
+          Book a call <ArrowRight className="h-4 w-4" aria-hidden />
         </a>
       </div>
     </section>

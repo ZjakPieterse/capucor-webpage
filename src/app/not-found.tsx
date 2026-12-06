@@ -36,7 +36,7 @@ export default function NotFound() {
           className="gap-2"
           render={<Link href={`${siteConfig.marketingUrl}/pricing`} />}
         >
-          Build your subscription
+          See your price
         </Button>
         <Button
           nativeButton={false}
@@ -49,7 +49,7 @@ export default function NotFound() {
           }
         >
           <Calendar className="h-4 w-4" />
-          Book a fit call
+          Book a call
         </Button>
       </div>
     </div>

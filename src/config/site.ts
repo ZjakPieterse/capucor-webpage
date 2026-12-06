@@ -36,7 +36,7 @@ export const siteConfig = {
     facebook: 'https://www.facebook.com/capucorbusinesssolutions',
     instagram: 'https://www.instagram.com/capucorbusinesssolutions/',
     linkedin: 'https://www.linkedin.com/company/capucor/',
-    // Every "Book a fit call" button goes here, not to the calendar: the
+    // Every "Book a call" button goes here, not to the calendar: the
     // visitor answers the /contact questions first and the booking link
     // appears once they are sent (decision 2026-10-12). `booking` is used
     // directly only there and in the signing document.

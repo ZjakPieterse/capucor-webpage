@@ -51,7 +51,7 @@ export default function GlobalError({ error, reset }: ErrorProps) {
           }
         >
           <Calendar className="h-4 w-4" />
-          Book a fit call
+          Book a call
         </Button>
       </div>
 

@@ -15,7 +15,7 @@ export function GET(req: NextRequest) {
   // trust line. The retired tagline claimed no hourly fees, which contradicted
   // the engagement terms (older catch-up is billed hourly).
   const title =
-    page === 'pricing' ? 'Build your subscription' : 'From monthly chaos to numbers that work for you';
+    page === 'pricing' ? 'See your price in under a minute' : 'From monthly chaos to numbers that work for you';
 
   const subtitle =
     page === 'pricing'

@@ -398,7 +398,7 @@ function ProposalUnavailable({
   const copy: Record<typeof reason, { title: string; body: string }> = {
     invalid: {
       title: 'Proposal not found',
-      body: 'We don’t recognise this proposal link. Check the link in your proposal email, or build your subscription again on our pricing page and we’ll send you a new proposal.',
+      body: 'We don’t recognise this proposal link. Check the link in your proposal email, or get a new price on our pricing page and we’ll send you a new proposal.',
     },
     expired: {
       title: 'This proposal has expired',
@@ -442,7 +442,7 @@ function ProposalUnavailable({
       <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
       <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{body}</p>
       {/* A second route for someone whose link is gone (design review G3):
-          a fit call or an email, beside rebuilding the subscription. */}
+          a call or an email, beside a new price. */}
       {reason === 'replaced' ? (
         <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
           <Button nativeButton={false} render={<a href={resendMailto(refNumber)} />}>
@@ -466,17 +466,17 @@ function ProposalUnavailable({
               (PR 6 live test, F4, Zjak 2026-12-01). */}
           {reason === 'expired' && (
             <Button nativeButton={false} variant="outline" render={<Link href="/pricing" />}>
-              Build your subscription
+              Get a new price
             </Button>
           )}
         </div>
       ) : (
         <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
           <Button nativeButton={false} render={<Link href="/pricing" />}>
-            Build your subscription
+            See your price
           </Button>
           <Button nativeButton={false} variant="outline" render={<Link href={siteConfig.links.fitCall} />}>
-            Book a fit call
+            Book a call
           </Button>
         </div>
       )}
