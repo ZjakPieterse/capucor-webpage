@@ -11,11 +11,9 @@
 //   accounting  ordinal 0 dormant R600; band n (1..25): R750 + R250 × (n − 1)
 //   bookkeeping ordinal 0 dormant R0;   band n (1..59): R750 + R200 × (n − 1)
 //   payroll     ordinal 0 dormant R250; n employees (1..100): R450 + R80 × (n − 1)
-// Accounting and bookkeeping: Pro = Basic × 1.4, Premium = Basic × 2.25, rounded to
-// the nearest R10, a half rounding up (the usual reading, and Postgres round()).
-// The decision does not state a tie rule; six accounting Premium rows sit on an
-// exact R5 (ordinals 4, 8, 12, 16, 20, 24: R3 375 → R3 380 and so on). Payroll:
-// Basic in every package.
+// Accounting and bookkeeping: Pro = Basic × 1.4, Premium = Basic × 2.25, always
+// rounded UP to the next R10 (Zjak, 2026-12-06: "R 1651 always becomes R 1660");
+// an exact multiple of R10 stays as it is. Payroll: Basic in every package.
 // New rows sit at ordinal 2000 + n (price list v2).
 
 import fs from 'node:fs';
@@ -24,8 +22,8 @@ import { fileURLToPath } from 'node:url';
 
 export const OFFSET = 2000;
 
-/** Nearest R10, half up, in integer cents-free arithmetic (basic × factor/100). */
-const uplift = (basic, factorPct) => Math.floor((basic * factorPct + 500) / 1000) * 10;
+/** Up to the next R10 (ceiling), in integer arithmetic (basic × factor/100). */
+const uplift = (basic, factorPct) => Math.ceil((basic * factorPct) / 1000) * 10;
 
 export function ladder() {
   const rows = [];
@@ -66,7 +64,7 @@ function migration(rows) {
 --        accounting  Basic R750 at R0–1M, +R250 a band (top R6 750); dormant R600
 --        bookkeeping Basic R750 at ≤ 50, +R200 per 25 (top R12 350); dormant R0
 --        payroll     R450 for 1 employee, +R80 each (top R8 370), flat; dormant R250
---        Pro = Basic × 1.4, Premium = Basic × 2.25, nearest R10 (accounting,
+--        Pro = Basic × 1.4, Premium = Basic × 2.25, rounded UP to the next R10 (accounting,
 --        bookkeeping); payroll the same in every package.
 --   2. Retires the October rows (active = false): accounting 0–25, bookkeeping
 --      0–59, payroll 1000–1100. Their prices are untouched.
