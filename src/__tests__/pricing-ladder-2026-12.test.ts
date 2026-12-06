@@ -140,6 +140,15 @@ describe('2026-12-06 ladder reset: migration 010 on Postgres', { timeout: 30_000
         where service_slug = 'payroll' and ordinal = 2005`,
     );
     expect(spot.rows[0]).toMatchObject({ label: 'Employees: 5', display_order: 5, basic_price: '770.00' });
+    const labels = await db.query<{ service_slug: string; ordinal: number; label: string }>(
+      `select service_slug, ordinal, label from public.brackets where ordinal in (2004, 2059) order by 1, 2`,
+    );
+    expect(labels.rows).toEqual([
+      { service_slug: 'accounting', ordinal: 2004, label: 'acc 4' },
+      { service_slug: 'bookkeeping', ordinal: 2004, label: 'bk 4' },
+      { service_slug: 'bookkeeping', ordinal: 2059, label: 'bk 59' },
+      { service_slug: 'payroll', ordinal: 2004, label: 'Employees: 4' },
+    ]);
     const old = await db.query<{ c: number }>(
       `select count(*)::int as c from public.brackets
         where ordinal < 2000 and not (basic_price in (725, 850, 450))`,

@@ -23,7 +23,7 @@ import {
   payrollOnlyError,
   resolveAddons,
 } from '@/lib/pricing';
-import { priceProposalSelection, type ProposalSelectionInput } from '@/lib/proposalPricing';
+import { RETIRED_BAND_ERROR, priceProposalOptions, priceProposalSelection, type ProposalSelectionInput } from '@/lib/proposalPricing';
 import * as calculatorFlow from '@/lib/calculatorFlow';
 import { deriveServices, effectiveAddons } from '@/lib/calculatorFlow';
 import * as calculatorCopy from '@/config/calculatorCopy';
@@ -210,6 +210,17 @@ describe('retired bracket rows (pricing figures, "How it is implemented")', () =
   it('an open proposal on an October accounting ordinal still prices as quoted after the reset', async () => {
     const d = await price({ tierSlug: 'pro', brackets: { accounting: 1, bookkeeping: 2012 } });
     expect(d.lineItems.find((l) => l.slug === 'accounting')?.price).toBe(950);
+  });
+
+  it('a NEW proposal on a retired band is refused, never frozen at the old price (ladder reset, verifier)', async () => {
+    const opts = (brackets: Record<string, number>, services = ['accounting', 'bookkeeping']) =>
+      priceProposalOptions(fakeAdmin().admin, {
+        services, brackets, tierSlugs: [...TIER_ORDER], preselectedTier: 'pro', addons: [],
+      });
+    expect(await opts({ accounting: 1, bookkeeping: 2012 })).toEqual({ ok: false, error: RETIRED_BAND_ERROR, status: 409 });
+    expect(await opts({ payroll: 1005 }, ['payroll'])).toMatchObject({ ok: false, status: 409 });
+    const ok = await opts(CORE);
+    expect(ok.ok && ok.stored.base_monthly_zar).toBe(1050 + 4130);
   });
 
   it('a staff review opens on the current ladder at the same band (ladder reset, 2026-12-06)', () => {

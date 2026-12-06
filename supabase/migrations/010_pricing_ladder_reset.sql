@@ -22,13 +22,17 @@
 -- WHY NEW ROWS, NOT EDITS. Proposals store bracket ORDINALS and the signing
 -- flow re-prices from this table without filtering on active
 -- (lib/proposalPricing.ts). Open proposals on October ordinals keep pricing as
--- quoted; signed ones use their frozen snapshot (008). The calculator reads
--- active rows only, so new quotes land on v2. Existing clients hold their fees
--- to 1 March 2027 (decision 2026-12-06-pricing-ladder-reset).
+-- quoted; signed ones use their frozen snapshot (008). The calculator and the
+-- staff builder offer active rows only, and a new proposal naming a retired
+-- band is refused (web PR #239), so new quotes land on v2. Existing clients
+-- hold their fees to 1 March 2027 (decision 2026-12-06-pricing-ladder-reset).
 --
--- ORDER. Deploy the web PR that raises the staff builder's band cap (it
--- rejected ordinals above 1000) first or straight after; the public calculator
--- needs no code change.
+-- ORDER. 1. Deploy web PR #239 first: it refuses retired bands on new
+-- proposals and lets the staff builder take ordinals above 1000.
+-- 2. Run this file. 3. Straight after, refresh the cached pages (/ and
+-- /pricing are cached for an hour):
+--    POST https://capucor.com/api/revalidate?secret=<REVALIDATE_SECRET>
+-- Anyone on a stale page who sends a proposal is asked to reload.
 --
 -- Apply by hand in the Supabase SQL editor, as one run. An agent never applies
 -- a production migration (docs/database.md). One transaction: any failure rolls
@@ -296,3 +300,6 @@ commit;
 --
 -- After a v2 proposal exists, keep the v2 rows (set them inactive, as above,
 -- never delete them): that proposal still prices from its ordinals.
+-- To switch back to v2 after a roll back, do not re-run this file (the rows
+-- exist; it fails on unique ordinal): swap the two active flags back instead.
+-- Then refresh the cached pages as in ORDER step 3.

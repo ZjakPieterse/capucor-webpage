@@ -12,8 +12,10 @@
 //   bookkeeping ordinal 0 dormant R0;   band n (1..59): R750 + R200 × (n − 1)
 //   payroll     ordinal 0 dormant R250; n employees (1..100): R450 + R80 × (n − 1)
 // Accounting and bookkeeping: Pro = Basic × 1.4, Premium = Basic × 2.25, rounded to
-// the nearest R10 (a half rounds up: R3 375 → R3 380, as the decision's worked
-// example R5–10M / ≤ 225 Premium R8 220 requires). Payroll: Basic in every package.
+// the nearest R10, a half rounding up (the usual reading, and Postgres round()).
+// The decision does not state a tie rule; six accounting Premium rows sit on an
+// exact R5 (ordinals 4, 8, 12, 16, 20, 24: R3 375 → R3 380 and so on). Payroll:
+// Basic in every package.
 // New rows sit at ordinal 2000 + n (price list v2).
 
 import fs from 'node:fs';
@@ -72,13 +74,17 @@ function migration(rows) {
 -- WHY NEW ROWS, NOT EDITS. Proposals store bracket ORDINALS and the signing
 -- flow re-prices from this table without filtering on active
 -- (lib/proposalPricing.ts). Open proposals on October ordinals keep pricing as
--- quoted; signed ones use their frozen snapshot (008). The calculator reads
--- active rows only, so new quotes land on v2. Existing clients hold their fees
--- to 1 March 2027 (decision 2026-12-06-pricing-ladder-reset).
+-- quoted; signed ones use their frozen snapshot (008). The calculator and the
+-- staff builder offer active rows only, and a new proposal naming a retired
+-- band is refused (web PR #239), so new quotes land on v2. Existing clients
+-- hold their fees to 1 March 2027 (decision 2026-12-06-pricing-ladder-reset).
 --
--- ORDER. Deploy the web PR that raises the staff builder's band cap (it
--- rejected ordinals above 1000) first or straight after; the public calculator
--- needs no code change.
+-- ORDER. 1. Deploy web PR #239 first: it refuses retired bands on new
+-- proposals and lets the staff builder take ordinals above 1000.
+-- 2. Run this file. 3. Straight after, refresh the cached pages (/ and
+-- /pricing are cached for an hour):
+--    POST https://capucor.com/api/revalidate?secret=<REVALIDATE_SECRET>
+-- Anyone on a stale page who sends a proposal is asked to reload.
 --
 -- Apply by hand in the Supabase SQL editor, as one run. An agent never applies
 -- a production migration (docs/database.md). One transaction: any failure rolls
@@ -160,6 +166,9 @@ commit;
 --
 -- After a v2 proposal exists, keep the v2 rows (set them inactive, as above,
 -- never delete them): that proposal still prices from its ordinals.
+-- To switch back to v2 after a roll back, do not re-run this file (the rows
+-- exist; it fails on unique ordinal): swap the two active flags back instead.
+-- Then refresh the cached pages as in ORDER step 3.
 `;
 }
 
