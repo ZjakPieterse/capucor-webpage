@@ -338,11 +338,22 @@ describe('CORE_SERVICES (core services included)', () => {
     ]);
     for (const r of subs) expect(r.kind === 'tick' && r.lowestTier).toBe('common');
 
+    // Every sub-row must be named on the signed schedule: a new part needs a
+    // schedule phrase here, so it cannot promise what the contract doesn't.
     const schedule = scheduleCommonItemsFor(true).map((i) => i.text);
     const sarsLine = schedule.find((t) => t.startsWith('SARS & CIPC submission'))!;
-    expect(sarsLine).toMatch(/income tax and provisional tax returns/);
-    expect(sarsLine).toMatch(/CIPC annual return and beneficial ownership filing/);
-    expect(schedule).toContain('VAT returns (VAT201)');
+    const onSchedule: Record<string, (s: string[]) => boolean> = {
+      'Income tax return': () => /\bincome tax and provisional tax returns\b/.test(sarsLine),
+      'Provisional tax returns': () => /\bprovisional tax returns\b/.test(sarsLine),
+      'CIPC annual return': () => /\bCIPC annual return\b/.test(sarsLine),
+      'Beneficial ownership filing': () => /\bbeneficial ownership filing\b/.test(sarsLine),
+      'VAT returns (VAT201), if VAT-registered': (s) =>
+        s.includes('VAT returns (VAT201)') && !scheduleCommonItemsFor(false).some((i) => i.text.includes('VAT201')),
+    };
+    for (const r of subs) {
+      expect(onSchedule[r.text], `no schedule phrase for sub-row "${r.text}"`).toBeDefined();
+      expect(onSchedule[r.text]!(schedule), `schedule does not name "${r.text}"`).toBe(true);
+    }
 
     const note = rows[at + 1 + subs.length];
     expect(note?.kind).toBe('note');
