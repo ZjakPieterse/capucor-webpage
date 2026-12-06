@@ -466,7 +466,7 @@ export function renderRenewalReminderEmail(stage, p, proposalUrl) {
   let body;
   if (stage === 'day14') {
     const pause = pauseFromDate(p.effective_from ?? null, p.expires_at ?? null);
-    heading = `Hi ${escapeHtml(p.first_name)}, we still need your choice`;
+    heading = `Hi ${escapeHtml(p.first_name)}, please review and sign your updated plan`;
     body = `<p style="${para}">Your updated plan for ${business}${validUntil ? ` is valid until ${validUntil}` : ' is waiting for you'}.${
       pause
         ? ` If we don&rsquo;t hear from you, we may pause all work except your statutory submissions from ${escapeHtml(longDay(pause))}.`
