@@ -110,7 +110,7 @@ describe('reminder emails (wording approved by Zjak 2026-12-01)', () => {
   it('day 14: the pause date and the reply line', () => {
     const m = buildRenewalReminderMessage('day14', proposal, url);
     expect(m.subject).toBe('Second reminder: your updated Capucor plan (FT-2027010142)');
-    expect(m.html).toContain('Hi Anna, we still need your choice');
+    expect(m.html).toContain('Hi Anna, please review and sign your updated plan');
     expect(m.html).toContain('Your updated plan for <strong>Fynbos Traders</strong> is valid until 19 February 2027.');
     expect(m.html).toContain(
       'If we don&rsquo;t hear from you, we may pause all work except your statutory submissions from 1 March 2027.',
