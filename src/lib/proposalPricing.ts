@@ -119,13 +119,14 @@ export async function priceProposalOptions(
   }
   // A NEW proposal prices from the current price list only (ladder reset,
   // 2026-12-06): a band from a retired list (a cached calculator page, or a
-  // crafted request) is refused, not frozen at the old price. Re-pricing a
-  // stored proposal (priceProposalSelection) still reads retired rows.
+  // crafted request), or one with no row at all, is refused, never frozen at
+  // an old price or silently dropped. Re-pricing a stored proposal
+  // (priceProposalSelection) still reads retired rows.
   const retired = input.services.some((slug) => {
     const sel = input.brackets[slug];
     if (typeof sel !== 'number') return false;
     const row = bracketRows.find((b) => b.service_slug === slug && b.ordinal === sel);
-    return row?.active === false;
+    return !row || row.active === false;
   });
   if (retired) return { ok: false, error: RETIRED_BAND_ERROR, status: 409 };
 

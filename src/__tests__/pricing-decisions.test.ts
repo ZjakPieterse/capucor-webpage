@@ -219,6 +219,7 @@ describe('retired bracket rows (pricing figures, "How it is implemented")', () =
       });
     expect(await opts({ accounting: 1, bookkeeping: 2012 })).toEqual({ ok: false, error: RETIRED_BAND_ERROR, status: 409 });
     expect(await opts({ payroll: 1005 }, ['payroll'])).toMatchObject({ ok: false, status: 409 });
+    expect(await opts({ accounting: 99999, bookkeeping: 2012 })).toMatchObject({ ok: false, status: 409 });
     const ok = await opts(CORE);
     expect(ok.ok && ok.stored.base_monthly_zar).toBe(1050 + 4130);
   });

@@ -74,6 +74,9 @@ const PRO_BRACKETS = [
   },
 ];
 const DORMANT_BRACKETS = [
+  // Every selected band has a row (a missing one is refused as 409 first);
+  // all priced at zero, so the selection carries no price.
+  { service_slug: 'accounting', ordinal: 0, label: 'Dormant', basic_price: 0, pro_price: 0, premium_price: 0 },
   {
     service_slug: 'bookkeeping',
     ordinal: 0,
