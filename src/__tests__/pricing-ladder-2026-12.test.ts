@@ -148,6 +148,7 @@ describe('2026-12-06 ladder reset: migration 010 on Postgres', { timeout: 30_000
       { service_slug: 'bookkeeping', ordinal: 2004, label: 'bk 4' },
       { service_slug: 'bookkeeping', ordinal: 2059, label: 'bk 59' },
       { service_slug: 'payroll', ordinal: 2004, label: 'Employees: 4' },
+      { service_slug: 'payroll', ordinal: 2059, label: 'Employees: 59' },
     ]);
     const old = await db.query<{ c: number }>(
       `select count(*)::int as c from public.brackets
