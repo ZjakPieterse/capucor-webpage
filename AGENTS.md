@@ -52,6 +52,17 @@ suite once it is green. Tests guard behaviour and contracts on risky code (money
 DB, email, deploy), never layout or non-promise wording; a broken test is updated or deleted,
 never duplicated (the owner's risk-based-checks rule, 2026-12-01).
 
+Before a PR (Claude Code's built-in /ship reads only this file):
+- **Another session may share the checkout:** work in a git worktree on a branch off
+  `origin/master`, and run `git branch --show-current` before every commit.
+- **UI change:** previewed and accepted by the owner by eye first, at desktop and a real phone
+  height (~390×660, not the 812 px preset).
+- ⚠️ **Forms:** `.env.local` points at live Supabase and Resend. Stub the API call in the browser
+  before any local submit, and re-check the stub after every reload.
+- **Critical changes only** (money, legal terms, client data, DB, email, deploy config): one
+  independent verifier pass before merge. Everything else: one cheap proof, no new tests.
+- Merge, deploy dispatch, live check and records follow in the owner's `release` skill.
+
 ## Build and deploy (Cloudflare)
 
 ⛔ Every rule in `docs/deploy.md` is there because ignoring it has taken production down. The four
