@@ -32,6 +32,12 @@ export function TierComparison({
 
   if (selectedServices.size === 0) return null;
 
+  // A core service's parts and its "Not included" line sit under it, so they
+  // share its stripe and indent (SARS & CIPC, Zjak 2026-12-06).
+  const isChild = (row: MatrixRow) => row.kind === 'note' || (row.kind === 'tick' && row.sub === true);
+  const stripes: number[] = [];
+  rows.forEach((row, i) => stripes.push(i === 0 ? 0 : isChild(row) ? stripes[i - 1]! : stripes[i - 1]! + 1));
+
   // The row label: plain text with its tooltip.
   function label(row: MatrixRow) {
     return (
@@ -83,19 +89,24 @@ export function TierComparison({
               </tr>
             </thead>
             {rows.map((row) => (
-              <tbody key={row.text} className="border-t border-border/60">
+              <tbody key={row.text} className={isChild(row) ? 'border-t border-border/30' : 'border-t border-border/60'}>
                 <tr>
                   <th
                     scope="rowgroup"
                     colSpan={sortedTiers.length}
-                    className="px-5 pt-3 pb-1 text-left font-normal text-foreground"
+                    className={cn(
+                      'px-5 text-left font-normal',
+                      isChild(row) ? 'pl-9 pt-2 text-muted-foreground' : 'pt-3 pb-1 text-foreground',
+                      row.kind === 'note' && 'pb-2.5 italic',
+                    )}
                   >
                     {label(row)}
                   </th>
                 </tr>
+                {row.kind !== 'note' && (
                 <tr>
                   {sortedTiers.map((t) => (
-                    <td key={t.slug} className="px-2 pt-1 pb-3 text-center">
+                    <td key={t.slug} className={cn('px-2 pt-1 text-center', isChild(row) ? 'pb-2' : 'pb-3')}>
                       {row.kind === 'value' ? (
                         <span className="font-medium">{row.values[t.slug] ?? '—'}</span>
                       ) : rowCovers(t.slug, row.lowestTier) ? (
@@ -106,6 +117,7 @@ export function TierComparison({
                     </td>
                   ))}
                 </tr>
+                )}
               </tbody>
             ))}
           </table>
@@ -133,15 +145,22 @@ export function TierComparison({
                   <tr
                     key={row.text}
                     className={cn(
-                      'border-t border-border/60',
-                      idx % 2 === 0 ? 'bg-transparent' : 'bg-muted/15'
+                      isChild(row) ? 'border-t border-border/30' : 'border-t border-border/60',
+                      stripes[idx]! % 2 === 0 ? 'bg-transparent' : 'bg-muted/15'
                     )}
                   >
-                    <td className="py-2.5 pl-5 pr-5 text-xs sm:text-sm">
+                    <td
+                      colSpan={row.kind === 'note' ? sortedTiers.length + 1 : undefined}
+                      className={cn(
+                        'pr-5 text-xs sm:text-sm',
+                        isChild(row) ? 'py-1.5 pl-10 text-muted-foreground' : 'py-2.5 pl-5',
+                        row.kind === 'note' && 'pb-2.5 italic',
+                      )}
+                    >
                       {label(row)}
                     </td>
-                    {sortedTiers.map((t) => (
-                      <td key={t.slug} className="px-3 py-2.5 text-center">
+                    {row.kind !== 'note' && sortedTiers.map((t) => (
+                      <td key={t.slug} className={cn('px-3 text-center', isChild(row) ? 'py-1.5' : 'py-2.5')}>
                         {row.kind === 'value' ? (
                           <span className="text-xs font-medium">{row.values[t.slug] ?? '—'}</span>
                         ) : rowCovers(t.slug, row.lowestTier) ? (

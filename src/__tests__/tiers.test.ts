@@ -11,6 +11,8 @@ import {
   type TierHighlightItem,
 } from '@/config/tiers';
 import { RESPONSIBILITIES_OURS } from '@/config/proposalTerms';
+import { ALWAYS_OUT_OF_SCOPE } from '@/config/serviceScope';
+import { comparisonRows } from '@/lib/tierComparison';
 
 // ─── helpers replicating Step2Tiers + TierComparison logic ──────────────────
 
@@ -318,6 +320,46 @@ describe('CORE_SERVICES (core services included)', () => {
     expect(sars?.text).toMatch(/income tax and provisional tax returns/);
     expect(sars?.text).toMatch(/CIPC annual return and beneficial ownership/);
     expect(scheduleCommonItemsFor(true).map((i) => i.text).join(' ')).not.toMatch(/—/);
+  });
+
+  // The comparison tables list what the row covers before signing (Zjak,
+  // 2026-12-06): each sub-row must be a return the signed schedule names, and
+  // the "Not included" line must match the proposal's out-of-scope list.
+  it('lists under SARS & CIPC only the returns the signed schedule names, and what is out of scope', () => {
+    const rows = comparisonRows(new Set(['accounting']));
+    const at = rows.findIndex((r) => r.text === 'SARS & CIPC submission');
+    const subs = rows.slice(at + 1).filter((r, i, a) => a.slice(0, i + 1).every((x) => x.kind === 'tick' && x.sub));
+    expect(subs.map((r) => r.text)).toEqual([
+      'Income tax return',
+      'Provisional tax returns',
+      'CIPC annual return',
+      'Beneficial ownership filing',
+      'VAT returns (VAT201), if VAT-registered',
+    ]);
+    for (const r of subs) expect(r.kind === 'tick' && r.lowestTier).toBe('common');
+
+    // Every sub-row must be named on the signed schedule: a new part needs a
+    // schedule phrase here, so it cannot promise what the contract doesn't.
+    const schedule = scheduleCommonItemsFor(true).map((i) => i.text);
+    const sarsLine = schedule.find((t) => t.startsWith('SARS & CIPC submission'))!;
+    const onSchedule: Record<string, (s: string[]) => boolean> = {
+      'Income tax return': () => /\bincome tax and provisional tax returns\b/.test(sarsLine),
+      'Provisional tax returns': () => /\bprovisional tax returns\b/.test(sarsLine),
+      'CIPC annual return': () => /\bCIPC annual return\b/.test(sarsLine),
+      'Beneficial ownership filing': () => /\bbeneficial ownership filing\b/.test(sarsLine),
+      'VAT returns (VAT201), if VAT-registered': (s) =>
+        s.includes('VAT returns (VAT201)') && !scheduleCommonItemsFor(false).some((i) => i.text.includes('VAT201')),
+    };
+    for (const r of subs) {
+      expect(onSchedule[r.text], `no schedule phrase for sub-row "${r.text}"`).toBeDefined();
+      expect(onSchedule[r.text]!(schedule), `schedule does not name "${r.text}"`).toBe(true);
+    }
+
+    const note = rows[at + 1 + subs.length];
+    expect(note?.kind).toBe('note');
+    expect(note?.text).toMatch(/^Not included: SARS audits, verifications, objections and disputes, and CIPC or SARS change requests/);
+    expect(ALWAYS_OUT_OF_SCOPE).toContain('SARS audits, verifications, objections and disputes');
+    expect(ALWAYS_OUT_OF_SCOPE.some((s) => s.startsWith('CIPC or SARS change requests'))).toBe(true);
   });
 
   it('names VAT201 on the schedule only, and only for a VAT-registered business', () => {

@@ -208,13 +208,16 @@ export function tierDisplayName(slug: string): string {
 // `scheduleText` is the schedule's wording where the contract must say more
 // than the row (the schedule shows names, not tooltips). `scheduleOnly` items
 // are not comparison rows. `vatOnly` items apply only to a VAT-registered
-// business.
+// business. `parts` and `notIncluded` show under the row in the comparison
+// tables, so what the row covers is visible before signing (Zjak, 2026-12-06).
 export interface PackageCommonItem {
   text: string;
   tooltip: string;
   scheduleText?: string;
   scheduleOnly?: boolean;
   vatOnly?: boolean;
+  parts?: string[];
+  notIncluded?: string;
 }
 
 export const CORE_SERVICES: PackageCommonItem[] = [
@@ -243,7 +246,18 @@ export const CORE_SERVICES: PackageCommonItem[] = [
     text: 'SARS & CIPC submission',
     scheduleText:
       'SARS & CIPC submission (income tax and provisional tax returns, CIPC annual return and beneficial ownership filing)',
-    tooltip: 'Your income tax and provisional tax returns, CIPC annual return and beneficial ownership filing, plus VAT returns if you are VAT-registered, each submitted on its cycle. SARS audits, objections and CIPC changes are quoted separately.',
+    tooltip: 'Your income tax and provisional tax returns, CIPC annual return and beneficial ownership filing, plus VAT returns if you are VAT-registered, each submitted on its cycle. SARS audits, verifications, objections and disputes, and CIPC or SARS change requests, are quoted separately.',
+    // The comparison's sub-rows: the schedule's returns one by one (tiers.test
+    // locks them to scheduleText and VAT201), and what stays out
+    // (ALWAYS_OUT_OF_SCOPE in serviceScope.ts).
+    parts: [
+      'Income tax return',
+      'Provisional tax returns',
+      'CIPC annual return',
+      'Beneficial ownership filing',
+      'VAT returns (VAT201), if VAT-registered',
+    ],
+    notIncluded: 'Not included: SARS audits, verifications, objections and disputes, and CIPC or SARS change requests (quoted separately)',
   },
   { text: 'Xero accounting software', tooltip: 'Xero accounting software included in your monthly fee.' },
   // Named on the schedule so the signed scope stays explicit (package

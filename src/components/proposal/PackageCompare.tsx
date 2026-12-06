@@ -82,27 +82,64 @@ export function PackageCompare({
               </tr>
             </thead>
             <tbody>
-              {rows.map((row) => (
-                <tr key={row.text} className="border-b border-[var(--line)] last:border-b-0">
-                  <th scope="row" className="py-3 pl-3.5 pr-1.5 text-left font-normal text-muted-foreground sm:px-5 sm:py-4">
+              {rows.map((row, i) => {
+                // A core service's parts sit indented under it, with no line
+                // between them; its "Not included" note spans the table
+                // (SARS & CIPC, Zjak 2026-12-06).
+                const sub = row.kind === 'tick' && row.sub === true;
+                const next = rows[i + 1];
+                const nextIsChild = next !== undefined && (next.kind === 'note' || (next.kind === 'tick' && next.sub === true));
+                if (row.kind === 'note') {
+                  return (
+                    <tr key={row.text} className="border-b border-[var(--line)] last:border-b-0">
+                      <td
+                        colSpan={tiers.length + 1}
+                        className="pb-3 pl-7 pr-3.5 pt-1 text-left text-[11.5px] italic text-muted-foreground sm:pb-4 sm:pl-10 sm:pr-5 sm:text-[13px]"
+                      >
+                        {row.text}
+                      </td>
+                    </tr>
+                  );
+                }
+                return (
+                <tr key={row.text} className={cn(!nextIsChild && 'border-b border-[var(--line)] last:border-b-0')}>
+                  <th
+                    scope="row"
+                    className={cn(
+                      'text-left font-normal text-muted-foreground',
+                      sub
+                        ? 'py-1.5 pl-7 pr-1.5 text-[11.5px] sm:py-2 sm:pl-10 sm:pr-5 sm:text-[13px]'
+                        : 'py-3 pl-3.5 pr-1.5 sm:px-5 sm:py-4',
+                      !sub && nextIsChild && 'pb-1.5 sm:pb-2',
+                    )}
+                  >
                     {row.text}
                   </th>
                   {tiers.map((t) => (
                     <td
                       key={t}
-                      className={cn('px-1.5 py-3 text-center sm:px-5 sm:py-4', t === chosenSlug && 'bg-primary/[0.05] text-foreground')}
+                      className={cn(
+                        'px-1.5 text-center sm:px-5',
+                        sub ? 'py-1.5 sm:py-2' : 'py-3 sm:py-4',
+                        !sub && nextIsChild && 'pb-1.5 sm:pb-2',
+                        t === chosenSlug && 'bg-primary/[0.05] text-foreground',
+                      )}
                     >
                       {row.kind === 'value' ? (
                         row.values[t] ?? '–'
                       ) : rowCovers(t, row.lowestTier) ? (
-                        <CircleCheck className="inline h-[18px] w-[18px] text-primary" aria-label="Included" />
+                        <CircleCheck
+                          className={cn('inline text-primary', sub ? 'h-4 w-4 opacity-70' : 'h-[18px] w-[18px]')}
+                          aria-label="Included"
+                        />
                       ) : (
                         <Minus className="inline h-3.5 w-3.5 text-[var(--faint)]" aria-label="Not included" />
                       )}
                     </td>
                   ))}
                 </tr>
-              ))}
+                );
+              })}
             </tbody>
           </table>
         </div>

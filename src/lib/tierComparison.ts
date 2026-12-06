@@ -9,10 +9,13 @@ export type LowestTier = 'common' | 'basic' | 'pro' | 'premium';
 
 // A row is ticked from the lowest package that includes it, or carries a
 // value per package (the rhythm rows). The core services are ordinary rows
-// since the "Core services" group row went (Zjak, 2026-10-25).
+// since the "Core services" group row went (Zjak, 2026-10-25). `sub` rows
+// are a core service's parts, indented under it, and a `note` row is its
+// "Not included" line across the table (SARS & CIPC, Zjak 2026-12-06).
 export type MatrixRow =
-  | { kind: 'tick'; text: string; tooltip: string; lowestTier: LowestTier }
-  | { kind: 'value'; text: string; tooltip: string; values: Record<string, string> };
+  | { kind: 'tick'; text: string; tooltip: string; lowestTier: LowestTier; sub?: boolean }
+  | { kind: 'value'; text: string; tooltip: string; values: Record<string, string> }
+  | { kind: 'note'; text: string; tooltip: string };
 
 const RHYTHM_TEXTS = new Set(RHYTHM_ROWS.flatMap((r) => r.replaces));
 
@@ -26,6 +29,10 @@ export function comparisonRows(selectedServices: ReadonlySet<string>): MatrixRow
   // cards now name them, so the group row was redundant (Zjak, 2026-10-25).
   for (const line of CORE_SERVICE_LINES) {
     result.push({ kind: 'tick', text: line.text, tooltip: line.tooltip, lowestTier: 'common' });
+    for (const part of line.parts ?? []) {
+      result.push({ kind: 'tick', text: part, tooltip: '', lowestTier: 'common', sub: true });
+    }
+    if (line.notIncluded) result.push({ kind: 'note', text: line.notIncluded, tooltip: '' });
   }
 
   // Then the rhythm, one value per package.
