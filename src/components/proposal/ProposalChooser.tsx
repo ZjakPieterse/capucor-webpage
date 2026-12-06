@@ -169,6 +169,7 @@ export function ProposalChooser({
     payrollOnly,
     staffIssued,
     renewal,
+    visitorPick: choosing && initial?.option.preselected ? tierDisplayName(initial.option.tier_slug) : null,
   });
 
   return (
