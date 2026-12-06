@@ -6,7 +6,7 @@ import { PricingErrorBoundary, PricingUnavailable } from '@/components/pricing/P
 import { siteConfig } from '@/config/site';
 
 export const metadata: Metadata = {
-  title: 'Build your subscription',
+  title: 'See your price',
   description:
     'Build your exact subscription: a few quick questions, then your fixed monthly fee for accounting, bookkeeping and payroll. No sign-up needed.',
   alternates: { canonical: `${siteConfig.marketingUrl}/pricing` },

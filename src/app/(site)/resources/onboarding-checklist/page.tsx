@@ -65,7 +65,7 @@ export default function OnboardingChecklistPage() {
         <div className="no-print mt-10 rounded-2xl border border-primary/20 bg-primary/5 p-6 text-center">
           <p className="text-base font-medium">Ready when you are</p>
           <p className="mt-1 text-sm text-muted-foreground">
-            Build your subscription for an exact monthly price, or see how your first 90 days
+            Get your exact monthly price, or see how your first 90 days
             run.
           </p>
           <div className="mt-4 flex flex-wrap justify-center gap-3">
@@ -73,7 +73,7 @@ export default function OnboardingChecklistPage() {
               href="/pricing"
               className="premium-button inline-flex items-center gap-1.5 rounded-full bg-primary px-5 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90"
             >
-              Build your subscription <ArrowRight className="size-4" />
+              See your price <ArrowRight className="size-4" />
             </Link>
             <Link
               href="/#first-90-days"

@@ -72,7 +72,7 @@ describe('funnel copy (F13, F14, F25)', () => {
 
   // Decision 2026-10-08: the booking page explains the fit call (it will scale
   // with the team), and customer-facing copy speaks as a team, never one name.
-  it('"Book a fit call" carries no duration or personal name, and no copy names Zjak', () => {
+  it('"Book a call" carries no duration or personal name, and no copy names Zjak', () => {
     for (const file of [
       'components/layout/Navbar.tsx',
       'components/landing/HeroSection.tsx',
@@ -114,7 +114,7 @@ describe('navigation (decision 2026-10-08)', () => {
   it('the header button books a fit call, and there is no Client Portal link', () => {
     const nav = src('components/layout/Navbar.tsx');
     expect(nav).toMatch(/siteConfig.links.fitCall/);
-    expect(nav).toMatch(/Book a fit call/);
+    expect(nav).toMatch(/Book a call/);
     expect(nav).not.toMatch(/Client Portal|appUrl/);
   });
 });
@@ -226,9 +226,9 @@ describe('after signing (full-site audit A02/A03, 2026-10-13)', () => {
     const page = src('app/proposal/[token]/page.tsx');
     expect(page).toContain("title: 'This proposal has expired'");
     expect(page).toContain("body: 'Ask us and we’ll send a new one.'");
-    expect(page).toMatch(/freshProposalMailto\(refNumber\)[^]*Ask for a fresh proposal[^]*variant="outline"[^]*Build your subscription/);
+    expect(page).toMatch(/freshProposalMailto\(refNumber\)[^]*Ask for a fresh proposal[^]*variant="outline"[^]*Get a new price/);
     // F4 (PR 6, Zjak 2026-12-01): an expired renewal offers no public calculator.
-    expect(page).toMatch(/reason === 'expired' && \([^]*Build your subscription/);
+    expect(page).toMatch(/reason === 'expired' && \([^]*Get a new price/);
     expect(page).not.toContain('Proposal expired');
   });
 

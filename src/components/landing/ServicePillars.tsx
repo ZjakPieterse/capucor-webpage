@@ -88,7 +88,7 @@ export function ServicePillars() {
               className="gradient-cta gap-2"
             >
               <span className="relative z-[2] inline-flex items-center gap-2">
-                Build your subscription <ArrowRight className="h-4 w-4" aria-hidden />
+                See your price <ArrowRight className="h-4 w-4" aria-hidden />
               </span>
             </Button>
           </div>

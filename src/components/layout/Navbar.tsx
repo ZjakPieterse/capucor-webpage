@@ -72,7 +72,7 @@ export function Navbar() {
             render={<a href={siteConfig.links.fitCall} />}
             variant="outline"
           >
-            Book a fit call
+            Book a call
           </Button>
         </div>
 
@@ -116,7 +116,7 @@ export function Navbar() {
                     variant="outline"
                     className="w-full"
                   >
-                    Book a fit call
+                    Book a call
                   </Button>
                 </div>
               </nav>

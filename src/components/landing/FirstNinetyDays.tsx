@@ -200,7 +200,7 @@ export function FirstNinetyDays() {
             className="gradient-cta gap-2 w-full sm:w-auto"
           >
             <span className="relative z-[2] inline-flex items-center gap-2">
-              Build your subscription <ArrowRight className="h-4 w-4" />
+              See your price <ArrowRight className="h-4 w-4" />
             </span>
           </Button>
           <Button
@@ -214,7 +214,7 @@ export function FirstNinetyDays() {
             size="lg"
             className="gap-2 w-full sm:w-auto"
           >
-            <Calendar className="h-4 w-4" /> Book a fit call
+            <Calendar className="h-4 w-4" /> Book a call
           </Button>
         </div>
       </div>

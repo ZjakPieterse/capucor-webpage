@@ -96,7 +96,7 @@ export default function ComplianceCalendarPage() {
               href="/pricing"
               className="premium-button inline-flex items-center gap-1.5 rounded-full bg-primary px-5 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90"
             >
-              Build your subscription <ArrowRight className="size-4" />
+              See your price <ArrowRight className="size-4" />
             </Link>
             <Link
               href="/contact"

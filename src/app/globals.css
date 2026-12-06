@@ -855,7 +855,7 @@ body:has(> .proposal-light) {
   }
 }
 
-/* Outline buttons (e.g. hero "Book a fit call"): hover gives a cyan border and
+/* Outline buttons (e.g. hero "Book a call"): hover gives a cyan border and
    a slightly transparent cyan fill. Pairs with .btn-quiet. */
 @media all {
   .btn-outline-hover:hover {

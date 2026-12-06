@@ -31,9 +31,9 @@ const FIELD_IDS: Record<FieldKey, string> = {
   services: 'ct-service-0',
 };
 
-// Every "Book a fit call" on the site lands here, and the answers come first
+// Every "Book a call" on the site lands here, and the answers come first
 // (decision 2026-10-12). Two ways out (Zjak, 2026-10-13): "Send message" stays
-// on the page; "Book a fit call" saves the same lead, then goes to the booking
+// on the page; "Book a call" saves the same lead, then goes to the booking
 // page. The buttons are always live; a click with gaps marks the required
 // fields in red instead.
 export function ContactForm() {
@@ -130,7 +130,7 @@ export function ContactForm() {
           <div className="space-y-2">
             <h2 className="text-xl font-semibold">Thanks{first ? `, ${first}` : ''}. Opening the calendar…</h2>
             <p className="text-sm leading-relaxed text-muted-foreground">
-              We&apos;ll read your answers before the fit call. If the booking page does not open,{' '}
+              We&apos;ll read your answers before the call. If the booking page does not open,{' '}
               <a href={siteConfig.links.booking} className="text-primary underline underline-offset-2">
                 pick a time here
               </a>
@@ -235,7 +235,7 @@ export function ContactForm() {
         </Field>
       </div>
 
-      <PrivacyNotice purpose="reply to you and prepare for a fit call" />
+      <PrivacyNotice purpose="reply to you and prepare for the call" />
 
       {/* Honeypot — hidden from humans, visible to bots */}
       <div className="hidden" aria-hidden="true">
@@ -256,7 +256,7 @@ export function ContactForm() {
         </p>
       )}
 
-      {/* Premium fill for "Send message", plain outline for "Book a fit call"
+      {/* Premium fill for "Send message", plain outline for "Book a call"
           (Zjak, 2026-10-13); the same pair as the hero CTAs. */}
       <div className="grid gap-3 sm:grid-cols-2">
         <Button
@@ -288,7 +288,7 @@ export function ContactForm() {
           ) : (
             <CalendarClock className="size-4" aria-hidden />
           )}
-          Book a fit call
+          Book a call
         </Button>
       </div>
     </form>

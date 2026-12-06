@@ -19,7 +19,7 @@ export function FinalCTA() {
             className="text-3xl md:text-4xl font-semibold tracking-tight mb-4"
           />
           <p className="text-base sm:text-lg text-muted-foreground mb-10 max-w-xl mx-auto">
-            Build your subscription in a few minutes, or book a fit call
+            See your price in a few minutes, or book a call
             and we&apos;ll help you choose the right level of monthly support.
           </p>
 
@@ -31,7 +31,7 @@ export function FinalCTA() {
               className="gradient-cta gap-2 w-full sm:w-auto"
             >
               <span className="relative z-[2] inline-flex items-center gap-2">
-                Build your subscription
+                See your price
                 <ArrowRight className="h-4 w-4" />
               </span>
             </Button>
@@ -41,7 +41,7 @@ export function FinalCTA() {
               className="premium-button btn-quiet btn-outline-hover inline-flex h-12 w-full sm:w-auto items-center justify-center gap-2 rounded-xl border border-input bg-input/30 backdrop-blur-md px-6 text-sm font-semibold transition-all"
             >
               <Calendar className="h-4 w-4" />
-              Book a fit call
+              Book a call
             </a>
           </div>
         </ScrollReveal>

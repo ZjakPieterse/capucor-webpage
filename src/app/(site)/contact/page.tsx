@@ -3,12 +3,12 @@ import { Mail } from 'lucide-react';
 import { siteConfig } from '@/config/site';
 import { ContactForm } from '@/components/contact/ContactForm';
 
-// Every "Book a fit call" on the site lands here: the visitor answers a few
+// Every "Book a call" on the site lands here: the visitor answers a few
 // questions first and gets the booking link once they are sent
 // (decision 2026-10-12; replaced the homepage "Start a conversation" section).
-const PAGE_TITLE = 'Contact us and book a fit call';
+const PAGE_TITLE = 'Contact us and book a call';
 const PAGE_DESCRIPTION =
-  'Tell us about your business: turnover, team, what you need and who does your books now. Then book a fit call with Capucor.';
+  'Tell us about your business: turnover, team, what you need and who does your books now. Then book a call with Capucor.';
 
 export const metadata: Metadata = {
   title: PAGE_TITLE,
@@ -34,7 +34,7 @@ export default function ContactPage() {
             Let&apos;s get in touch
           </h1>
           <p className="mx-auto mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground">
-            Tell us about your business. Simply complete the form, then you can book a fit call
+            Tell us about your business. Simply complete the form, then you can book a call
             straight away or send a message and we&apos;ll get back to you.
           </p>
         </header>
