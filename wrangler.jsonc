@@ -20,6 +20,15 @@
     { "binding": "RATE_LIMIT_KV", "id": "ffcfa7b24bec47c3a8df2390a28786ca" },
     // OpenNext incremental cache (ISR for / and /pricing). Binding name is
     // fixed by @opennextjs/cloudflare's kv-incremental-cache override.
-    { "binding": "NEXT_INC_CACHE_KV", "id": "4ce31da6a8354e0a8928a8f3623bf379" }
+    { "binding": "NEXT_INC_CACHE_KV", "id": "4ce31da6a8354e0a8928a8f3623bf379" },
+    // OpenNext tag cache (records revalidatePath, so /api/revalidate works).
+    // Deliberately the SAME namespace as NEXT_INC_CACHE_KV: no new resource,
+    // and the key prefixes cannot collide. Binding name fixed by OpenNext.
+    { "binding": "NEXT_TAG_CACHE_KV", "id": "4ce31da6a8354e0a8928a8f3623bf379" }
+  ],
+  // OpenNext memory queue: background regeneration of a stale ISR page is this
+  // Worker requesting the page from itself. Must name this Worker.
+  "services": [
+    { "binding": "WORKER_SELF_REFERENCE", "service": "capucor-web" }
   ]
 }

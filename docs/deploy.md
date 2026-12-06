@@ -56,11 +56,27 @@ These are hard-won and load-bearing — ignoring them has taken production down:
   `wrangler dev` and `preview:cf`, and `wrangler deploy` does not run it.
 - **No edge-runtime routes.** Cloudflare Workers are already edge; do not add
   `export const runtime = 'edge'` (it breaks the OpenNext bundle — e.g. `/api/og` had it removed).
-- **ISR caching:** `/` and `/pricing` are cached for 1 hour (`export const revalidate = 3600`)
-  via the OpenNext KV incremental cache (`open-next.config.ts` + the `NEXT_INC_CACHE_KV` binding
-  in `wrangler.jsonc`). After editing pricing in Supabase, refresh them immediately with
-  `POST /api/revalidate?secret=<REVALIDATE_SECRET>` (GET also works for browser use). Do not add
-  `revalidate` to `/proposal/[token]` — it mutates status on view.
+- **ISR caching:** `/` and `/pricing` are cached for 1 hour (`export const revalidate = 3600`).
+  It takes three OpenNext overrides in `open-next.config.ts`, and **each defaults to a silent no-op**:
+  the KV incremental cache (stores pages, binding `NEXT_INC_CACHE_KV`), the KV tag cache (records
+  `revalidatePath`, binding `NEXT_TAG_CACHE_KV`, the same KV namespace) and the memory queue
+  (regenerates a page after its hour, through the `WORKER_SELF_REFERENCE` service binding, i.e. this
+  Worker calling itself). None is a new paid resource. Until 2026-12-06 only the first was set, so
+  `/api/revalidate` answered 200 and changed nothing, and a stale page was served until the next
+  deploy (a new build ID empties the cache). `src/__tests__/revalidate-route.test.ts` locks the wiring.
+  **After editing pricing in Supabase:** `POST /api/revalidate?secret=<REVALIDATE_SECRET>` (GET also
+  works for browser use). It revalidates the bare paths `/` and `/pricing`; ⚠️ never add the
+  `'page'` type: the pages sit in the `(site)` route group, so `revalidatePath('/pricing', 'page')`
+  writes a tag the page never carries. KV is eventually consistent, so allow **up to ~60 s**.
+  **Live check** (run after the first deploy of this wiring, and whenever a price change matters):
+  1. `curl -sD- -o /dev/null https://capucor.com/pricing | grep -i x-nextjs-cache` shows `HIT`.
+  2. Call the revalidate endpoint above; it returns `{"revalidated":true,"paths":["/","/pricing"]}`.
+  3. Wait ~60 s and repeat step 1: the first response is `MISS` (a fresh render, so the new
+     prices), the next `HIT` again. Still `HIT` with the old figures after two minutes means
+     revalidation is broken: re-dispatch `deploy.yml` (a new build clears the cache) and look again.
+  Time-based refresh, unprompted: a request after the hour gets `STALE` and queues a regeneration;
+  a later request gets the new page. Do not add `revalidate` to `/proposal/[token]`, as it mutates
+  status on view.
   If the pricing tables cannot be read at runtime, `/pricing` throws so ISR keeps the last good
   page (a cold miss shows `(site)/pricing/error.tsx`); only the build prerender renders the
   fallback. That split reads a Next internal (`lib/pricing/isBuildPrerender.ts`), so recheck it on a
