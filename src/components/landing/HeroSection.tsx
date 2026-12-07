@@ -40,7 +40,7 @@ export function HeroSection() {
   return (
     <section
       ref={sectionRef}
-      className="premium-section relative overflow-hidden pt-12 pb-20 sm:pt-20 sm:pb-24 lg:pt-20 lg:pb-28"
+      className="premium-section relative overflow-hidden py-14 sm:py-24"
     >
       <div
         aria-hidden
