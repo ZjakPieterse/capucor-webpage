@@ -18,7 +18,7 @@ export function PartnersAndTech() {
   return (
     <section
       aria-label="Partners and tech we work with"
-      className="relative -mt-12 lg:-mt-20 border-y border-border/40 bg-background py-8 lg:py-10"
+      className="relative border-y border-border/40 bg-background py-8 lg:py-10"
     >
       <div className="partners-marquee-mask relative overflow-hidden">
         <ul
