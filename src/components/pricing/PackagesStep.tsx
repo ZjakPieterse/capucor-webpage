@@ -34,7 +34,7 @@ interface PackagesStepProps {
   tiers: Tier[];
   selectedServices: Set<string>;
   selectedBrackets: Record<string, BracketValue>;
-  /** The answer-driven add-on tokens (today only the zero-price not-VAT-registered flag). */
+  /** The answer-driven add-on tokens (the not-VAT-registered flag, or the R 150 VAT admin fee). */
   answerAddons: string[];
   answers: CalculatorAnswers;
   payrollOnly: boolean;

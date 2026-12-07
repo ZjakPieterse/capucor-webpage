@@ -20,7 +20,7 @@ import {
   type ProposalLineItem,
 } from '@/lib/pricing';
 import { addonPricesFor, type ProposalOption } from '@/lib/proposalOptions';
-import { PAYROLL_ONLY_TIER, PRICING_ADDONS } from '@/config/tiers';
+import { PAYROLL_ONLY_TIER, PRICING_ADDONS, isAnswerAddon } from '@/config/tiers';
 import { logError } from '@/lib/log';
 import type { Bracket } from '@/types';
 
@@ -130,8 +130,12 @@ export async function priceProposalOptions(
   });
   if (retired) return { ok: false, error: RETIRED_BAND_ERROR, status: 409 };
 
-  // Scope flags from the answers (not VAT-registered) travel with every option.
-  const flags = input.addons.filter((t) => PRICING_ADDONS.find((a) => a.slug === parseAddonToken(t).slug)?.scopeFlag);
+  // Answer-driven tokens (the not-VAT-registered flag, the VAT admin fee)
+  // travel with every option, priced and fixed.
+  const flags = input.addons.filter((t) => {
+    const addon = PRICING_ADDONS.find((a) => a.slug === parseAddonToken(t).slug);
+    return !!addon && isAnswerAddon(addon);
+  });
 
   const options: ProposalOption[] = [];
   for (const tierSlug of input.tierSlugs) {

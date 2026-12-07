@@ -137,7 +137,8 @@ export function proposalTier(answers: Pick<CalculatorAnswers, 'needsAccounting'>
 
 /**
  * The add-on tokens a selection carries once the answers are applied: a VAT No
- * adds the scope flag that hides VAT201, and the payroll-only package carries
+ * adds the scope flag that hides VAT201, a VAT Yes adds the R 150 VAT admin fee
+ * (2026-12-07; an unanswered VAT question adds neither), and the payroll-only package carries
  * none (no add-ons, and no VAT question on that path). Answer-driven tokens the visitor could
  * not have chosen are stripped first, so only the answers decide them; that
  * includes the retired `xero-invoicing` token, which nothing adds any more
@@ -152,7 +153,8 @@ export function effectiveAddons(
   if (answers.needsAccounting === false) return [];
   const out = selectedAddons.filter((t) => !ANSWER_ADDON_SLUGS.has(parseAddonToken(t).slug));
   if (answers.vatRegistered === false) out.push('not-vat-registered');
+  if (answers.vatRegistered === true) out.push('vat-admin');
   return out;
 }
 
-export const ANSWER_ADDON_SLUGS: ReadonlySet<string> = new Set(['xero-invoicing', 'not-vat-registered']);
+export const ANSWER_ADDON_SLUGS: ReadonlySet<string> = new Set(['xero-invoicing', 'not-vat-registered', 'vat-admin']);
