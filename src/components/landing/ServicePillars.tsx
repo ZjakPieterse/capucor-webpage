@@ -36,12 +36,11 @@ export function ServicePillars() {
                     <span aria-hidden className="svc-icon">
                       <Icon className="h-[22px] w-[22px]" />
                     </span>
-                    <div className="min-w-0">
-                      <h3 className="text-h3 font-semibold tracking-tight">
-                        {svc.title}
-                      </h3>
-                      <p className="mt-1 text-sm font-medium text-foreground/75">{svc.hook}</p>
-                    </div>
+                    {/* The promise is the card's only title (owner, 7 Dec 2026);
+                        "Read more about …" still names the service. */}
+                    <h3 className="svc-hook min-w-0 text-h3 font-semibold tracking-tight">
+                      {svc.hook}
+                    </h3>
                   </div>
 
                   <p className="mt-5 text-sm leading-relaxed text-muted-foreground">

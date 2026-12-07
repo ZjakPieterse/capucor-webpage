@@ -3,7 +3,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { jumpToTop } from "@/lib/pageScroll";
 import { Menu, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -16,9 +16,41 @@ import {
 } from "@/components/ui/sheet";
 import { siteConfig } from "@/config/site";
 
+const HEADER_PX = 64;
+
+/** "light" while a [data-nav-tone="light"] region is under the header's
+ *  bottom edge (the homepage below the WHY turn), else "dark". */
+function useToneUnderHeader() {
+  const [tone, setTone] = useState<"dark" | "light">("dark");
+  useEffect(() => {
+    let raf = 0;
+    const check = () => {
+      raf = 0;
+      const light = Array.from(document.querySelectorAll('[data-nav-tone="light"]')).some((el) => {
+        const r = el.getBoundingClientRect();
+        return r.top <= HEADER_PX && r.bottom > HEADER_PX;
+      });
+      setTone(light ? "light" : "dark");
+    };
+    const onScroll = () => {
+      if (!raf) raf = requestAnimationFrame(check);
+    };
+    check();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll);
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+      if (raf) cancelAnimationFrame(raf);
+    };
+  }, []);
+  return tone;
+}
+
 export function Navbar() {
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
+  const tone = useToneUnderHeader();
 
   const handleHomeClick = (href: string) => {
     if (href === "/" && pathname === "/") {
@@ -27,13 +59,16 @@ export function Navbar() {
   };
 
   return (
-    <header className="no-print sticky top-0 z-50 w-full border-b border-white/10 bg-background/70 shadow-[0_1px_0_rgba(255,255,255,0.04)] backdrop-blur-xl">
+    <header
+      data-tone={tone}
+      className={`site-header no-print sticky top-0 z-50 w-full border-b border-white/10 bg-background/70 shadow-[0_1px_0_rgba(255,255,255,0.04)] backdrop-blur-xl${tone === "light" ? " light-tokens" : ""}`}
+    >
       <nav className="max-w-7xl mx-auto px-6 flex items-center justify-between h-16">
         {/* Logo */}
         <Link
           href="/"
           onClick={() => handleHomeClick("/")}
-          className="hover:opacity-80 transition-opacity flex items-center"
+          className="relative hover:opacity-80 transition-opacity flex items-center"
         >
           <Image
             src="/brand/capucor-logo-on-dark.png"
@@ -44,7 +79,17 @@ export function Navbar() {
             width={146}
             priority
             sizes="146px"
-            className="h-8 w-auto"
+            className="logo-dark h-8 w-auto"
+          />
+          {/* The light-page mark, shown while a light section is under the header. */}
+          <Image
+            src="/brand/capucor-logo-on-light.png"
+            alt=""
+            aria-hidden
+            height={32}
+            width={146}
+            sizes="146px"
+            className="logo-light absolute left-0 top-1/2 h-8 w-auto -translate-y-1/2"
           />
         </Link>
 

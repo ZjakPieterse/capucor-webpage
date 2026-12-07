@@ -4,6 +4,9 @@ import { cn } from '@/lib/utils';
 interface TypedHeadingProps {
   text: string;
   className?: string;
+  /** Words from this index on are set in the soft (muted) tone: a two-tone statement. */
+  softFrom?: number;
+  softClassName?: string;
 }
 
 // Total typing time stays under ~0.9s however long the heading is.
@@ -17,7 +20,7 @@ const MAX_TOTAL_MS = 900;
  * motion. Words are kept whole so a heading never breaks mid-word, and the
  * heading reads as one label to screen readers rather than letter by letter.
  */
-export function TypedHeading({ text, className }: TypedHeadingProps) {
+export function TypedHeading({ text, className, softFrom, softClassName }: TypedHeadingProps) {
   const words = text.split(' ');
   const letters = words.reduce((n, w) => n + w.length, 0);
   const step = Math.min(STEP_MS, Math.floor(MAX_TOTAL_MS / Math.max(letters, 1)));
@@ -27,7 +30,9 @@ export function TypedHeading({ text, className }: TypedHeadingProps) {
       {words.map((word, w) => (
         <span key={w} aria-hidden="true">
           {w > 0 && ' '}
-          <span className="ht-word">
+          <span
+            className={cn('ht-word', softFrom !== undefined && w >= softFrom && softClassName)}
+          >
             {Array.from(word).map((ch, c) => (
               <span
                 key={c}

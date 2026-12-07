@@ -45,17 +45,19 @@ export function FounderTeam() {
             alt={ALT}
             fill
             sizes="(min-width: 1152px) 420px, 40vw"
-            className="rounded-2xl border border-white/10 object-cover object-[45%_25%]"
+            className="founder-fade object-cover object-[45%_25%]"
           />
         </ScrollReveal>
 
         <ScrollReveal delay={0.1}>
-          <article className="svc-card relative h-full rounded-2xl border border-white/10 bg-card/80 p-6 sm:p-8">
+          {/* No card on the light page (designer's review point 8): the story
+              sits beside the photo in daylight. */}
+          <article className="relative flex h-full flex-col justify-center md:py-4">
             <TypedHeading
               text="Meet the founder"
               className="text-3xl font-semibold tracking-tight text-foreground md:text-h2"
             />
-            <div className="mt-5 space-y-4 text-base leading-relaxed text-muted-foreground">
+            <div className="mt-5 space-y-4 text-base leading-relaxed text-foreground/80 lg:text-[17px]">
               {STORY.map((p) => (
                 <p key={p}>{p}</p>
               ))}
