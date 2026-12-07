@@ -128,7 +128,7 @@ function PricingCalculatorInner({ data, testimonials = [] }: PricingCalculatorPr
 
   const { step, selectedBrackets, answers } = state;
   const payrollOnly = isPayrollOnly(answers);
-  // The answer-driven add-on (the not-VAT-registered flag), priced into the
+  // The answer-driven add-on (the not-VAT-registered flag or the VAT admin fee), priced into the
   // cards; the server applies the same rule. No chosen add-ons since E4.
   const answerAddons = effectiveAddons([], answers);
   const position = stepPosition(step);

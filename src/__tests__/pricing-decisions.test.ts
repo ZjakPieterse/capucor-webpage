@@ -50,6 +50,7 @@ import {
   responsibilitiesFor,
 } from '@/config/proposalTerms';
 import { renderProposalDocumentHtml } from '@/lib/proposal/renderProposalDocumentHtml';
+import { createdEmailContent, fixedAddonTokens, normaliseChosenAddons, optionLineItems, optionMonthly } from '@/lib/proposalOptions';
 import { formatZAR } from '@/lib/utils';
 
 // ── Fixtures ────────────────────────────────────────────────────────────────
@@ -318,6 +319,8 @@ describe('add-on figures (Phase 0 figures; tweaks round 1 item 7; premium floor 
     expect(bySlug.dext).toMatchObject({ priceZAR: 375, includedFromTier: 'pro', hidden: true });
     expect(bySlug['xero-invoicing']).toMatchObject({ priceZAR: 200, includedFromTier: 'pro', hidden: true, foldIntoService: 'accounting' });
     expect(bySlug['not-vat-registered']).toMatchObject({ priceZAR: 0, scopeFlag: true, hidden: true });
+    expect(bySlug['vat-admin']).toMatchObject({ priceZAR: 150, hidden: true, fromAnswers: true, foldIntoService: 'accounting' });
+    expect(bySlug['vat-admin']!.includedFromTier).toBeUndefined();
   });
 
   it('WhatsApp is included in Premium only (2026-10-18, kept 2026-10-24); every other visible add-on is charged on every package', () => {
@@ -352,17 +355,68 @@ describe('add-on figures (Phase 0 figures; tweaks round 1 item 7; premium floor 
 
 // ── VAT and Xero: scope, never price ───────────────────────────────────────
 
-describe('VAT and Xero answers (package structure 8; review answers 1)', () => {
-  it.each(TIER_ORDER)('a VAT No on %s adds a scope flag at no charge and no line', async (tier) => {
+describe('VAT and Xero answers (package structure 8; review answers 1; VAT admin fee 2026-12-07)', () => {
+  it.each(TIER_ORDER)('on %s: a VAT No adds a free scope flag; a VAT Yes adds R150 inside the Accounting line', async (tier) => {
+    const plain = await price({ tierSlug: tier });
     const yes = await price({ tierSlug: tier, addons: effectiveAddons([], { vatRegistered: true }) });
     const no = await price({ tierSlug: tier, addons: effectiveAddons([], { vatRegistered: false }) });
-    expect(no.monthlyTotalZAR).toBe(yes.monthlyTotalZAR);
+    expect(no.monthlyTotalZAR).toBe(plain.monthlyTotalZAR);
     expect(no.addonSlugs).toContain('not-vat-registered');
-    expect(no.lineItems).toEqual(yes.lineItems);
+    expect(no.addonSlugs).not.toContain('vat-admin');
+    expect(no.lineItems).toEqual(plain.lineItems);
+    expect(yes.monthlyTotalZAR - plain.monthlyTotalZAR).toBe(150);
+    expect(yes.addonSlugs).toContain('vat-admin');
+    expect(yes.lineItems).toEqual([{ ...plain.lineItems[0]!, price: plain.lineItems[0]!.price + 150 }, ...plain.lineItems.slice(1)]);
+    expect(plain.lineItems[0]!.slug).toBe('accounting');
+  });
+
+  it('an unanswered VAT question or the payroll-only path adds no VAT token; a client cannot send its own', () => {
+    expect(effectiveAddons(['vat-admin', 'not-vat-registered'], { vatRegistered: null })).toEqual([]);
+    expect(effectiveAddons([], { needsAccounting: false, vatRegistered: true })).toEqual([]);
+    expect(effectiveAddons(['vat-admin'], { vatRegistered: false })).toEqual(['not-vat-registered']);
   });
 
   it('the calculator can no longer produce the Xero token', () => {
-    expect(effectiveAddons(['xero-invoicing', 'whatsapp-support'], { vatRegistered: true })).toEqual(['whatsapp-support']);
+    expect(effectiveAddons(['xero-invoicing', 'whatsapp-support'], { vatRegistered: true })).toEqual(['whatsapp-support', 'vat-admin']);
+  });
+
+  it('a proposal frozen with a VAT Yes keeps the R150 through choice and signing on every package', async () => {
+    const r = await priceProposalOptions(fakeAdmin().admin, {
+      services: ['accounting', 'bookkeeping'], brackets: CORE, tierSlugs: [...TIER_ORDER], preselectedTier: 'basic',
+      addons: effectiveAddons(['whatsapp-support'], { vatRegistered: true }),
+    });
+    if (!r.ok) throw new Error('not priced');
+    for (const o of r.options) {
+      expect(o.addon_prices['vat-admin']).toBe(150);
+      expect(o.default_addons).toContain('vat-admin');
+      expect(fixedAddonTokens(o)).toContain('vat-admin');
+      // Unticking everything (or a tampered request) cannot drop the fee.
+      const signed = normaliseChosenAddons(o, []);
+      expect(signed).toContain('vat-admin');
+      expect(optionMonthly(o, signed)).toBe(o.base_monthly_zar + 150);
+      const lines = optionLineItems(o, signed);
+      expect(lines.map((l) => l.slug)).not.toContain('vat-admin');
+      expect(lines[0]!.price).toBe(o.line_items[0]!.price_zar + 150);
+      expect(sum(lines)).toBe(optionMonthly(o, signed));
+    }
+    // The fee is not an extra the visitor chose.
+    const noExtras = await priceProposalOptions(fakeAdmin().admin, {
+      services: ['accounting', 'bookkeeping'], brackets: CORE, tierSlugs: [...TIER_ORDER], preselectedTier: 'basic',
+      addons: effectiveAddons([], { vatRegistered: true }),
+    });
+    if (!noExtras.ok) throw new Error('not priced');
+    expect(createdEmailContent(noExtras.options).extrasIncluded).toBe(false);
+  });
+
+  it('a proposal frozen before the fee (no vat-admin price) cannot gain it at signing', async () => {
+    const r = await priceProposalOptions(fakeAdmin().admin, {
+      services: ['accounting', 'bookkeeping'], brackets: CORE, tierSlugs: ['basic'], preselectedTier: 'basic', addons: [],
+    });
+    if (!r.ok) throw new Error('not priced');
+    const o = r.options[0]!;
+    expect(o.addon_prices['vat-admin']).toBeUndefined();
+    expect(normaliseChosenAddons(o, ['vat-admin'])).toEqual([]);
+    expect(optionMonthly(o, normaliseChosenAddons(o, ['vat-admin']))).toBe(o.base_monthly_zar);
   });
 });
 

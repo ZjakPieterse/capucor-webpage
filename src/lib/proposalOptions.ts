@@ -9,7 +9,7 @@
 // under plain Node: runtime imports stay relative with a `.ts` extension and
 // only erasable TypeScript is allowed (see the note at the top of pricing.ts).
 
-import { PRICING_ADDONS, addonIncludedInTier, tierDisplayName } from '../config/tiers.ts';
+import { PRICING_ADDONS, addonIncludedInTier, isAnswerAddon, tierDisplayName } from '../config/tiers.ts';
 import { addonTotal, addonsForTier, parseAddonToken, resolveAddons, type ProposalLineItem } from './pricing.ts';
 import { isRenewal } from './renewals.ts';
 
@@ -118,11 +118,11 @@ export function addonPricesFor(tierSlug: string, fixedTokens: string[] = []): Re
   return prices;
 }
 
-/** The tokens a client cannot untick on this package: scope flags and add-ons it includes. */
+/** The tokens a client cannot untick on this package: answer-driven tokens and add-ons it includes. */
 export function fixedAddonTokens(option: Pick<ProposalOption, 'tier_slug' | 'default_addons'>): string[] {
   return option.default_addons.filter((token) => {
     const addon = PRICING_ADDONS.find((a) => a.slug === parseAddonToken(token).slug);
-    return !!addon && (addon.scopeFlag === true || addonIncludedInTier(addon, option.tier_slug));
+    return !!addon && (isAnswerAddon(addon) || addonIncludedInTier(addon, option.tier_slug));
   });
 }
 
@@ -164,10 +164,18 @@ export function optionLineItems(option: ProposalOption, addons: string[]): Propo
     price: Number(line.price_zar),
   }));
   for (const { addon, quantity } of resolveAddons(addons)) {
-    if (addon.scopeFlag || addon.foldIntoService) continue;
+    if (addon.scopeFlag) continue;
     const token = addon.unit ? `${addon.slug}:${quantity}` : addon.slug;
     const price = option.addon_prices[token];
     if (typeof price !== 'number') continue;
+    // A folded add-on (the VAT admin fee) is priced inside its service's line,
+    // so the lines still sum to optionMonthly; with no such line, its own line.
+    if (addon.foldIntoService) {
+      const target = lines.find((l) => l.slug === addon.foldIntoService);
+      if (target) target.price += price;
+      else if (price !== 0) lines.push({ slug: addon.slug, name: addon.name, label: null, price });
+      continue;
+    }
     const included = addonIncludedInTier(addon, option.tier_slug);
     const count = addon.unit ? `${quantity} ${quantity === 1 ? addon.unit.singular : addon.unit.plural}` : null;
     lines.push({
@@ -274,6 +282,12 @@ export function createdEmailContent(options: ProposalOption[]): {
     })),
     lineItems: optionLineItems(pre, pre.default_addons),
     totalChargeZAR: optionMonthly(pre, pre.default_addons),
-    extrasIncluded: options.some((o) => o.default_addons.some((t) => (o.addon_prices[t] ?? 0) > 0)),
+    // Only extras the visitor chose; the VAT admin fee comes from an answer.
+    extrasIncluded: options.some((o) =>
+      o.default_addons.some((t) => {
+        const addon = PRICING_ADDONS.find((a) => a.slug === parseAddonToken(t).slug);
+        return !!addon && !isAnswerAddon(addon) && (o.addon_prices[t] ?? 0) > 0;
+      }),
+    ),
   };
 }

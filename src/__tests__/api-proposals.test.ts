@@ -639,7 +639,7 @@ describe('POST /api/proposals', () => {
     expect(ownerText).toMatch(/Bookkeeping \(no transactions\): R\u00a0[\d\u00a0]+/);
   });
 
-  it('23. a client cannot add the Xero charge or the VAT flag without the answers', async () => {
+  it('23. a client cannot add the Xero charge or the VAT flag without the answers; a VAT Yes adds the R150 fee', async () => {
     const res = await POST(
       makeJsonRequest('http://test/api/proposals', {
         ...validBody,
@@ -650,7 +650,7 @@ describe('POST /api/proposals', () => {
     );
     expect(res.status).toBe(200);
     const propPayload = proposalInsert.mock.calls[0]![0] as Record<string, unknown>;
-    expect(propPayload).toMatchObject({ addons: [], monthly_total_zar: 1175 });
+    expect(propPayload).toMatchObject({ addons: ['vat-admin'], monthly_total_zar: 1175 + 150 });
   });
 
   it('24. a Xero invoicing Yes on Pro costs nothing and is not stored', async () => {

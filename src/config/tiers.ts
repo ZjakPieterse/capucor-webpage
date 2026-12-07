@@ -309,8 +309,15 @@ export interface PricingAddon {
   foldIntoService?: string;
   /** A zero-price scope marker that travels with the proposal; never a line. */
   scopeFlag?: boolean;
+  /** Set from a calculator answer and fixed on the proposal: the client cannot untick it. */
+  fromAnswers?: boolean;
   /** Line label when the package charges for it (e.g. Dext on Basic). */
   chargedLabel?: string;
+}
+
+/** True when the calculator answers, not a tick, decide this add-on (fixed on the proposal). */
+export function isAnswerAddon(addon: PricingAddon): boolean {
+  return addon.scopeFlag === true || addon.fromAnswers === true;
 }
 
 /** True when the package includes this add-on at no charge. */
@@ -381,6 +388,19 @@ export const PRICING_ADDONS: PricingAddon[] = [
     description: 'The business is not registered for VAT, so VAT201 returns are not part of the schedule.',
     hidden: true,
     scopeFlag: true,
+  },
+  // VAT admin fee (Zjak, 2026-12-07): a VAT-registered business pays R 150 a
+  // month more in every package, folded into the accounting line (no "admin
+  // fee" line). Added from the VAT Yes answer on new proposals only; proposals
+  // sent before carry no token and keep their price.
+  {
+    slug: 'vat-admin',
+    name: 'VAT201 returns',
+    priceZAR: 150,
+    description: 'VAT201 returns prepared, submitted and paid on time every period.',
+    hidden: true,
+    fromAnswers: true,
+    foldIntoService: 'accounting',
   },
 ];
 
