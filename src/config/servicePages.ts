@@ -30,7 +30,7 @@ export const ACCOUNTING: ServicePage = {
   slug: 'accounting',
   title: 'Accounting',
   href: '/accounting',
-  hook: 'Compliance, covered.',
+  hook: 'Compliance, covered',
   body: "Your tax and filings are done before anyone asks, so you know what's due before it lands. When the bank wants financials, they're ready.",
   items: [
     {
@@ -64,7 +64,7 @@ export const BOOKKEEPING: ServicePage = {
   slug: 'bookkeeping',
   title: 'Bookkeeping',
   href: '/bookkeeping',
-  hook: 'Know where you really stand.',
+  hook: 'Know your numbers',
   body: 'You decide from real numbers, not your bank balance. Each report comes with an accountant who tells you what changed and what to do next.',
   items: [
     {
@@ -101,7 +101,7 @@ export const PAYROLL: ServicePage = {
   slug: 'payroll',
   title: 'Payroll',
   href: '/payroll',
-  hook: 'Pay day, without the panic.',
+  hook: 'Pay day, sorted',
   body: 'Your people are paid correctly, and you stop carrying SARS dates in your head. Wages flow straight into your books, so nothing is captured twice.',
   items: [
     {

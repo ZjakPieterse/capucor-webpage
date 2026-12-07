@@ -1473,304 +1473,6 @@ body:has(> .proposal-light) {
   }
 }
 
-/* Your first 90 days (FirstNinetyDays.tsx): the wide cards themselves. */
-/* A deep, opaque surface a shade below the page, lit from one corner, with a
-   hairline border that catches the light at the top (::before) instead of a
-   flat slate fill (premium polish, Zjak 2026-10-12). Opaque, so the card
-   beneath never shows through; no backdrop blur on a moving sticky card.
-   No outer shadow or glow either (Zjak, 2026-10-12): stacked, they read as
-   a reflection of the cards beneath. */
-.deck-card {
-  display: grid;
-  gap: 16px;
-  padding: 20px 18px;
-  border-radius: 24px;
-  /* Keeps the ::before border above the background but under the copy. */
-  isolation: isolate;
-  background:
-    radial-gradient(
-      900px circle at 0% 0%,
-      color-mix(in oklch, var(--primary) 9%, transparent),
-      transparent 55%
-    ),
-    radial-gradient(
-      700px circle at 100% 100%,
-      color-mix(in oklch, var(--brand-navy) 22%, transparent),
-      transparent 60%
-    ),
-    linear-gradient(165deg, #0c1529 0%, #070d1b 55%, #050a16 100%);
-  box-shadow: 0 1px 0 color-mix(in oklch, white 7%, transparent) inset;
-}
-
-.deck-card::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  padding: 1px;
-  border-radius: inherit;
-  background: linear-gradient(
-    165deg,
-    color-mix(in oklch, var(--primary) 45%, transparent) 0%,
-    color-mix(in oklch, white 7%, transparent) 30%,
-    color-mix(in oklch, white 4%, transparent) 70%,
-    color-mix(in oklch, var(--primary) 18%, transparent) 100%
-  );
-  -webkit-mask:
-    linear-gradient(#000 0 0) content-box,
-    linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-          mask-composite: exclude;
-  pointer-events: none;
-}
-
-.deck-card-copy {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 10px;
-}
-
-/* Icon beside the title: the service-card icon (.svc-icon). */
-.deck-lockup {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  margin-bottom: 4px;
-}
-
-.deck-title {
-  margin: 0;
-  font-size: var(--text-h3);
-  font-weight: 600;
-  letter-spacing: -0.015em;
-  line-height: 1.1;
-  color: var(--foreground);
-}
-
-.deck-body {
-  margin: 0;
-  font-size: 0.9rem;
-  line-height: 1.55;
-  color: var(--muted-foreground);
-}
-
-/* The checklist panel: an inset glass sheet. The panel area is where a photo
-   can go later. */
-.deck-panel {
-  padding: 16px 18px 18px;
-  border-radius: 18px;
-  background:
-    linear-gradient(
-      180deg,
-      color-mix(in oklch, white 4.5%, transparent) 0%,
-      color-mix(in oklch, white 1.5%, transparent) 100%
-    ),
-    color-mix(in oklch, var(--background) 55%, transparent);
-  border: 1px solid color-mix(in oklch, white 7%, transparent);
-  box-shadow:
-    0 1px 0 color-mix(in oklch, white 7%, transparent) inset,
-    0 24px 48px -32px rgba(0, 0, 0, 0.9);
-}
-
-.deck-panel-title {
-  margin: 0 0 14px;
-  font-size: 0.875rem;
-  font-weight: 600;
-  color: var(--foreground);
-}
-
-.deck-list {
-  display: grid;
-  gap: 8px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.deck-list li {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  font-size: 0.875rem;
-  line-height: 1.5;
-  color: var(--foreground);
-}
-
-.deck-check {
-  display: inline-flex;
-  flex-shrink: 0;
-  align-items: center;
-  justify-content: center;
-  width: 20px;
-  height: 20px;
-  margin-top: 1px;
-  border-radius: var(--radius-full);
-  /* Neutral: cyan marks action and selection only (design review A2). */
-  background: color-mix(in oklch, white 6%, transparent);
-  box-shadow: 0 0 0 1px color-mix(in oklch, white 14%, transparent) inset;
-  color: color-mix(in oklch, var(--foreground) 75%, transparent);
-}
-
-/* Phones are short: each card should still fit between the header and the
-   bottom of a ~660px screen, so useCardDeck can centre it. */
-@media (max-width: 1023px) {
-  .deck-card {
-    gap: 12px;
-    padding: 18px;
-  }
-  .deck-card-copy {
-    gap: 8px;
-  }
-  .deck-lockup {
-    gap: 14px;
-    margin-bottom: 2px;
-  }
-  .deck-list {
-    gap: 6px;
-  }
-  .deck-lockup .svc-icon {
-    width: 44px;
-    height: 44px;
-    border-radius: 13px;
-  }
-  .deck-panel {
-    padding: 14px 16px;
-  }
-  .deck-panel-title {
-    margin-bottom: 10px;
-  }
-  .deck-body,
-  .deck-list li {
-    font-size: 0.84375rem;
-    line-height: 1.45;
-  }
-  .deck-list li {
-    gap: 8px;
-  }
-  .deck-check {
-    width: 18px;
-    height: 18px;
-  }
-}
-
-/* "Your part": the owner's part in the stage, told under the scene, as a
-   quiet callout with a lit edge. */
-.deck-yours {
-  position: relative;
-  align-self: stretch;
-  margin-top: 6px;
-  padding: 12px 14px 12px 16px;
-  border-radius: 14px;
-  background: linear-gradient(
-    90deg,
-    color-mix(in oklch, var(--primary) 8%, transparent),
-    color-mix(in oklch, var(--primary) 1%, transparent)
-  );
-}
-
-.deck-yours::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  top: 10px;
-  bottom: 10px;
-  width: 2px;
-  border-radius: var(--radius-full);
-  background: linear-gradient(180deg, var(--primary), color-mix(in oklch, var(--primary) 20%, transparent));
-}
-
-.deck-yours-head {
-  margin: 0;
-  font-size: 0.8125rem;
-  font-weight: 600;
-  color: var(--primary);
-}
-
-.deck-yours-text {
-  margin: 6px 0 0;
-  font-size: 0.875rem;
-  line-height: 1.5;
-  color: var(--foreground);
-}
-
-.deck-panel-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  margin-top: 16px;
-  font-size: 0.875rem;
-  font-weight: 600;
-  color: var(--primary);
-  text-decoration: underline;
-  text-decoration-color: color-mix(in oklch, var(--primary) 35%, transparent);
-  text-underline-offset: 4px;
-  transition: text-decoration-color 200ms ease;
-}
-
-.deck-panel-link:hover {
-  text-decoration-color: var(--primary);
-}
-
-@media (max-width: 1023px) {
-  .deck-yours {
-    margin-top: 2px;
-    padding: 2px 0 2px 14px;
-    background: none;
-  }
-  .deck-yours::before {
-    top: 2px;
-    bottom: 2px;
-  }
-}
-
-@media (min-width: 1024px) {
-  .deck-yours {
-    margin-top: 10px;
-    padding: 16px 18px 16px 20px;
-  }
-  .deck-yours-text {
-    font-size: 0.9375rem;
-  }
-}
-
-@media (min-width: 1024px) {
-  .deck-card {
-    grid-template-columns: 1.1fr 1fr;
-    align-items: center;
-    gap: 48px;
-    padding: 48px 52px;
-    border-radius: 28px;
-    min-height: min(560px, calc(100vh - 160px));
-  }
-  /* Alternate sides, as the cards are dealt. */
-  .deck-card[data-flip] .deck-card-copy {
-    order: 2;
-  }
-  /* 24 px: a card title never outranks the section heading (A4). */
-  .deck-title {
-    font-size: 1.5rem;
-  }
-  .deck-body {
-    font-size: 1.0625rem;
-  }
-  .deck-panel {
-    padding: 26px 28px 28px;
-  }
-  .deck-panel-title {
-    margin-bottom: 18px;
-  }
-  .deck-list {
-    gap: 10px;
-  }
-  .deck-list li {
-    font-size: 0.9375rem;
-  }
-  .deck-card-copy {
-    gap: 12px;
-  }
-}
-
 /* ─── Three disciplines: service cards (ServicePillars.tsx) ──────────────────
    The live glass card (.premium-card + .feature-card) kept, with an icon and
    title lockup at the top, a lit top edge and a plain "Read more" button in a
@@ -3080,5 +2782,753 @@ html.lenis {
   }
   .hero-email-question {
     font-size: 18px;
+  }
+}
+
+/* ─── The WHY section (WhySection.tsx, Zjak 5 Dec 2026) ─────────────────────
+   Editorial, not glass: a two-tone belief line set at display size (the one
+   statement on the page that may outrank a section heading, like the hero),
+   the three rewards on hairlines, and the four HOWs in hairline columns whose
+   rows line up by subgrid. No cyan. Tone tokens so the same section can sit on
+   the dark page or on a light one (the dark-to-light decision is separate). */
+.why-section {
+  --why-ink: var(--foreground);
+  --why-body: color-mix(in oklch, var(--foreground) 78%, transparent);
+  --why-soft: #6b7a99;
+  --why-line: color-mix(in oklch, white 11%, transparent);
+  --why-line-strong: color-mix(in oklch, white 22%, transparent);
+  --why-icon: color-mix(in oklch, var(--foreground) 62%, transparent);
+}
+.why-section[data-tone="light"] {
+  --background: #ffffff;
+  --foreground: #0f172a;
+  --muted-foreground: #4b5563;
+  --ring: #00175f;
+  --why-ink: #00175f;
+  --why-body: #374151;
+  --why-soft: #7584a8;
+  --why-line: #e5e7eb;
+  --why-line-strong: #00175f;
+  --why-icon: #00175f;
+  background-color: var(--background);
+  color: var(--foreground);
+  color-scheme: light;
+}
+.why-section[data-tone="light"] .svc-check {
+  background: #eef3fb;
+  box-shadow: 0 0 0 1px #c9d6ee inset;
+  color: #00175f;
+}
+
+.why-belief {
+  color: var(--why-ink);
+  font-weight: 600;
+  font-size: clamp(2.375rem, 1.55rem + 3.1vw, 3.75rem);
+  line-height: 1.04;
+  letter-spacing: -0.035em;
+  max-width: 13em;
+  text-wrap: balance;
+}
+.why-belief .why-soft {
+  color: var(--why-soft);
+}
+.why-lede {
+  max-width: 30em;
+  font-size: 1.1875rem;
+  line-height: 1.55;
+  color: var(--why-body);
+}
+
+/* A hairline pinned to the top of a block; it draws in from the left as the
+   block reveals (transform only). */
+.why-rule {
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 1px;
+  background: var(--why-line);
+  transform-origin: left center;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .why-rule {
+    transition: transform 1.1s cubic-bezier(0.16, 1, 0.3, 1) calc(var(--reveal-delay, 0s) + 0.1s);
+  }
+  .reveal-armed .reveal:not([data-revealed]) .why-rule {
+    transform: scaleX(0);
+  }
+}
+
+/* c · Statement: the belief holds still while the HOWs scroll past. */
+.why-belief-c {
+  font-size: clamp(2.375rem, 1.6rem + 2.4vw, 3.5rem);
+}
+@media (min-width: 1024px) {
+  .why-c-sticky {
+    position: sticky;
+    top: 200px;
+  }
+}
+/* Shared by each HOW: the number, the body and the ticked proof line. */
+.why-how-no {
+  font-size: 0.875rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--why-soft);
+}
+.why-how-body {
+  margin-top: 8px;
+  font-size: 0.96875rem;
+  line-height: 1.6;
+  color: var(--why-body);
+}
+.why-how-proof {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px dashed var(--why-line);
+  font-size: 0.875rem;
+  line-height: 1.5;
+  font-weight: 500;
+  color: var(--why-ink);
+}
+.why-c-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  border-bottom: 1px solid var(--why-line);
+}
+.why-c-item {
+  position: relative;
+  padding: 26px 0 28px;
+}
+.why-c-head {
+  display: flex;
+  align-items: baseline;
+  gap: 16px;
+}
+.why-c-title {
+  color: var(--why-ink);
+  font-weight: 600;
+  font-size: clamp(1.375rem, 1.1rem + 0.9vw, 1.75rem);
+  line-height: 1.2;
+  letter-spacing: -0.025em;
+}
+@media (min-width: 640px) {
+  .why-c-body,
+  .why-c-item .why-how-proof {
+    margin-left: calc(2ch + 16px);
+  }
+  .why-c-body {
+    font-size: 1.0625rem;
+  }
+}
+@media (min-width: 1024px) {
+  .why-c-item {
+    padding: 36px 0 38px;
+  }
+}
+
+/* ─── Dark to light (homepage preview, Zjak 7 Dec 2026) ─────────────────────
+   The homepage turns once, at the WHY section: dark above (the problem),
+   light below (the answer), the footer stays dark as the frame. On light the
+   "act here" colour is Capucor navy with white text (Zjak, 7 Dec); cyan
+   appears only as thin lines. The proposal pages already use this palette. */
+.light-tokens {
+  --background: #f7f9fc;
+  --foreground: #0f172a;
+  --card: #ffffff;
+  --card-foreground: #0f172a;
+  --popover: #ffffff;
+  --popover-foreground: #0f172a;
+  --secondary: #e9edf3;
+  --secondary-foreground: #0f172a;
+  --muted: #e9edf3;
+  --muted-foreground: #4b5563;
+  --border: #e2e8f0;
+  --input: #cbd5e1;
+  --input-edge: #6b7280;
+  --ring: #00175f;
+  --primary: #00175f;
+  --primary-foreground: #ffffff;
+  --accent: #e9edf3;
+  --accent-foreground: #0f172a;
+  --brand-cyan: #0b3aa8;
+  color-scheme: light;
+}
+
+.home-light {
+  background-color: var(--background);
+  color: var(--foreground);
+}
+
+/* The dawn: a static band from Midnight through navy to the light page, so
+   the turn reads as morning rather than a hard edge. No motion. */
+.home-dawn {
+  height: clamp(240px, 34vh, 380px);
+  /* Eased, many-stop gradient mixed in OKLab: no visible steps or bands. */
+  background: linear-gradient(
+    in oklab 180deg,
+    #020618 0%,
+    #031033 12%,
+    #061a52 26%,
+    #13286a 40%,
+    #2c4384 52%,
+    #5269a3 62%,
+    #7f93c1 71%,
+    #a9b8d9 79%,
+    #cbd6ec 86%,
+    #e3e9f5 92%,
+    #f2f5fa 97%,
+    #f7f9fc 100%
+  );
+}
+/* No hairlines on the light page: whitespace carries the section rhythm. */
+.home-light .premium-divider {
+  display: none;
+}
+
+/* Light-page versions of shared surfaces. */
+.home-light .border-white\/10 {
+  border-color: var(--border);
+}
+.home-light .why-section[data-tone="light"] {
+  background-color: transparent;
+}
+.home-light .premium-card,
+.home-light .premium-glass {
+  background: #ffffff;
+  border-color: var(--border);
+  box-shadow:
+    0 1px 2px #0f172a0a,
+    0 18px 44px -28px #00175f33;
+  backdrop-filter: none;
+}
+@media all {
+  .home-light .feature-card:hover {
+    border-color: #c9d6ee;
+    box-shadow:
+      0 1px 2px #0f172a0a,
+      0 30px 60px -30px #00175f55;
+  }
+}
+.home-light .svc-card::after {
+  background: linear-gradient(90deg, transparent, #00b6e3, transparent);
+}
+.home-light .svc-check {
+  background: #eef3fb;
+  box-shadow: 0 0 0 1px #c9d6ee inset;
+  color: #00175f;
+}
+.home-light h2,
+.home-light h3 {
+  color: #00175f;
+}
+
+/* The navy primary keeps the flagship's effects: lift, navy drop shadow and
+   the one-pass shine. */
+.light-tokens .gradient-cta {
+  background: linear-gradient(135deg, #00175f 0%, #04227a 55%, #0b3aa8 100%);
+  border-color: #00175f;
+  color: #ffffff;
+}
+
+/* Header: takes the light tokens while a light section is under it. */
+.site-header {
+  transition:
+    background-color 400ms ease,
+    border-color 400ms ease;
+}
+.site-header .logo-light {
+  opacity: 0;
+}
+.site-header .logo-dark,
+.site-header .logo-light {
+  transition: opacity 400ms ease;
+}
+.site-header[data-tone="light"] {
+  color: var(--foreground);
+  border-color: #e2e8f0;
+  box-shadow: none;
+}
+.site-header[data-tone="light"] .logo-dark {
+  opacity: 0;
+}
+.site-header[data-tone="light"] .logo-light {
+  opacity: 1;
+}
+
+/* ─── Your first 90 days as a journey (NinetyDayJourney.tsx, owner 7 Dec) ─── */
+.n90-journey {
+  position: relative;
+  /* Stages wait off to the right; clip (not hidden) keeps the pin working,
+     with room for the marker dot at day 90. */
+  overflow-x: clip;
+  overflow-clip-margin: 14px;
+}
+.n90-rail {
+  display: none;
+}
+.n90-body-wrap {
+  position: relative;
+  padding-left: 30px;
+}
+.n90-vrail {
+  position: absolute;
+  left: 5px;
+  top: 6px;
+  bottom: 6px;
+  width: 2px;
+  border-radius: 2px;
+  background: #e2e8f0;
+  overflow: hidden;
+}
+.n90-vrail > i {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, #00175f, #00b6e3);
+  transform-origin: top center;
+  transform: scaleY(1);
+}
+.n90-journey[data-armed] .n90-vrail > i {
+  transform: scaleY(0);
+}
+.n90-phases {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 40px;
+}
+.n90-phase {
+  position: relative;
+}
+.n90-day {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: #4b5563;
+  font-variant-numeric: tabular-nums;
+}
+.n90-dot {
+  position: absolute;
+  left: -30px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #00175f;
+  box-shadow: 0 0 0 4px #f7f9fc;
+  transition: background-color 400ms ease;
+}
+.n90-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 10px;
+  font-size: var(--text-h3);
+  line-height: 1.2;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: #00175f;
+}
+.n90-title-icon {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  color: color-mix(in oklch, #00175f 70%, transparent);
+}
+.n90-text {
+  margin-top: 10px;
+  font-size: 0.96875rem;
+  line-height: 1.6;
+  color: #374151;
+}
+.n90-yours {
+  margin-top: 16px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: #eef3fb;
+  font-size: 0.875rem;
+  line-height: 1.55;
+  color: #1f2937;
+}
+.n90-yours b {
+  display: block;
+  margin-bottom: 2px;
+  font-weight: 600;
+  color: #00175f;
+}
+.n90-done {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid #e2e8f0;
+}
+.n90-done-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: #00175f;
+}
+.n90-done-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #00175f;
+  color: #fff;
+}
+.n90-done ul {
+  list-style: none;
+  padding: 0;
+  margin: 10px 0 0;
+  display: grid;
+  gap: 8px;
+}
+.n90-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: #1f2937;
+}
+.n90-tick {
+  position: relative;
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  margin-top: 1px;
+  border-radius: 50%;
+  background: #00175f;
+  color: #fff;
+}
+
+/* Armed (JS on, motion allowed): stages wait off to the right, milestones wait
+   grey and unticked, and each one lands as the journey reaches it. */
+@media (prefers-reduced-motion: no-preference) {
+  .n90-phase,
+  .n90-item,
+  .n90-tick,
+  .n90-tick svg,
+  .n90-done-badge {
+    transition:
+      opacity 0.8s cubic-bezier(0.16, 1, 0.3, 1),
+      transform 1.1s cubic-bezier(0.16, 1, 0.3, 1),
+      background-color 0.5s ease,
+      color 0.5s ease;
+  }
+  /* The tick fills, then the check draws in a beat later. */
+  .n90-tick svg {
+    transition-delay: 0.12s;
+  }
+  .n90-journey[data-armed] .n90-phase:not([data-shown]) {
+    opacity: 0;
+    transform: translateX(56px);
+  }
+  .n90-journey[data-armed] .n90-item:not([data-done]) {
+    opacity: 0.35;
+    transform: translateX(14px);
+    color: #6b7280;
+  }
+  .n90-journey[data-armed] .n90-item:not([data-done]) .n90-tick {
+    background: transparent;
+    box-shadow: 0 0 0 1.5px #c9d6ee inset;
+  }
+  .n90-journey[data-armed] .n90-item:not([data-done]) .n90-tick svg {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+  .n90-journey[data-armed] .n90-phase:not([data-complete]) .n90-done-badge {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+  .n90-journey[data-armed] .n90-phase:not([data-shown]) .n90-dot {
+    background: #c9d6ee;
+  }
+}
+
+/* Wide and tall enough: the stage pins and the journey runs across it. */
+@media (min-width: 1024px) {
+  .n90-body-wrap {
+    padding-left: 0;
+  }
+  .n90-vrail {
+    display: none;
+  }
+  .n90-dot {
+    position: static;
+    box-shadow: none;
+  }
+  .n90-rail {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    column-gap: 40px;
+    margin-bottom: 30px;
+    padding-top: 44px;
+  }
+  .n90-seg {
+    position: relative;
+    height: 3px;
+    border-radius: 3px;
+    background: #e2e8f0;
+  }
+  .n90-seg > i {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: linear-gradient(90deg, #00175f, #0b3aa8 60%, #00b6e3);
+    transform-origin: left center;
+  }
+  /* Day 30, 60 and 90: a flag pops up at the end of each segment as the
+     line reaches it. */
+  .n90-flag {
+    position: absolute;
+    right: 0;
+    bottom: 12px;
+    padding: 4px 11px;
+    border-radius: 999px;
+    background: #00175f;
+    color: #ffffff;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    box-shadow: 0 10px 24px -12px #00175f99;
+    transform-origin: right bottom;
+    transition:
+      opacity 0.5s cubic-bezier(0.16, 1, 0.3, 1),
+      transform 0.7s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  .n90-head {
+    position: absolute;
+    left: 0;
+    top: 44px;
+    display: none;
+  }
+  .n90-head-dot {
+    position: absolute;
+    left: -8px;
+    top: -6.5px;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: #ffffff;
+    box-shadow:
+      0 0 0 3px #00175f inset,
+      0 6px 16px -6px #00175f99;
+  }
+  .n90-phases {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-rows: repeat(5, auto);
+    column-gap: 40px;
+    row-gap: 0;
+  }
+  .n90-phase {
+    display: grid;
+    grid-row: span 5;
+    grid-template-rows: subgrid;
+    align-content: start;
+  }
+  .n90-yours {
+    align-self: stretch;
+  }
+}
+@media (min-width: 1024px) and (min-height: 700px) and (prefers-reduced-motion: no-preference) {
+  .n90-journey[data-armed] {
+    min-height: calc(var(--stage-h, 560px) + 240vh);
+  }
+  .n90-journey[data-armed] .n90-stage {
+    position: sticky;
+    top: max(84px, calc(50vh - var(--stage-h, 640px) / 2 + 32px));
+  }
+  .n90-journey[data-armed] .n90-head {
+    display: block;
+    transition: opacity 0.4s ease;
+  }
+  .n90-journey[data-armed] .n90-head:not([data-shown]) {
+    opacity: 0;
+  }
+  .n90-journey[data-armed] .n90-seg > i {
+    transform: scaleX(0);
+  }
+  .n90-journey[data-armed] .n90-seg:not([data-reached]) .n90-flag {
+    opacity: 0;
+    transform: translateY(8px) scale(0.85);
+  }
+}
+
+.n90-need {
+  display: grid;
+  gap: 14px;
+  padding: 22px 24px;
+  border-radius: 16px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 1px 2px #0f172a0a;
+}
+@media (min-width: 900px) {
+  .n90-need {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 32px;
+    padding: 24px 28px;
+  }
+}
+.n90-need-title {
+  font-weight: 600;
+  color: #00175f;
+  font-size: var(--text-h4);
+}
+.n90-need-text {
+  margin-top: 4px;
+  font-size: 0.9375rem;
+  line-height: 1.55;
+  color: #374151;
+}
+.n90-need-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  color: #00175f;
+  white-space: nowrap;
+}
+
+.final-heading {
+  font-size: clamp(2.125rem, 1.4rem + 2.6vw, 3.25rem);
+  line-height: 1.08;
+  letter-spacing: -0.03em;
+  font-weight: 600;
+}
+
+/* Three disciplines: the promise is the card title (owner, 7 Dec 2026). */
+.home-light .svc-hook {
+  color: #00175f;
+}
+
+/* Founder on light: the photo fades into the page towards the story, no frame. */
+.founder-fade {
+  -webkit-mask-image: linear-gradient(90deg, #000 0%, #000 52%, transparent 98%),
+    linear-gradient(180deg, transparent 0%, #000 10%, #000 86%, transparent 100%);
+  -webkit-mask-composite: source-in;
+          mask-image: linear-gradient(90deg, #000 0%, #000 52%, transparent 98%),
+    linear-gradient(180deg, transparent 0%, #000 10%, #000 86%, transparent 100%);
+          mask-composite: intersect;
+}
+
+/* ─── The closing scene (FinalCTA.tsx, owner 7 Dec 2026) ────────────────── */
+.final-scene {
+  min-height: clamp(640px, 96vh, 940px);
+  padding-top: clamp(96px, 14vh, 150px);
+}
+/* Sky only: the picture box is taller than the section and anchored at the
+   top, so the tree line and rooftops fall below the fold of the section. */
+.final-sky {
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 150%;
+}
+.final-sky-img {
+  object-position: 70% 0%;
+}
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .final-sky {
+      animation: final-sky-drift linear both;
+      animation-timeline: view();
+      animation-range: entry 0% exit 0%;
+    }
+  }
+}
+@keyframes final-sky-drift {
+  from {
+    transform: translateY(-7%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+/* The page colour melts into the sky at the top; the rooftops melt into the
+   footer at the bottom. */
+.final-sky-veil {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(180deg, #f7f9fc 0%, rgba(247, 249, 252, 0.86) 20%, rgba(247, 249, 252, 0.35) 42%, rgba(247, 249, 252, 0) 58%),
+    linear-gradient(
+      in oklab 180deg,
+      rgba(252, 230, 196, 0) 56%,
+      rgba(252, 230, 196, 0.28) 68%,
+      rgba(249, 214, 166, 0.55) 78%,
+      rgba(244, 194, 134, 0.78) 86%,
+      #e5a872 92%,
+      #a8735a 95.5%,
+      #3b2d3f 98.2%,
+      #0b1226 100%
+    );
+}
+.final-copy .final-heading {
+  color: #00175f;
+}
+.final-call {
+  border-color: rgba(0, 23, 95, 0.18);
+  background: rgba(255, 255, 255, 0.72);
+  color: #00175f;
+  backdrop-filter: blur(10px);
+}
+@media (max-width: 639px) {
+  /* Phones: the sunrise side of the sky, so the plane never sits behind the copy. */
+  .final-sky-img {
+    object-position: 14% 0%;
+  }
+  .final-scene {
+    min-height: 700px;
+  }
+}
+/* WHY: each HOW fades up as it passes the middle of the screen (MidReveal),
+   its hairline drawing in with it; then it stays. */
+@media (prefers-reduced-motion: no-preference) {
+  .why-c-item {
+    transition:
+      opacity 0.8s cubic-bezier(0.16, 1, 0.3, 1),
+      transform 1s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .why-c-item > .why-rule {
+    transition: transform 1.1s cubic-bezier(0.16, 1, 0.3, 1) 0.1s;
+  }
+  [data-mid-armed] .why-c-item:not([data-mid-shown]) {
+    opacity: 0;
+    transform: translateY(28px);
+  }
+  [data-mid-armed] .why-c-item:not([data-mid-shown]) > .why-rule {
+    transform: scaleX(0);
+  }
+}
+
+/* The closing scene runs straight into the footer: no hairline at the seam. */
+body:has(.final-scene) footer {
+  border-top-color: transparent;
+}
+body:has(.final-scene) footer > .premium-divider {
+  display: none;
+}
+/* Desktop: the copy sits level with the paper plane (owner, 7 Dec 2026). */
+@media (min-width: 1024px) {
+  .final-scene {
+    padding-top: clamp(220px, 34vh, 340px);
   }
 }

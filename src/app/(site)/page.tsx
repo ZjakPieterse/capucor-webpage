@@ -8,6 +8,7 @@ import { ServicePillars } from '@/components/landing/ServicePillars';
 import { HowItWorks } from '@/components/landing/HowItWorks';
 import { FirstNinetyDays } from '@/components/landing/FirstNinetyDays';
 import { FounderTeam } from '@/components/landing/FounderTeam';
+import { WhySection } from '@/components/landing/WhySection';
 import { FinalCTA } from '@/components/landing/FinalCTA';
 import { PageCursorGlow } from '@/components/landing/PageCursorGlow';
 import { ScrollToTopOnMount } from '@/components/landing/ScrollToTopOnMount';
@@ -70,15 +71,22 @@ export default function HomePage() {
         <ProblemCards />
         {/* 4. How the monthly finance system works (now carries the outcome line per step) */}
         <HowItWorks />
-        {/* 5. Services */}
-        <ServicePillars />
-        {/* 6. Testimonials / social proof — placeholder between Services and Your first 90 days. Hidden until real client quotes are collected. See AGENTS.md → Pending Content. */}
-        {/* 7. Your first 90 days (rhythm from month one, catch-up alongside, 90-day review) */}
-        <FirstNinetyDays />
-        {/* 8. Meet the founder (audit decision 4, 2026-10-13; copy and photo confirmed 2026-10-18) */}
-        <FounderTeam />
-        {/* 9. Final CTA */}
-        <FinalCTA />
+        {/* The turn (owner decision, 7 Dec 2026): dark above, light from the WHY
+            section down; the footer stays dark as the frame. */}
+        <div className="home-light light-tokens" data-nav-tone="light">
+          <div aria-hidden className="home-dawn" />
+          {/* 5. WHY: the belief and the four HOWs */}
+          <WhySection />
+          {/* 6. Services */}
+          <ServicePillars />
+          {/* 7. Testimonials / social proof — placeholder between Services and Your first 90 days. Hidden until real client quotes are collected. See AGENTS.md → Pending Content. */}
+          {/* 8. Your first 90 days (rhythm from month one, catch-up alongside, 90-day review) */}
+          <FirstNinetyDays />
+          {/* 9. Meet the founder (audit decision 4, 2026-10-13; copy and photo confirmed 2026-10-18) */}
+          <FounderTeam />
+          {/* 10. Final CTA */}
+          <FinalCTA />
+        </div>
     </>
   );
 }

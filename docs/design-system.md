@@ -57,13 +57,16 @@ implements them. When the two disagree, the brand guide wins and this file or th
   `HowItWorks`.
 - `.premium-section` (in `globals.css`) is a primitive: it sets `position: relative` and
   isolates its stacking context. **The page is one solid colour** (`--background`, "Midnight",
-  Zjak 2026-10-27): no page, section or CTA glows. Cards, buttons and effects (hero orbs,
+  Zjak 2026-10-27): no page, section or CTA glows. The homepage is the one exception: it turns
+  to light once, at the WHY section (see "Dark to light" below). Cards, buttons and effects (hero orbs,
   cursor glow) keep their own surfaces.
 - **Every `premium-section` opens with `<SectionDivider />`** as its first child — a faint
   1px `.premium-divider` gradient hairline pinned to the section's top edge
   (`components/ui/SectionDivider.tsx`). It gives the section boundary its rhythm; do not
   reach for thicker borders, hard rules, or background-color alternation instead. The
-  topmost section on a page (the Hero) omits it — nothing above it to separate from. Do not
+  topmost section on a page (the Hero) omits it — nothing above it to separate from. On the
+  homepage's light part the dividers are hidden (`.home-light .premium-divider`): whitespace
+  carries the rhythm there, and hairlines read as stray lines on white (Zjak, 2026-12-07). Do not
   double up with extra inline `.premium-divider` markers inside a section that already has
   a divider above or below.
 
@@ -140,8 +143,34 @@ layout, no Navbar/Footer and no section rhythm. It lives here and stays here.
 - **Cards that stack as you scroll:** reuse `useCardDeck` (`hooks/useCardDeck.ts`) with `.stack-deck` /
   `.stack-card` in `globals.css`.
   It handles centring, equal heights, phones shorter than a card and the dim. Add `.stack-deck-phone` to
-  stack on phones only (a grid from `sm` up). Used by `ProblemCards` (phone only) and
-  `FirstNinetyDays`. Test phone fits at real browser heights (~660px), not the 812px preset.
+  stack on phones only (a grid from `sm` up). Used by `ProblemCards` (phone only). Test phone fits at real browser heights (~660px), not the 812px preset.
+
+### Dark to light (homepage, Zjak 2026-12-07)
+
+- **The homepage turns once.** Dark above (hero to "A rhythm that keeps you in control": the
+  problem), light from the WHY section down (the answer); the footer stays dark as the frame.
+  Never back to dark in between, and decided for the whole page, not per section.
+- **The dawn** (`.home-dawn`): a static band between the two, an eased many-stop gradient mixed in
+  OKLab so it never shows steps. No hairline at its edges.
+- **Light tokens** (`.light-tokens`, the proposal palette): page `#f7f9fc`, white cards with a soft
+  navy shadow, navy (`#00175f`) headings. **On light, "act here" is navy with white text**: the
+  `gradient-cta` keeps the flagship's lift, shine and shadow in navy (Zjak). Cyan only as thin
+  lines (the 90-day line, the closing scene).
+- **The navbar follows the page under it** (`data-nav-tone="light"` regions): white glass, navy
+  links, `capucor-logo-on-light.png`. The mobile sheet stays dark.
+- **WHY** (`WhySection`): the belief sticks 200 px from the top while the four HOWs pass; the HOWs
+  appear one by one once the belief's centre is 60 % down the screen (`MidReveal`), then stay.
+- **Your first 90 days** (`NinetyDayJourney`): a day 0–90 line; stage 1 slides in as it enters, the
+  stage pins on desktop (1024 × 700 and up) and each stage slides in from the right as the line
+  reaches it, its milestones tick at 20/50/80 % of its segment and a Day 30/60/90 flag pops at the
+  end. Phones get a vertical line that fills as you read. Stages line up row by row (subgrid).
+  Every tick must happen on screen.
+- **The closing scene** (`FinalCTA`): no card. A generated Highveld morning sky with the paper
+  plane (`public/home/morning-sky.jpg`, Higgsfield, no people or logos), cropped above the tree
+  line, warming into gold and dusk where it meets the footer; a gentle scroll-driven parallax
+  where supported. The copy sits level with the plane on desktop.
+- All of it is transform and opacity only, visible without JavaScript, and still under reduced
+  motion (nothing armed, everything shown and ticked).
 
 ### Multi-card alignment (pricing, comparison rows)
 

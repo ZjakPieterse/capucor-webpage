@@ -131,7 +131,8 @@ describe('your first 90 days (interview 2026-10-12)', () => {
   // card, the printable page and the welcome checklist share one list.
   it('tells the owner their part at each stage, from one checklist', () => {
     expect(roadmap().match(/yours: "/g)).toHaveLength(3);
-    expect(roadmap()).toMatch(/ONBOARDING_CHECKLIST\.map/);
+    // The homepage links to the printable checklist; that page renders the list.
+    expect(roadmap()).toMatch(/href="\/resources\/onboarding-checklist"/);
     expect(src('app/(site)/resources/onboarding-checklist/page.tsx')).toMatch(/ONBOARDING_CHECKLIST/);
     expect(src('config/onboardingChecklist.ts').replace(/^\s*\/\/.*$/gm, '')).not.toMatch(/bank feed|logins/i);
   });
