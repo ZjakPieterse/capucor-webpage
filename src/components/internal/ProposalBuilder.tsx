@@ -9,6 +9,7 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { PRICING_ADDONS, TIER_ORDER, tierDisplayName } from '@/config/tiers';
 import { addonTotal, addonsForTier, monthlyTotal, parseAddonToken } from '@/lib/pricing';
+import { effectiveAddons } from '@/lib/calculatorFlow';
 import { cn, formatZAR } from '@/lib/utils';
 import type { Bracket } from '@/types';
 
@@ -169,13 +170,16 @@ export function ProposalBuilder({
     [ticks],
   );
 
-  // A guide price per package (the server re-prices for the preview).
+  // A guide price per package (the server re-prices for the preview), with the
+  // answer-driven tokens applied as the server does (the R 150 VAT fee on a Yes).
   function guide(tier: string): number | null {
     const map: Record<string, number> = {};
     for (const s of services) map[s] = bands[s]!;
     const base = monthlyTotal(services, map, tier, brackets);
     if (base <= 0) return null;
-    return payrollOnly ? base : base + addonTotal(addonsForTier(tickedTokens, tier), tier);
+    if (payrollOnly) return base;
+    const addons = effectiveAddons(tickedTokens, { needsAccounting: true, vatRegistered: vat });
+    return base + addonTotal(addonsForTier(addons, tier), tier);
   }
 
   function body() {
