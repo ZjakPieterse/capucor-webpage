@@ -73,8 +73,12 @@ export default function HomePage() {
         <HowItWorks />
         {/* The turn (owner decision, 7 Dec 2026): dark above, light from the WHY
             section down; the footer stays dark as the frame. */}
-        <div className="home-light light-tokens" data-nav-tone="light">
+        <div className="home-light light-tokens">
+          {/* The dawn spacer; its gradient reaches up under the rhythm's end
+              and down behind the top of WHY (globals.css .home-dawn). */}
           <div aria-hidden className="home-dawn" />
+          {/* The nav turns light only past the dawn, where the page is light. */}
+          <div data-nav-tone="light">
           {/* 5. WHY: the belief and the four HOWs */}
           <WhySection />
           {/* 6. Services */}
@@ -86,6 +90,7 @@ export default function HomePage() {
           <FounderTeam />
           {/* 10. Final CTA */}
           <FinalCTA />
+          </div>
         </div>
     </>
   );

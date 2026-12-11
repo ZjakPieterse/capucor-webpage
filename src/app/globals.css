@@ -2957,29 +2957,56 @@ html.lenis {
   color-scheme: light;
 }
 
+/* The dawn reaches past the seam both ways (outside critique, Dec 2026: the
+   turn felt too sudden). It starts under the last rhythm step (--dawn-rise),
+   crosses an empty gap (--dawn-gap, the .home-dawn spacer) and only reaches
+   the light page behind the top of WHY (--dawn-tail). The light page's own
+   colour begins where the dawn ends. */
 .home-light {
-  background-color: var(--background);
+  --dawn-rise: clamp(260px, 42vh, 460px);
+  --dawn-gap: clamp(180px, 26vh, 300px);
+  --dawn-tail: clamp(100px, 14vh, 160px);
+  position: relative;
+  background: linear-gradient(
+    to bottom,
+    transparent calc(var(--dawn-gap) + var(--dawn-tail)),
+    var(--background) 0
+  );
   color: var(--foreground);
 }
 
 /* The dawn: a static band from Midnight through navy to the light page, so
-   the turn reads as morning rather than a hard edge. No motion. */
+   the turn reads as morning rather than a hard edge. No motion. Painted
+   behind the sections (z-index -1) so it can sit under the rhythm's end. */
 .home-dawn {
-  height: clamp(240px, 34vh, 380px);
-  /* Eased, many-stop gradient mixed in OKLab: no visible steps or bands. */
+  position: relative;
+  height: var(--dawn-gap);
+}
+.home-dawn::before {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  top: calc(-1 * var(--dawn-rise));
+  height: calc(var(--dawn-rise) + var(--dawn-gap) + var(--dawn-tail));
+  z-index: -1;
+  pointer-events: none;
+  /* Eased, many-stop gradient mixed in OKLab: slow out of the dark, slow
+     into the light, no visible steps or bands. */
   background: linear-gradient(
     in oklab 180deg,
     #020618 0%,
-    #031033 12%,
-    #061a52 26%,
-    #13286a 40%,
-    #2c4384 52%,
-    #5269a3 62%,
-    #7f93c1 71%,
-    #a9b8d9 79%,
-    #cbd6ec 86%,
-    #e3e9f5 92%,
-    #f2f5fa 97%,
+    #030b22 10%,
+    #051432 20%,
+    #0a1d4c 30%,
+    #142c66 40%,
+    #273f80 49%,
+    #3f589a 57%,
+    #6077b2 64%,
+    #8699c8 71%,
+    #aebdde 78%,
+    #cdd7ec 84%,
+    #e2e8f4 90%,
+    #eff3f9 95%,
     #f7f9fc 100%
   );
 }
