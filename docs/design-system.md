@@ -150,14 +150,19 @@ layout, no Navbar/Footer and no section rhythm. It lives here and stays here.
 - **The homepage turns once.** Dark above (hero to "A rhythm that keeps you in control": the
   problem), light from the WHY section down (the answer); the footer stays dark as the frame.
   Never back to dark in between, and decided for the whole page, not per section.
-- **The dawn** (`.home-dawn`): a static band between the two, an eased many-stop gradient mixed in
-  OKLab so it never shows steps. No hairline at its edges.
+- **The dawn** (`.home-dawn`): a static, eased many-stop gradient mixed in OKLab so it never shows
+  steps. No hairline at its edges. It is wide and gradual, not a band at the seam (outside
+  critique, softened 2026-12-11): it starts under the last rhythm step (`--dawn-rise`), crosses an
+  empty gap (`--dawn-gap`, the spacer) and reaches the light page only behind the WHY heading
+  (`--dawn-tail`). The gradient is the spacer's `::before` at `z-index: -1`, so `.home-light` stays
+  transparent down to where the dawn ends; the WHY heading must sit on its near-white end.
 - **Light tokens** (`.light-tokens`, the proposal palette): page `#f7f9fc`, white cards with a soft
   navy shadow, navy (`#00175f`) headings. **On light, "act here" is navy with white text**: the
   `gradient-cta` keeps the flagship's lift, shine and shadow in navy (Zjak). Cyan only as thin
   lines (the 90-day line, the closing scene).
 - **The navbar follows the page under it** (`data-nav-tone="light"` regions): white glass, navy
-  links, `capucor-logo-on-light.png`. The mobile sheet stays dark.
+  links, `capucor-logo-on-light.png`. The mobile sheet stays dark. On the homepage the light region
+  starts after the dawn (from WHY), so the navbar never turns light over the navy gradient.
 - **WHY** (`WhySection`): the belief sticks 200 px from the top while the four HOWs pass; the HOWs
   appear one by one once the belief's centre is 60 % down the screen (`MidReveal`), then stay.
 - **Your first 90 days** (`NinetyDayJourney`): a day 0–90 line; stage 1 slides in as it enters, the
