@@ -89,6 +89,22 @@ export function ProposalSignForm({
   const [formError, setFormError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [done, setDone] = useState(false);
+  // The Accept and sign button can sit in the bottom bar, far from the fields,
+  // so a blocked submit showed its messages off-screen and seemed to do
+  // nothing (live test, 2026-12-12). After each blocked submit, bring the first
+  // message into view and focus its field.
+  const formRef = useRef<HTMLFormElement | null>(null);
+  const [revealTick, setRevealTick] = useState(0);
+  useEffect(() => {
+    if (!revealTick) return;
+    const msg = formRef.current?.querySelector<HTMLElement>('[data-sign-error]');
+    if (!msg) return;
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    msg.scrollIntoView({ block: 'center', behavior: reduce ? 'auto' : 'smooth' });
+    if (msg.id) {
+      formRef.current?.querySelector<HTMLElement>(`[aria-describedby~="${msg.id}"]`)?.focus({ preventScroll: true });
+    }
+  }, [revealTick]);
   // The signed card normally gives way to the next steps within seconds. If
   // the refresh hangs, offer a reload after 15 s: the signature is saved, and
   // a reload shows the signed page (verifier note, Zjak 2026-12-01).
@@ -241,7 +257,10 @@ export function ProposalSignForm({
     // Show every missing tick at once, not one per attempt.
     setAuthorityError(authorityConfirmed ? '' : 'Please confirm that you may sign for this business.');
     setConsentError(consentGiven ? '' : 'Please confirm before signing.');
-    if (!detailsOk || !authorityConfirmed || !consentGiven) return;
+    if (!detailsOk || !authorityConfirmed || !consentGiven) {
+      setRevealTick((n) => n + 1);
+      return;
+    }
 
     const name = getValues('signatureName').trim();
 
@@ -250,14 +269,19 @@ export function ProposalSignForm({
       imageDataUrl = await buildSignatureImage(name);
     } catch {
       setFormError('We could not prepare your signature. Please try again.');
+      setRevealTick((n) => n + 1);
       return;
     }
-    if (!imageDataUrl) return; // method-specific error already set
+    if (!imageDataUrl) {
+      setRevealTick((n) => n + 1); // method-specific error already set
+      return;
+    }
 
     const payload = buildSignPayload({ token, signatureName: name, method, imageDataUrl, tierSlug, addons });
     const parsed = SignProposalSchema.safeParse(payload);
     if (!parsed.success) {
       setFormError(parsed.error.issues[0]?.message ?? 'Please check your details and try again.');
+      setRevealTick((n) => n + 1);
       return;
     }
 
@@ -282,6 +306,7 @@ export function ProposalSignForm({
       router.refresh();
     } catch (err) {
       setFormError(err instanceof Error ? err.message : 'Something went wrong. Please try again.');
+      setRevealTick((n) => n + 1);
     } finally {
       setSubmitting(false);
     }
@@ -324,7 +349,7 @@ export function ProposalSignForm({
       {/* In the steps, the intro sits under the screen title, above the summary. */}
       {!inBar && <p className="mb-5 mt-1.5 text-base text-muted-foreground">{SIGN_INTRO}</p>}
 
-      <form id={formId} onSubmit={onSubmit} className="space-y-5" noValidate>
+      <form ref={formRef} id={formId} onSubmit={onSubmit} className="space-y-5" noValidate>
         {/* Who is bound: the business named in the proposal (Zjak, 2026-11-07).
             Onboarding checks the registered name and number against CIPC. */}
         <div className="flex items-center gap-3">
@@ -382,7 +407,7 @@ export function ProposalSignForm({
             }}
           />
           {errors.signatureName && (
-            <p id="signatureName-error" className="mt-1 text-xs text-destructive">
+            <p id="signatureName-error" data-sign-error className="mt-1 text-xs text-destructive">
               {errors.signatureName.message}
             </p>
           )}
@@ -456,7 +481,11 @@ export function ProposalSignForm({
             </p>
           </div>
           {methodHint && <p className="mt-1.5 text-xs text-muted-foreground">{methodHint}</p>}
-          {uploadError && <p className="mt-1 text-xs text-destructive">{uploadError}</p>}
+          {uploadError && (
+            <p data-sign-error className="mt-1 text-xs text-destructive">
+              {uploadError}
+            </p>
+          )}
         </div>
 
         {/* Authority to sign (required). */}
@@ -478,7 +507,7 @@ export function ProposalSignForm({
             </Label>
           </div>
           {authorityError && (
-            <p id="sign-authority-error" className="pl-7 text-sm text-destructive">
+            <p id="sign-authority-error" data-sign-error className="pl-7 text-sm text-destructive">
               {authorityError}
             </p>
           )}
@@ -503,14 +532,14 @@ export function ProposalSignForm({
             </Label>
           </div>
           {consentError && (
-            <p id="sign-consent-error" className="pl-7 text-sm text-destructive">
+            <p id="sign-consent-error" data-sign-error className="pl-7 text-sm text-destructive">
               {consentError}
             </p>
           )}
         </div>
 
         {formError && (
-          <p className="rounded-md border border-destructive/20 bg-destructive/10 p-3 text-sm text-destructive">
+          <p data-sign-error className="rounded-md border border-destructive/20 bg-destructive/10 p-3 text-sm text-destructive">
             {formError}
           </p>
         )}
