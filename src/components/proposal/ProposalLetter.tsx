@@ -46,7 +46,7 @@ export function ProposalLetter(props: LetterData) {
   const paragraphs = letterParagraphs(props);
   return (
     <>
-      <article className="max-w-[680px] rounded-[20px] border border-border bg-card px-5 pb-6 pt-6 shadow-[var(--card-shadow)] sm:rounded-3xl sm:px-[38px] sm:pb-[30px] sm:pt-[34px]">
+      <article className="rounded-[20px] border border-border bg-card px-5 pb-6 pt-6 shadow-[var(--card-shadow)] sm:rounded-3xl sm:px-[38px] sm:pb-[30px] sm:pt-[34px]">
         <div className="flex items-center gap-3.5">
           <Image
             src="/team/founder-avatar.jpg"
@@ -72,7 +72,7 @@ export function ProposalLetter(props: LetterData) {
       </article>
 
       <h2 className="mb-3 mt-7 text-[13px] font-semibold text-muted-foreground">How we work</h2>
-      <ul className="grid max-w-[680px] gap-3 sm:grid-cols-2">
+      <ul className="grid gap-3 sm:grid-cols-2">
         {HOWS.map((how, i) => {
           const Icon = HOW_ICONS[i] ?? CircleCheck;
           return (

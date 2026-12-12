@@ -28,6 +28,7 @@ import {
   type StepState,
 } from '@/lib/proposalThread';
 import { parseAddonToken } from '@/lib/pricing';
+import { cn } from '@/lib/utils';
 
 /** One package as the page shows it: the frozen snapshot plus its display data. */
 export interface ChooserOption {
@@ -226,6 +227,12 @@ export function ProposalSteps({
             ? { label: 'Continue to sign' }
             : { label: 'Accept and sign', disabled: signing };
 
+  // One centred column per screen, shared by the content and the bottom bar,
+  // so Back's left edge and the main button's right edge are the content's
+  // edges (Zjak 2026-12-12). Packages need three cards across; every other
+  // screen reads as one centred paper.
+  const column = cn('mx-auto w-full px-4 sm:px-6', step === 'package' ? 'max-w-[1072px]' : 'max-w-[808px]');
+
   const businessLine = renewal ? `Your updated plan for ${header.businessName}` : `Proposal for ${header.businessName}`;
 
   return (
@@ -237,7 +244,7 @@ export function ProposalSteps({
         onGo={signing ? undefined : (i) => goTo(steps[i]!)}
       />
 
-      <div className="mx-auto max-w-5xl px-4 pb-36 pt-7 sm:px-6 sm:pt-11">
+      <div className={cn(column, 'pb-36 pt-7 sm:pt-11')}>
         <section key={step} className="proposal-screen" data-dir={dir} aria-labelledby="proposal-screen-title">
           {step === 'welcome' ? (
             <>
@@ -252,7 +259,7 @@ export function ProposalSteps({
               <ProposalLetter {...letter} />
             </>
           ) : (
-            <div className={step === 'package' ? undefined : 'max-w-[720px]'}>
+            <div>
               <p className="text-[13px] font-semibold text-muted-foreground">
                 Step {index + 1} of {steps.length}
               </p>
@@ -390,7 +397,7 @@ export function ProposalSteps({
 
       {signStatus !== 'done' && (
         <div className="proposal-actionbar">
-          <div className="mx-auto flex max-w-5xl items-center gap-2.5 px-3.5 py-2.5 sm:gap-3.5 sm:px-6 sm:py-3">
+          <div className={cn(column, 'flex items-center gap-2.5 py-2.5 sm:gap-3.5 sm:py-3')}>
             {index > 0 && (
               <Button
                 type="button"
