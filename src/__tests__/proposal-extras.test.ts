@@ -2,11 +2,14 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 
-vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: () => {} }) }));
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ refresh: () => {} }),
+  useSearchParams: () => new URLSearchParams('?step=extras'),
+}));
 vi.mock('@/lib/signatureFont', () => ({ signatureFont: { className: 'sig', style: { fontFamily: 'cursive' } } }));
 
 import { ProposalExtras } from '@/components/proposal/ProposalExtras';
-import { ProposalChooser } from '@/components/proposal/ProposalChooser';
+import { ProposalSteps } from '@/components/proposal/ProposalSteps';
 import { addonPricesFor, fixedAddonTokens, optionMonthly, type ProposalOption } from '@/lib/proposalOptions';
 import { extrasOffered, signSelection } from '@/lib/proposalThread';
 import { parseAddonToken } from '@/lib/pricing';
@@ -67,9 +70,9 @@ describe('ProposalExtras', () => {
 });
 
 describe('no extras section where none are on offer', () => {
-  it('a locked row sent before options', () => {
+  it('a locked row sent before options: no Extras step, even when the link asks for it', () => {
     const html = renderToStaticMarkup(
-      createElement(ProposalChooser, {
+      createElement(ProposalSteps, {
         options: [{ option: opt('pro', { preselected: true }), locked: true, fairUsage: [] }],
         header: {
           businessName: 'Acme',
@@ -85,9 +88,11 @@ describe('no extras section where none are on offer', () => {
         firstPayment: { date: '1 January 2027', note: null },
         token: 't'.repeat(32),
         defaultName: 'Jan Botha',
+        letter: { firstName: 'Jan', businessName: 'Acme', note: null, staffIssued: false, renewal: null },
+        validUntil: null,
       }),
     );
-    expect(html).not.toContain('Optional extras');
-    expect(html).toContain('Accept and sign');
+    expect(html).not.toMatch(/Add any extras|>Extras</);
+    expect(html).toContain('Proposal for Acme');
   });
 });

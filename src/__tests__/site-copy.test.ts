@@ -199,17 +199,19 @@ describe('one name per thing (full-site audit, 2026-10-13)', () => {
 describe('after signing (full-site audit A02/A03, 2026-10-13)', () => {
 
   // One-step signing (proposal-journey PR 1, Zjak 2026-11-30): the signed page
-  // ends on four numbered steps and one filled button; the Handing over card
-  // came off. Page and email share the steps.
-  it('the signed moment shows the four next steps, shared with the signed email', () => {
+  // ends on numbered steps; the Handing over card came off. Page and email
+  // share the steps. Since the proposal steps (Zjak 2026-12-12) step 2 is the
+  // booking card with the one filled button; the checklist button is outlined.
+  it('the signed moment shows the next steps, shared with the signed email', () => {
     expect(src('app/proposal/[token]/page.tsx')).toContain('<SignedMoment');
     const moment = src('components/proposal/SignedMoment.tsx');
     // A signed renewal swaps in its own steps (PR 6 F5); everyone else gets these.
     expect(moment).toMatch(/renewalSteps \?\? SIGNED_NEXT_STEPS/);
-    expect(moment).toMatch(/: steps\)\.map/);
+    expect(moment).toMatch(/: \[\.\.\.steps\]\)\.filter\(/);
     expect(moment).toMatch(/deliveryPending \? \[SIGNED_COPY_ON_ITS_WAY/);
     expect(moment).not.toMatch(/HANDING_OVER_CARD/);
-    expect(moment).not.toMatch(/variant="outline"/);
+    expect(moment.match(/gradient-cta/g)).toHaveLength(1);
+    expect(moment).toMatch(/href=\{ONBOARDING_BOOKING_URL\} target="_blank"/);
     // The other signed-email steps are checked on the rendered email in
     // monthly-accounting-surfaces.test.ts.
     expect(src('lib/email/messages.mjs')).toMatch(/We send your first invoice, payable by EFT\./);

@@ -18,6 +18,10 @@ import { RENDER_COLORS } from '@/config/renderColors';
 
 export type SignMethod = 'typed' | 'drawn' | 'uploaded';
 
+/** The sign intro (live wording, kept by the 2 Dec redesign). */
+export const SIGN_INTRO =
+  'Type, draw, or upload your signature to accept this proposal. No payment is required to get started.';
+
 // Local schema for the typed fields; the full payload (incl. the generated
 // image) is validated against SignProposalSchema before posting, and again on
 // the server. Messages and bounds match SignProposalSchema.
@@ -52,6 +56,10 @@ export function ProposalSignForm({
   addons,
   tierName,
   monthly,
+  formId,
+  inBar = false,
+  onStatus,
+  renewal = false,
 }: {
   token: string;
   defaultName: string;
@@ -61,6 +69,17 @@ export function ProposalSignForm({
   /** The chosen package and its monthly total, shown above the button (decision 5). */
   tierName?: string;
   monthly?: number;
+  /** The form's id, so a button outside it (the bottom bar) can submit it. */
+  formId?: string;
+  /**
+   * The proposal steps (Zjak 2026-12-12): "Accept and sign" sits in the bottom
+   * bar, and the summary above the form replaces the package line (item 6).
+   */
+  inBar?: boolean;
+  /** Tells the bottom bar while signing runs, and once it is done. */
+  onStatus?: (status: 'idle' | 'submitting' | 'done') => void;
+  /** A renewal: no onboarding call to book after signing. */
+  renewal?: boolean;
 }) {
   const [method, setMethod] = useState<SignMethod>('typed');
   const [consentGiven, setConsentGiven] = useState(false);
@@ -80,6 +99,9 @@ export function ProposalSignForm({
     return () => window.clearTimeout(t);
   }, [done]);
   const router = useRouter();
+  useEffect(() => {
+    onStatus?.(done ? 'done' : submitting ? 'submitting' : 'idle');
+  }, [done, submitting, onStatus]);
 
   // Drawn signature
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -299,11 +321,10 @@ export function ProposalSignForm({
 
   return (
     <div>
-      <p className="mb-5 mt-1.5 text-base text-muted-foreground">
-        Type, draw, or upload your signature to accept this proposal. No payment is required to get started.
-      </p>
+      {/* In the steps, the intro sits under the screen title, above the summary. */}
+      {!inBar && <p className="mb-5 mt-1.5 text-base text-muted-foreground">{SIGN_INTRO}</p>}
 
-      <form onSubmit={onSubmit} className="space-y-5" noValidate>
+      <form id={formId} onSubmit={onSubmit} className="space-y-5" noValidate>
         {/* Who is bound: the business named in the proposal (Zjak, 2026-11-07).
             Onboarding checks the registered name and number against CIPC. */}
         <div className="flex items-center gap-3">
@@ -496,7 +517,7 @@ export function ProposalSignForm({
 
         {/* What is being signed, just above the one signing verb (decision 5,
             Zjak 2026-12-02): the button stays "Accept and sign". */}
-        {tierName && monthly !== undefined && (
+        {!inBar && tierName && monthly !== undefined && (
           <p className="flex items-baseline justify-between gap-3 border-t border-border pt-4 text-[15px]">
             <span className="font-semibold">{tierName} package</span>
             <span className="tabular-nums">
@@ -506,31 +527,48 @@ export function ProposalSignForm({
           </p>
         )}
 
-        <Button type="submit" size="lg" disabled={submitting} className="gradient-cta h-[50px] w-full gap-2 rounded-[14px]">
-          <span className="relative z-[2] inline-flex items-center gap-2">
-            {submitting ? (
-              <>
-                <Loader2 className="h-4 w-4 animate-spin" />
-                Signing...
-              </>
-            ) : (
-              <>
-                <PenLine className="h-4 w-4" />
-                {/* One signing verb across the journey (Zjak, 2026-12-01). */}
-                Accept and sign
-              </>
-            )}
-          </span>
-        </Button>
+        {!inBar && (
+          <Button type="submit" size="lg" disabled={submitting} className="gradient-cta h-[50px] w-full gap-2 rounded-[14px]">
+            <span className="relative z-[2] inline-flex items-center gap-2">
+              {submitting ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  Signing...
+                </>
+              ) : (
+                <>
+                  <PenLine className="h-4 w-4" />
+                  {/* One signing verb across the journey (Zjak, 2026-12-01). */}
+                  Accept and sign
+                </>
+              )}
+            </span>
+          </Button>
+        )}
         {/* One honest status while the one request runs (decision 2, Zjak
             2026-12-02): no stages on a timer. Signing takes 10–18 s live. */}
-        <p role="status" aria-live="polite" className="text-center text-sm text-muted-foreground">
-          {submitting ? 'This takes up to 20 seconds. Please keep this page open.' : ''}
+        <p
+          role="status"
+          aria-live="polite"
+          className={cn(
+            'text-sm text-muted-foreground',
+            inBar ? 'flex items-center gap-2.5 empty:hidden' : 'text-center',
+          )}
+        >
+          {submitting ? (
+            <>
+              {inBar && <Loader2 className="h-4 w-4 shrink-0 animate-spin text-primary" aria-hidden />}
+              This takes up to 20 seconds. Please keep this page open.
+            </>
+          ) : null}
         </p>
 
-        {/* What happens next, with when (proposal-journey §5). */}
+        {/* What happens next (proposal steps, copy approved by Zjak
+            2026-12-12): a new client books the onboarding call themself. */}
         <p className="text-[13.5px] leading-relaxed text-muted-foreground">
-          After you sign, your copy comes by email and we&rsquo;ll be in touch within 2 business days.
+          {renewal
+            ? 'After you sign, your signed copy comes by email.'
+            : 'After you sign, you can book your onboarding call straight away, and your signed copy comes by email.'}
         </p>
 
         <p className="flex items-center gap-1.5 text-[13px] text-muted-foreground">

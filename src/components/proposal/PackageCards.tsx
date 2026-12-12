@@ -39,7 +39,7 @@ export function PackageCards({
   onChoose: (slug: string, keyboard?: boolean) => void;
 }) {
   return (
-    <div role="radiogroup" aria-labelledby="h-choose" className="proposal-cards">
+    <div role="radiogroup" aria-labelledby="proposal-screen-title" className="proposal-cards">
       {options.map((o, index) => {
         const selected = o.tier_slug === chosenSlug;
         const name = tierDisplayName(o.tier_slug);

@@ -68,6 +68,7 @@ export interface BuiltEmail {
   attachments?: { content: string; filename: string }[];
 }
 export const ONBOARDING_CHECKLIST_URL: string;
+export const ONBOARDING_BOOKING_URL: string;
 export const SIGNED_NEXT_STEPS: readonly string[];
 export const SIGNED_NOT_YOU_EMAIL: string;
 export const SIGNED_COPY_ON_ITS_WAY: string;

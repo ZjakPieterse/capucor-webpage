@@ -5,7 +5,7 @@ import { feesNotesFor, type TermsBlock } from '@/config/proposalTerms';
 import { ALLOWANCE_CHANGE_NOTE } from '@/config/serviceScope';
 
 // Building blocks for the proposal document: plain components with no state,
-// rendered inside the choose-and-sign page (ProposalChooser) and nowhere
+// rendered inside the choose-and-sign page (ProposalSteps) and nowhere
 // server-only.
 
 function SectionLabel({ children }: { children: React.ReactNode }) {

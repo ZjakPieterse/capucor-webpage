@@ -37,6 +37,7 @@ export function ProposalDocument({
   outOfScope,
   firstPayment,
   renewalStart,
+  summary = false,
 }: {
   header: DocumentHeaderData;
   tierSlug: string;
@@ -49,6 +50,12 @@ export function ProposalDocument({
   firstPayment: { date: string; note: string | null };
   /** A renewal: the 1st the new fee starts. */
   renewalStart: string | null;
+  /**
+   * The top of the paper only (Accept and sign screen, decision item 6, Zjak
+   * 2026-12-12): reference and date, who it is for, the lines, the total and
+   * the billing line. Review shows the whole paper, every part open.
+   */
+  summary?: boolean;
 }) {
   const paymentBlock = PROPOSAL_TERMS.find((b) => b.id === 'payment');
   const inlineIds = INLINE_TERM_IDS as readonly string[];
@@ -81,7 +88,7 @@ export function ProposalDocument({
         <p className="mt-2 text-[12.5px] text-muted-foreground">
           Billed monthly in advance · cancel any time with 30 days&apos; notice
         </p>
-        <FeesNotes tierSlug={tierSlug} />
+        {!summary && <FeesNotes tierSlug={tierSlug} />}
         {renewalStart ? (
           <p className="mt-3 text-xs text-muted-foreground">
             Your new fee starts on <span className="font-medium text-foreground">{renewalStart}</span>. Your current plan
@@ -95,6 +102,7 @@ export function ProposalDocument({
         )}
       </section>
 
+      {!summary && (
       <div className="divide-y divide-border border-t border-border [&>*]:px-5 [&>*]:py-6 sm:[&>*]:px-7">
         <ScheduleOfServices inclusions={inclusions} fairUsage={fairUsage} outOfScope={outOfScope} />
 
@@ -127,6 +135,7 @@ export function ProposalDocument({
           </p>
         </div>
       </div>
+      )}
     </article>
   );
 }

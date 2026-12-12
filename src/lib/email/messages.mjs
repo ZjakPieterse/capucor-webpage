@@ -569,10 +569,12 @@ export function renderCreatedProposalOwnerText(d) {
 // The four "what happens next" steps after signing, worded by Zjak
 // (proposal-journey §5, 2026-11-30). Shared by the signed page (SignedMoment)
 // and the signed email, so the two never disagree. Payment is by EFT until
-// debit orders are rolled out (Zjak, 2026-11-30).
+// debit orders are rolled out (Zjak, 2026-11-30). Step 2: the client books
+// the onboarding call themself (proposal steps item 7, copy approved by Zjak
+// 2026-12-12); the page shows it as the booking card, the email as a button.
 export const SIGNED_NEXT_STEPS = [
   'Your signed copy is in your inbox.',
-  'Within 2 business days we email you from team@capucor.com to welcome you and book a short onboarding call.',
+  'Book your onboarding call with Zjak at a time that suits you: 30 minutes, online.',
   'Before that call, gather what’s on the onboarding checklist.',
   'We send your first invoice, payable by EFT.',
 ];
@@ -637,7 +639,8 @@ export function renderSignedClientEmail(d) {
       ${
         d.renewalSteps
           ? `<p style="margin:0 0 16px;font-size:14px;line-height:1.6;color:#111827;font-weight:600;">${escapeHtml(RENEWAL_SIGNED_CLOSING)}</p>`
-          : button(ONBOARDING_CHECKLIST_URL, 'Start gathering what we&rsquo;ll need')
+          : `${button(ONBOARDING_BOOKING_URL, 'Book your onboarding call')}
+      <p style="margin:0 0 16px;font-size:14px;line-height:1.6;text-align:center;"><a href="${ONBOARDING_CHECKLIST_URL}" style="color:${BRAND_NAVY};">Start gathering what we&rsquo;ll need</a></p>`
       }
       <p style="margin:0 0 16px;font-size:14px;line-height:1.6;color:#4b5563;">Questions in the meantime? Just reply to this email.</p>
       <p style="margin:0 0 16px;font-size:14px;line-height:1.6;color:#4b5563;">Kind regards,<br /><strong style="color:${BRAND_NAVY};">Capucor Team</strong></p>
@@ -773,6 +776,15 @@ export function driveFileUrl(fileId) {
 // Absolute and fixed rather than from NEXT_PUBLIC_MARKETING_URL: the Worker and
 // the runner must build the same body, and their environments can differ.
 export const ONBOARDING_CHECKLIST_URL = 'https://capucor.com/resources/onboarding-checklist';
+
+// The onboarding call a new client books after signing (proposal steps item
+// 7, Zjak 2026-12-12): Zjak's Google Calendar booking page "Onboarding call"
+// (30 min, Google Meet). A link that opens in a new tab, never a frame, so no
+// new host reaches the CSP or the privacy page (Zjak 2026-12-12). Read by the
+// signed page and both signed-email senders (the Worker and the retry runner).
+// For now the fit-call booking page (siteConfig.links.booking's default; Zjak
+// 2026-12-12) until the "Onboarding call" schedule exists: then swap the link.
+export const ONBOARDING_BOOKING_URL = 'https://calendar.app.google/ixopmxLuGgNH5Lkk8';
 
 export function signedProposalPdfFilename(refNumber) {
   return refNumber ? `Capucor proposal ${refNumber}.pdf` : 'Capucor proposal.pdf';

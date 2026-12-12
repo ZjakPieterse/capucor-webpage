@@ -30,6 +30,10 @@ export function ProposalExtras({
   monthly: number;
   onTicks: (update: (t: Record<string, number>) => Record<string, number>) => void;
 }) {
+  // The running total's label (copy approved by Zjak 2026-12-12): the package
+  // and how many paid extras are on, "Pro + 1 extra".
+  const paid = extras.filter((a) => (ticks[a.slug] ?? 0) > 0 && !fixedSlugs.has(a.slug)).length;
+  const planLabel = paid ? `${tierName} + ${paid} extra${paid > 1 ? 's' : ''}` : tierName;
   const toggle = (slug: string) => onTicks((t) => ({ ...t, [slug]: (t[slug] ?? 0) > 0 ? 0 : 1 }));
 
   return (
@@ -118,8 +122,11 @@ export function ProposalExtras({
         })}
       </ul>
       <div className="mt-3.5 flex items-baseline justify-between gap-3 px-1">
-        <span className="text-[15px] text-muted-foreground">Your monthly total</span>
-        <CountUpZAR amount={monthly} className="text-xl font-bold tabular-nums" />
+        <span className="text-[15px] text-muted-foreground">{planLabel}</span>
+        <span>
+          <CountUpZAR amount={monthly} className="text-xl font-bold tabular-nums" />
+          <span className="text-[13px] font-medium text-muted-foreground"> a month</span>
+        </span>
       </div>
     </div>
   );

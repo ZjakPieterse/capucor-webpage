@@ -1,9 +1,19 @@
 import { describe, expect, it } from 'vitest';
 import { addonPricesFor, optionLineItems, optionMonthly, type ProposalOption } from '@/lib/proposalOptions';
-import { extrasOffered, initialChoice, initialStage, initialTicks, signSelection } from '@/lib/proposalThread';
+import {
+  extrasOffered,
+  initialChoice,
+  initialTicks,
+  readStepState,
+  signSelection,
+  stepQuery,
+  stepsFor,
+  ticksFromParam,
+} from '@/lib/proposalThread';
 
-// The choose-and-sign thread (redesign, Zjak 2026-12-02): where each kind of
-// proposal opens, and that signing sends exactly the visible choice.
+// The proposal steps (separate screens, Zjak 2026-12-12): which screens each
+// kind of proposal has, where a link opens, and that signing sends exactly the
+// visible choice.
 const opt = (tier: string, extra: Partial<ProposalOption> = {}): ProposalOption => ({
   tier_slug: tier,
   base_monthly_zar: 4000,
@@ -15,44 +25,69 @@ const opt = (tier: string, extra: Partial<ProposalOption> = {}): ProposalOption 
 });
 const wrap = (o: ProposalOption, locked = false) => ({ option: o, locked, fairUsage: [] });
 
-describe('where the thread opens', () => {
-  it('calculator from 2 Dec (nothing pre-selected): no choice, at the packages', () => {
-    const options = [opt('basic'), opt('pro', { recommended: true }), opt('premium')].map((o) => wrap(o));
-    const chosen = initialChoice(options);
-    expect(chosen).toBeNull();
-    expect(initialStage(true, chosen)).toBe('choose');
+describe('which screens a proposal has (variants, Zjak 2026-12-12)', () => {
+  const three = () => [opt('basic'), opt('pro', { recommended: true }), opt('premium')].map((o) => wrap(o));
+
+  it('several packages: all five screens', () => {
+    expect(stepsFor(three(), null)).toEqual(['welcome', 'package', 'extras', 'review', 'sign']);
   });
 
-  it('staff-issued: on the flagged package (Recommended), at the extras', () => {
-    const options = [opt('basic'), opt('pro', { recommended: true, preselected: true }), opt('premium')].map((o) => wrap(o));
-    const chosen = initialChoice(options);
-    expect(chosen?.option.tier_slug).toBe('pro');
-    expect(initialStage(true, chosen)).toBe('extras');
+  it('one package: no Package screen', () => {
+    const one = [wrap(opt('pro', { preselected: true }))];
+    expect(stepsFor(one, initialChoice(one))).toEqual(['welcome', 'extras', 'review', 'sign']);
   });
 
-  it('staff-issued with no Recommended: on the first package, as flagged (item 25)', () => {
-    const options = [opt('basic', { preselected: true }), opt('pro'), opt('premium')].map((o) => wrap(o));
-    expect(initialChoice(options)?.option.tier_slug).toBe('basic');
+  it('payroll only and a locked row: no Package, no Extras', () => {
+    const payroll = [wrap(opt('payroll-only', { addon_prices: {}, preselected: true }))];
+    expect(stepsFor(payroll, initialChoice(payroll))).toEqual(['welcome', 'review', 'sign']);
+    const locked = [wrap(opt('pro', { preselected: true }), true)];
+    expect(extrasOffered(locked[0]!.option, true)).toHaveLength(0);
+    expect(stepsFor(locked, initialChoice(locked))).toEqual(['welcome', 'review', 'sign']);
   });
+});
 
-  it('renewal: on the current package', () => {
-    const options = [opt('basic'), opt('pro', { current: true, preselected: true }), opt('premium')].map((o) => wrap(o));
-    expect(initialChoice(options)?.option.tier_slug).toBe('pro');
-  });
-
-  it('never hard-coded: the pre-selected flag wins wherever it is', () => {
-    const options = [opt('basic'), opt('pro', { recommended: true }), opt('premium', { preselected: true })].map((o) =>
-      wrap(o),
+describe('where a link opens (each screen its own history entry, reload keeps the step)', () => {
+  const q = (s: string) => new URLSearchParams(s);
+  const three = (pre?: string) =>
+    [opt('basic'), opt('pro', { recommended: true }), opt('premium')].map((o) =>
+      wrap(o.tier_slug === pre ? { ...o, preselected: true } : o),
     );
-    expect(initialChoice(options)?.option.tier_slug).toBe('premium');
+
+  it('no step: Welcome, on the pre-selected package (staff Recommended, renewal current, visitor pick)', () => {
+    expect(readStepState(q(''), three('pro'))).toEqual({ step: 'welcome', tierSlug: 'pro', ticks: {} });
   });
 
-  it('a single package (payroll only, a locked row): at the proposal, ready to sign', () => {
-    const payroll = wrap(opt('payroll-only', { addon_prices: {}, preselected: true }));
-    expect(initialStage(false, initialChoice([payroll]))).toBe('proposal');
-    const locked = wrap(opt('pro', { preselected: true }), true);
-    expect(extrasOffered(locked.option, true)).toHaveLength(0);
-    expect(initialStage(false, initialChoice([locked]))).toBe('proposal');
+  it('calculator with nothing pre-selected (E4): no choice until the client picks', () => {
+    expect(readStepState(q(''), three()).tierSlug).toBeNull();
+  });
+
+  it('a reload keeps the step, the package and the extras', () => {
+    const state = readStepState(q('?step=review&pkg=premium&x=category-tracking,personal-tax:3'), three('pro'));
+    expect(state).toEqual({ step: 'review', tierSlug: 'premium', ticks: { 'category-tracking': 1, 'personal-tax': 3 } });
+    // And writes back the same query.
+    expect(readStepState(q(stepQuery('', state)), three('pro'))).toEqual(state);
+  });
+
+  it('a step past Package without a choice falls back to Package', () => {
+    expect(readStepState(q('?step=sign'), three()).step).toBe('package');
+  });
+
+  it('a step the proposal does not have falls back to Welcome', () => {
+    const payroll = [wrap(opt('payroll-only', { addon_prices: {}, preselected: true }))];
+    expect(readStepState(q('?step=extras'), payroll).step).toBe('welcome');
+    expect(readStepState(q('?step=nonsense'), three('pro')).step).toBe('welcome');
+  });
+
+  it('a hand-edited link never ticks an unknown extra or an out-of-range count', () => {
+    expect(ticksFromParam('bogus,personal-tax:999,category-tracking:5')).toEqual({ 'personal-tax': 10, 'category-tracking': 1 });
+    // An unknown package falls back to the pre-selected one.
+    expect(readStepState(q('?pkg=gold'), three('pro')).tierSlug).toBe('pro');
+  });
+
+  it('an empty ?x= means no extras; no ?x= means the visitor\u2019s own picks', () => {
+    const picked = [wrap(opt('pro', { preselected: true, default_addons: ['personal-tax:2'] })), wrap(opt('basic'))];
+    expect(readStepState(q(''), picked).ticks).toEqual({ 'personal-tax': 2 });
+    expect(readStepState(q('?x='), picked).ticks).toEqual({});
   });
 });
 

@@ -11,6 +11,7 @@ import {
   buildSignedOwnerMessage,
   renderCreatedProposalClientEmail,
   renderSignedClientEmail,
+  ONBOARDING_BOOKING_URL,
 } from '@/lib/email/messages.mjs';
 import type { Bracket } from '@/types';
 
@@ -138,9 +139,15 @@ describe('emails after signing (F10, F25)', () => {
     const html = renderSignedClientEmail(d);
     expect(html).not.toContain('capucor.app');
     expect(html).not.toMatch(/portal|log ?in/i);
-    expect(html).toContain('Within 2 business days we email you from team@capucor.com');
+    // The client books the onboarding call (proposal steps item 7, Zjak
+    // 2026-12-12): the step and a button to the booking page, then the checklist.
+    expect(html).toContain('Book your onboarding call with Zjak at a time that suits you: 30 minutes, online.');
+    expect(html).toContain(`href="${ONBOARDING_BOOKING_URL}"`);
+    expect(html.indexOf('>Book your onboarding call</a>')).toBeLessThan(html.indexOf('Start gathering what we&rsquo;ll need'));
+    expect(html).not.toContain('Within 2 business days');
     expect(html).toContain('Didn’t sign this? Reply to this email and we’ll cancel it.');
-    expect(html).not.toMatch(/Zjak/);
+    // Zjak is named only in the booking step (the 12 Dec exception to the team voice).
+    expect(html.replace('onboarding call with Zjak', '')).not.toMatch(/Zjak/);
     expect(html).not.toMatch(/our team|the Capucor team/i);
   });
 
