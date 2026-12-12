@@ -1,7 +1,7 @@
 import Image from "next/image";
 import { ScrollReveal } from "@/components/ui/ScrollReveal";
 import { SectionDivider } from "@/components/ui/SectionDivider";
-import { TypedHeading } from "@/components/ui/TypedHeading";
+import { RevealHeading } from "@/components/ui/RevealHeading";
 
 // Meet the founder, between Your first 90 days and the final CTA (audit
 // decision 4, 2026-10-13). The one deliberate exception to team voice (Zjak,
@@ -53,7 +53,7 @@ export function FounderTeam() {
           {/* No card on the light page (designer's review point 8): the story
               sits beside the photo in daylight. */}
           <article className="relative flex h-full flex-col justify-center md:py-4">
-            <TypedHeading
+            <RevealHeading
               text="Meet the founder"
               className="text-3xl font-semibold tracking-tight text-foreground md:text-h2"
             />

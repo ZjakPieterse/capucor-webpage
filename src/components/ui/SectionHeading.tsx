@@ -1,5 +1,5 @@
 import { cn } from '@/lib/utils';
-import { TypedHeading } from '@/components/ui/TypedHeading';
+import { RevealHeading } from '@/components/ui/RevealHeading';
 
 interface SectionHeadingProps {
   title: string;
@@ -22,7 +22,7 @@ export function SectionHeading({
         className
       )}
     >
-      <TypedHeading text={title} className="text-3xl font-semibold tracking-tight md:text-h2" />
+      <RevealHeading text={title} className="text-3xl font-semibold tracking-tight md:text-h2" />
       {subtitle && (
         <p className="text-muted-foreground text-lg leading-relaxed max-w-2xl mx-auto">
           {subtitle}
