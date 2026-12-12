@@ -3,7 +3,7 @@ import Link from "next/link";
 import { ArrowRight, Calendar } from "lucide-react";
 import { siteConfig } from "@/config/site";
 import { ScrollReveal } from "@/components/ui/ScrollReveal";
-import { TypedHeading } from "@/components/ui/TypedHeading";
+import { RevealHeading } from "@/components/ui/RevealHeading";
 import { Button } from "@/components/ui/button";
 
 // The closing scene (owner, 7 Dec 2026): no card. The page opens into a
@@ -30,7 +30,7 @@ export function FinalCTA() {
 
       <div className="relative mx-auto w-full max-w-6xl px-5 sm:px-6">
         <ScrollReveal className="final-copy">
-          <TypedHeading
+          <RevealHeading
             text="Ready to make finance work better?"
             className="final-heading max-w-[13em]"
           />

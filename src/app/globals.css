@@ -1212,13 +1212,9 @@ body:has(> .proposal-light) {
   border-radius: 1px;
   pointer-events: none;
   z-index: 0;
-  background: linear-gradient(
-    to bottom,
-    transparent 0%,
-    color-mix(in oklch, var(--primary) 18%, transparent) 8%,
-    color-mix(in oklch, var(--primary) 18%, transparent) 92%,
-    transparent 100%
-  );
+  /* Flat colours on the track and the fill: their gradients froze a fresh
+     browser on first scroll (2026-12-12). */
+  background: color-mix(in oklch, var(--primary) 18%, transparent);
 }
 
 .how-spine::after {
@@ -1232,12 +1228,7 @@ body:has(> .proposal-light) {
   transform: scaleY(var(--scroll-progress, 0));
   transform-origin: top;
   border-radius: 1px;
-  background: linear-gradient(
-    to bottom,
-    color-mix(in oklch, var(--primary) 30%, transparent) 0%,
-    color-mix(in oklch, var(--primary) 65%, transparent) 60%,
-    var(--primary) 100%
-  );
+  background: color-mix(in oklch, var(--primary) 80%, transparent);
   box-shadow: 0 0 12px color-mix(in oklch, var(--primary) 35%, transparent);
 }
 
@@ -1282,12 +1273,9 @@ body:has(> .proposal-light) {
   border-radius: var(--radius-xl);
   /* The Three disciplines card surface (.premium-card), mixed into the page
      colour instead of transparency so it stays opaque and the centre spine
-     never shows through (Zjak, 2026-10-27). No blur: nothing shows behind it. */
-  background: linear-gradient(
-    145deg,
-    color-mix(in oklch, var(--card) 86%, var(--background)) 0%,
-    color-mix(in oklch, var(--card) 64%, var(--background)) 100%
-  );
+     never shows through (Zjak, 2026-10-27). One flat colour, no sheen or lit
+     edge: the gradients froze a fresh browser on first scroll (2026-12-12). */
+  background: color-mix(in oklch, var(--card) 75%, var(--background));
   border: 1px solid color-mix(in oklch, white 10%, var(--border));
   box-shadow:
     0 1px 0 color-mix(in oklch, white 8%, transparent) inset,
@@ -1327,42 +1315,6 @@ body:has(> .proposal-light) {
   border-color: color-mix(in oklch, var(--primary) 28%, var(--border));
 }
 
-/* The service cards' sheen and lit top edge (.premium-card::before,
-   .svc-card::after); the edge sits inside the border because the card clips. */
-.how-card::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  border-radius: inherit;
-  background: radial-gradient(
-    480px circle at 22% 0%,
-    color-mix(in oklch, white 9%, transparent),
-    transparent 42%
-  );
-  opacity: 0.72;
-}
-
-.how-card::after {
-  content: "";
-  position: absolute;
-  top: 0;
-  left: 6%;
-  right: 6%;
-  height: 1px;
-  border-radius: var(--radius-full);
-  background: linear-gradient(
-    90deg,
-    transparent,
-    color-mix(in oklch, var(--primary) 70%, transparent),
-    transparent
-  );
-  opacity: 0.55;
-  transform: scaleX(0.82);
-  transition: opacity 360ms ease, transform 480ms cubic-bezier(0.16, 1, 0.3, 1);
-  pointer-events: none;
-}
-
 /* The service cards' hover, once the step has been reached. */
 @media all {
   .how-step-row[data-reached] .how-card:hover {
@@ -1372,10 +1324,6 @@ body:has(> .proposal-light) {
       0 1px 0 color-mix(in oklch, white 12%, transparent) inset,
       0 28px 70px -36px color-mix(in oklch, var(--primary) 52%, transparent),
       0 22px 44px -30px rgba(0, 0, 0, 0.9);
-  }
-  .how-step-row[data-reached] .how-card:hover::after {
-    opacity: 1;
-    transform: scaleX(1);
   }
 }
 
@@ -2106,40 +2054,22 @@ body:has(> .proposal-light) {
   }
 }
 
-/* ─── Heading type-in ──────────────────────────────
-   Section headings type themselves in, letter by letter, as they scroll in
-   (`TypedHeading`, which staggers each letter by `--ht-delay`). Armed by the
-   same RevealObserver as `.reveal`, so a heading on screen at load is already
-   revealed and never re-types. Below the fold only. Each letter fades and
-   lifts; from `sm` up it also sharpens from a slight blur. `filter` is not
-   compositor-only (see docs/design-system.md "Motion and first paint"), so
-   phones get no blur. */
-.ht-word {
-  display: inline-block;
-  white-space: nowrap;
-}
-
-.ht-ch {
-  display: inline-block;
-}
-
+/* ─── Heading reveal ──────────────────────────────
+   Section headings fade and lift in as one piece as they scroll in
+   (`RevealHeading`). Armed by the same RevealObserver as `.reveal`, so a
+   heading on screen at load is already revealed. Below the fold only.
+   Transform and opacity only: the old letter-by-letter blur froze a fresh
+   browser for up to 850 ms on first scroll (Zjak, 2026-12-12). */
 @media (prefers-reduced-motion: no-preference) {
-  .heading-type .ht-ch {
+  .heading-type {
     transition:
-      opacity 0.32s cubic-bezier(0.16, 1, 0.3, 1) var(--ht-delay, 0ms),
-      transform 0.5s cubic-bezier(0.16, 1, 0.3, 1) var(--ht-delay, 0ms),
-      filter 0.5s cubic-bezier(0.16, 1, 0.3, 1) var(--ht-delay, 0ms);
+      opacity 0.6s cubic-bezier(0.16, 1, 0.3, 1) 0.05s,
+      transform 0.7s cubic-bezier(0.16, 1, 0.3, 1) 0.05s;
   }
 
-  .reveal-armed .heading-type:not([data-revealed]) .ht-ch {
+  .reveal-armed .heading-type:not([data-revealed]) {
     opacity: 0;
-    transform: translateY(4px);
-  }
-}
-
-@media (min-width: 640px) and (prefers-reduced-motion: no-preference) {
-  .reveal-armed .heading-type:not([data-revealed]) .ht-ch {
-    filter: blur(6px);
+    transform: translateY(10px);
   }
 }
 
@@ -3097,8 +3027,14 @@ html.lenis {
       0 30px 60px -30px #00175f55;
   }
 }
+/* No sheen or lit edge on the homepage service cards, and a flat icon tile:
+   the gradients froze a fresh browser on first scroll (2026-12-12). */
+.home-light .svc-card::before,
 .home-light .svc-card::after {
-  background: linear-gradient(90deg, transparent, #00b6e3, transparent);
+  content: none;
+}
+.home-light .svc-icon {
+  background: color-mix(in oklch, var(--primary) 12%, transparent);
 }
 .home-light .svc-check {
   background: #eef3fb;

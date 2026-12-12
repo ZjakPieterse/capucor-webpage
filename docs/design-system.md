@@ -108,11 +108,15 @@ layout, no Navbar/Footer and no section rhythm. It lives here and stays here.
   its `.hero-review-*` block in `globals.css`.
 - **Above-the-fold copy is final in the server HTML**: no `opacity: 0` or `filter` starting
   frame on a headline or primary button.
-- **The one `filter` exception: section headings type in letter by letter below the fold**
-  (`TypedHeading` / `.heading-type`, used by `SectionHeading` and `FinalCTA`, armed by
-  `RevealObserver`; replaced a whole-heading blur-in, Zjak, 2026-10-12). Each letter fades, lifts
-  and, from `sm` up, sharpens from a 6px blur; phones (<640px) get no blur. Headings on screen at
-  load are marked revealed first, so they never re-type. Don't extend it to body copy or above the fold.
+- **Section headings fade and lift in as one piece below the fold** (`RevealHeading` /
+  `.heading-type`, armed by `RevealObserver`); headings on screen at load are marked revealed first.
+  ⚠️ No letter-by-letter type-in and no `filter`: the per-letter blur (Oct–Dec 2026) froze a fresh
+  browser for up to 850 ms on first scroll, which Lenis turned into a visible jump (2026-12-12).
+- **Decorative gradients cost a GPU freeze the first time they come on screen** (measured
+  2026-12-12: CLS 0 and no long tasks, yet 150–850 ms frames on a cold first scroll; the same
+  scroll a second time was perfectly smooth). Below the hero, prefer flat colours for card
+  surfaces, sheens, lit edges and progress lines. Measure jank cold: a fresh headless Chrome
+  profile with `--enable-gpu`, CDP wheel events, frame times from `requestAnimationFrame`.
 - **Smooth wheel scrolling is Lenis** (`SmoothScroll` in `app/(site)/layout.tsx`). Touch stays
   native, it is off under reduced motion, and `html.lenis` turns off the CSS `scroll-behavior: smooth`
   so the two don't fight. Anchor jumps are offset 80px for the sticky navbar. ⚠️ **Never call

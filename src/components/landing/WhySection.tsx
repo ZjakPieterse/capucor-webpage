@@ -1,7 +1,7 @@
 import { Check } from "lucide-react";
 import { ScrollReveal } from "@/components/ui/ScrollReveal";
 import { SectionDivider } from "@/components/ui/SectionDivider";
-import { TypedHeading } from "@/components/ui/TypedHeading";
+import { RevealHeading } from "@/components/ui/RevealHeading";
 import { MidReveal } from "@/components/ui/MidReveal";
 import { HOWS } from "@/config/hows";
 
@@ -32,7 +32,7 @@ export function WhySection() {
         <div className="grid gap-10 lg:grid-cols-12 lg:gap-16">
           <div className="lg:col-span-5">
             <ScrollReveal className="why-c-sticky">
-              <TypedHeading
+              <RevealHeading
                 text={BELIEF}
                 softFrom={SOFT_FROM}
                 softClassName="why-soft"
