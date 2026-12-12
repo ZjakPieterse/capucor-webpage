@@ -5,12 +5,12 @@ import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { jumpToTop } from "@/lib/pageScroll";
-import { Menu, X } from "lucide-react";
+import { ArrowRight, ChevronRight, Menu, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Sheet,
+  SheetClose,
   SheetContent,
-  SheetHeader,
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
@@ -134,31 +134,94 @@ export function Navbar() {
                 />
               }
             >
-              {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+              <Menu className="h-5 w-5" />
             </SheetTrigger>
-            <SheetContent side="right" className="w-72">
-              <SheetHeader>
-                <SheetTitle className="text-left">Menu</SheetTitle>
-              </SheetHeader>
-              <nav className="mt-8 flex flex-col gap-1">
-                {siteConfig.nav.map((item) => (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    className="flex min-h-11 items-center text-base font-medium text-foreground/90 hover:text-primary transition-colors"
-                    onClick={() => {
-                      setOpen(false);
-                      handleHomeClick(item.href);
-                    }}
-                  >
-                    {item.label}
-                  </Link>
-                ))}
-                <div className="mt-4 pt-4 border-t border-white/10">
+            {/* Full-screen and opaque, with the header row repeated so the menu
+                reads as the header opening out: logo where it was, close where the
+                menu button was (Zjak, 2026-12-12: the old narrow drawer with
+                unpadded links looked poor). Always dark (design-system.md). No
+                backdrop blur behind an opaque panel. */}
+            <SheetContent
+              side="right"
+              showCloseButton={false}
+              className="gap-0 border-0 bg-background p-0 data-[side=right]:w-full data-[side=right]:border-l-0 data-[side=right]:sm:max-w-none"
+            >
+              <div className="flex h-16 shrink-0 items-center justify-between border-b border-white/10 px-6">
+                <Link
+                  href="/"
+                  onClick={() => {
+                    setOpen(false);
+                    handleHomeClick("/");
+                  }}
+                  className="flex items-center"
+                >
+                  <Image
+                    src="/brand/capucor-logo-on-dark.png"
+                    alt="Capucor Business Solutions"
+                    height={32}
+                    width={146}
+                    sizes="146px"
+                    className="h-8 w-auto"
+                  />
+                </Link>
+                <SheetClose
+                  render={
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      aria-label="Close menu"
+                      className="!relative -mr-2.5 !size-11 [&_svg:not([class*='size-'])]:size-5"
+                    />
+                  }
+                >
+                  <X className="h-5 w-5" />
+                </SheetClose>
+              </div>
+              <SheetTitle className="sr-only">Menu</SheetTitle>
+
+              <nav aria-label="Main" className="flex flex-1 flex-col overflow-y-auto px-6 pt-4">
+                <ul className="flex flex-col">
+                  {siteConfig.nav.map((item) => {
+                    const current =
+                      item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
+                    return (
+                      <li key={item.href} className="border-b border-white/10">
+                        <Link
+                          href={item.href}
+                          aria-current={current ? "page" : undefined}
+                          className={`flex min-h-16 items-center justify-between text-[1.375rem] font-semibold tracking-tight transition-colors ${
+                            current ? "text-foreground" : "text-foreground/75 hover:text-foreground"
+                          }`}
+                          onClick={() => {
+                            setOpen(false);
+                            handleHomeClick(item.href);
+                          }}
+                        >
+                          {item.label}
+                          <ChevronRight aria-hidden className="h-5 w-5 text-muted-foreground" />
+                        </Link>
+                      </li>
+                    );
+                  })}
+                </ul>
+
+                {/* The one gradient button on this screen, then the quiet one. */}
+                <div className="mt-auto flex flex-col gap-3 pt-8 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
                   <Button
                     nativeButton={false}
-                    render={<a href={siteConfig.links.fitCall} />}
+                    render={<Link href="/pricing" onClick={() => setOpen(false)} />}
+                    size="lg"
+                    className="gradient-cta w-full gap-2"
+                  >
+                    <span className="relative z-[2] inline-flex items-center gap-2">
+                      See your price <ArrowRight className="h-4 w-4" />
+                    </span>
+                  </Button>
+                  <Button
+                    nativeButton={false}
+                    render={<a href={siteConfig.links.fitCall} onClick={() => setOpen(false)} />}
                     variant="outline"
+                    size="lg"
                     className="w-full"
                   >
                     Book a call
