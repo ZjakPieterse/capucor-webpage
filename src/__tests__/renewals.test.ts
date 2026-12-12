@@ -103,7 +103,7 @@ describe('reminder emails (wording approved by Zjak 2026-12-01)', () => {
     expect(m.html).toContain('Reviewing and signing takes about 2 minutes.');
     expect(m.html).not.toContain('Choosing');
     expect(m.html).toContain('Valid until 19 February 2027.');
-    expect(m.html.match(/Review and sign/g)).toHaveLength(1);
+    expect(m.html.match(/Accept and sign/g)).toHaveLength(1);
     expect(m.html).not.toContain('Choose and sign');
     expect(m.html).not.toContain('pause');
   });
