@@ -224,6 +224,155 @@
   background-color: var(--card);
   color: var(--foreground);
 }
+/* The paper as a formal document (Zjak 2026-12-12): a header with the facts
+   in a ruled row, then numbered sections, the number in a left gutter from
+   sm, one heading size, hairlines between. */
+.doc-header {
+  padding: 26px 22px 24px;
+  background: linear-gradient(180deg, #f7f9fd, #ffffff 70%);
+  border-bottom: 1px solid var(--border);
+}
+/* Phones: one ruled row per fact, label left and value right. From sm: the
+   facts side by side, label above value. */
+.doc-facts {
+  margin-top: 22px;
+  border-top: 1px solid var(--border);
+}
+.doc-facts > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+}
+.doc-facts > div + div {
+  border-top: 1px solid var(--border);
+}
+.doc-facts dt {
+  font-size: 12.5px;
+  color: var(--muted-foreground);
+}
+.doc-facts dd {
+  font-size: 14.5px;
+  font-weight: 600;
+  color: var(--foreground);
+}
+@media (min-width: 640px) {
+  .doc-facts {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    margin-top: 26px;
+  }
+  .doc-facts > div {
+    display: block;
+    padding: 14px 16px 0 0;
+  }
+  .doc-facts > div + div {
+    border-top: 0;
+  }
+  .doc-facts dd {
+    margin-top: 3px;
+    font-size: 15px;
+  }
+}
+.doc-section {
+  display: block;
+  padding: 26px 22px 28px;
+}
+.doc-section + .doc-section {
+  border-top: 1px solid var(--border);
+}
+.doc-section-number {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 12.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+  color: #6b7a99;
+}
+.doc-section-title {
+  margin-bottom: 16px;
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--primary);
+}
+@media (min-width: 640px) {
+  .doc-header {
+    padding: 34px 44px 30px;
+  }
+  /* The number sits in the paper's 44px left margin, so the content lines
+     up with the header's left edge. */
+  .doc-section {
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr);
+    padding: 32px 44px 34px 0;
+  }
+  .doc-section-number {
+    margin: 0;
+    padding-top: 4px;
+    text-align: center;
+  }
+}
+.doc-body {
+  font-size: 15px;
+  line-height: 1.7;
+  color: #1f2937;
+}
+.doc-tick {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin-top: 1px;
+  border-radius: 9999px;
+  background: #eef3fb;
+  box-shadow: 0 0 0 1px #c9d6ee inset;
+  color: var(--primary);
+}
+.doc-tick.is-out {
+  background: #f3f4f6;
+  box-shadow: 0 0 0 1px #e5e7eb inset;
+  color: #9ca3af;
+}
+.doc-total {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 12px;
+  padding: 16px 18px;
+  border-radius: 14px;
+  background: #f4f7fc;
+  box-shadow: 0 0 0 1px #e3e9f4 inset;
+}
+.doc-notes {
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+.doc-notes > li {
+  position: relative;
+  padding-left: 16px;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--muted-foreground);
+}
+.doc-notes > li + li {
+  margin-top: 6px;
+}
+.doc-notes > li::before {
+  content: "";
+  position: absolute;
+  left: 2px;
+  top: 0.62em;
+  width: 5px;
+  height: 5px;
+  border-radius: 9999px;
+  background: #c3cde0;
+}
 
 /* Every /proposal page is light (choose-and-sign redesign, decision 7, Zjak
    2026-12-02): a soft grey page, white cards and navy for selection and the
@@ -2998,8 +3147,20 @@ html.lenis {
     #f7f9fc 100%
   );
 }
-/* No hairlines on the light page: whitespace carries the section rhythm. */
+/* The light page's hairline between sections (Zjak 2026-12-12: without it
+   the light sections read as one flow): navy, faint, fading at both ends.
+   None above WHY, where the dawn is the seam. */
 .home-light .premium-divider {
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in oklch, #00175f 20%, transparent) 18%,
+    color-mix(in oklch, #00175f 30%, transparent) 50%,
+    color-mix(in oklch, #00175f 20%, transparent) 82%,
+    transparent
+  );
+}
+.home-light .why-section .premium-divider {
   display: none;
 }
 

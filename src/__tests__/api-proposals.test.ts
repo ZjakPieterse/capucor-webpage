@@ -503,7 +503,7 @@ describe('POST /api/proposals', () => {
     expect(p).toMatchObject({ tier_slug: 'pro', addons: ['whatsapp-support', 'personal-tax:3'], total_charge_zar: 1550 + 750 + 225 });
   });
 
-  it('21c. the client email lists every package, its choice marked, then "Confirm your package" and "Review and sign" with the validity date', async () => {
+  it('21c. the client email lists every package, its choice marked, then "Confirm your package" and "Accept and sign" with the validity date', async () => {
     const res = await POST(makeJsonRequest('http://test/api/proposals', validBody));
     expect(res.status).toBe(200);
     const html = sendEmailMock.mock.calls[0]![0].message.html as string;
@@ -512,7 +512,7 @@ describe('POST /api/proposals', () => {
     expect(html).toMatch(/Premium<\/td>[\s\S]*R\u00a02\u00a0475 a month/);
     expect(html).toMatch(/with <strong>Pro<\/strong>, your choice, marked\.\s+Add any extras, confirm and sign online\./);
     expect(html).toMatch(/Confirm your package and sign online\. Valid until \d{1,2} [A-Z][a-z]+ \d{4}\./);
-    expect(html).toContain('>Review and sign</a>');
+    expect(html).toContain('>Accept and sign</a>');
     expect(html).not.toMatch(/valid for 7 days|View &amp; sign|Choose the one that suits you|Choose and sign/);
     const owner = sendEmailMock.mock.calls[1]![0].message.text as string;
     expect(owner).toContain('Package: Pro (their choice), R\u00a01\u00a0550 a month');
@@ -539,7 +539,7 @@ describe('POST /api/proposals', () => {
     expect(html).not.toContain('your choice');
     expect(html).not.toContain('font-weight:700;">Pro');
     expect(html).toContain('Pick your package and sign online.');
-    expect(html).toContain('>Review and sign</a>');
+    expect(html).toContain('>Accept and sign</a>');
     const owner = sendEmailMock.mock.calls[1]![0].message.text as string;
     expect(owner).toContain(
       'Packages (the client chooses when signing): Basic R\u00a01\u00a0175, Pro (recommended) R\u00a01\u00a0550, Premium R\u00a02\u00a0475',

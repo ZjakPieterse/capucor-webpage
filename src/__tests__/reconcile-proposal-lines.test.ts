@@ -124,7 +124,7 @@ describe('a retried proposal email matches the first send', () => {
     for (const text of ['WhatsApp support', 'Category tracking', 'Personal tax returns', '3 people', 'Accounting', 'Bookkeeping']) {
       expect(retriedOwner.text).toContain(text);
     }
-    for (const text of ['Basic', 'Pro', 'Premium', '(your choice)', 'Prices include the extras you chose.', 'Review and sign']) {
+    for (const text of ['Basic', 'Pro', 'Premium', '(your choice)', 'Prices include the extras you chose.', 'Accept and sign']) {
       expect(retriedClient.html).toContain(text);
     }
     expect(retriedClient.html).not.toContain('Not VAT-registered');

@@ -1,15 +1,51 @@
-import { Check, X, RefreshCw } from 'lucide-react';
+import { Check, X } from 'lucide-react';
 import { ProposalLogo } from '@/components/proposal/ProposalLogo';
 import type { FairUsageLine } from '@/lib/schedule';
 import { feesNotesFor, type TermsBlock } from '@/config/proposalTerms';
 import { ALLOWANCE_CHANGE_NOTE } from '@/config/serviceScope';
+import { cn } from '@/lib/utils';
 
 // Building blocks for the proposal document: plain components with no state,
 // rendered inside the choose-and-sign page (ProposalSteps) and nowhere
-// server-only.
+// server-only. The paper reads as a formal document (Zjak 2026-12-12: the
+// review page looked cheap): numbered sections with the number in a left
+// gutter, one heading size, quiet hairlines and a tinted total.
 
-function SectionLabel({ children }: { children: React.ReactNode }) {
-  return <h3 className="mb-3 text-[15px] font-semibold text-foreground">{children}</h3>;
+/** A numbered section of the paper: "01" in the gutter, the heading beside it. */
+export function DocSection({
+  number,
+  title,
+  children,
+}: {
+  number: number;
+  title: string;
+  children: React.ReactNode;
+}) {
+  // No aria-label: the h3 names the section, so it is not announced twice.
+  return (
+    <section className="doc-section">
+      <span aria-hidden className="doc-section-number">
+        {String(number).padStart(2, '0')}
+      </span>
+      <div className="min-w-0">
+        <h3 className="doc-section-title">{title}</h3>
+        {children}
+      </div>
+    </section>
+  );
+}
+
+/** A sub-heading inside a section ("What's included"). */
+function SubLabel({ children, className }: { children: React.ReactNode; className?: string }) {
+  return <p className={cn('mb-3 text-[13.5px] font-semibold text-foreground', className)}>{children}</p>;
+}
+
+function Tick() {
+  return (
+    <span aria-hidden className="doc-tick">
+      <Check className="h-3 w-3" strokeWidth={3} />
+    </span>
+  );
 }
 
 // South African calendar day, so "Valid until" matches the proposal email.
@@ -40,37 +76,45 @@ export function DocumentHeader({
   expiresAt: string | null;
   version: number;
 }) {
+  const facts = [
+    tierName ? { label: 'Package', value: tierName } : null,
+    sentAt ? { label: 'Prepared', value: dateZA(sentAt) } : null,
+    expiresAt ? { label: 'Valid until', value: dateZA(expiresAt) } : null,
+  ].filter((f): f is { label: string; value: string } => f !== null);
+
   return (
-    <div className="border-b border-border">
-      <div className="flex items-center justify-between gap-4 border-b border-border px-5 py-5 sm:px-7">
+    <header className="doc-header">
+      <div className="flex items-start justify-between gap-4">
         <ProposalLogo className="shrink-0" />
         {refNumber && (
-          <div className="shrink-0 text-right text-[12.5px] text-muted-foreground">
+          <div className="shrink-0 text-right text-[12.5px] leading-relaxed text-muted-foreground">
             <p>
               Reference <span className="font-mono font-semibold text-foreground">{refNumber}</span>
             </p>
             {version > 1 && <p>Revision {version}</p>}
-            {sentAt && <p>Prepared {dateZA(sentAt)}</p>}
           </div>
         )}
       </div>
-      <div className="px-5 pb-5 pt-5 sm:px-7">
-        <p className="text-xs font-semibold text-muted-foreground">Proposal &amp; engagement for:</p>
-        <p className="mt-1 text-xl font-semibold tracking-tight sm:text-2xl">{businessName}</p>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Prepared for {firstName} {lastName}, by Capucor Business Solutions
-        </p>
-        <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-muted-foreground">
-          {tierName && (
-            <span className="inline-flex items-center rounded-md border border-primary/20 bg-primary/[0.06] px-2.5 py-1 font-semibold text-primary">
-              {tierName} package
-            </span>
-          )}
-          {!refNumber && sentAt && <span>Prepared {dateZA(sentAt)}</span>}
-          {expiresAt && <span>Valid until {dateZA(expiresAt)}</span>}
-        </div>
-      </div>
-    </div>
+
+      <p className="mt-9 text-[13px] font-medium text-muted-foreground sm:mt-11">Proposal &amp; engagement for</p>
+      <p className="mt-1.5 text-[26px] font-semibold leading-tight tracking-tight text-[#00175f] sm:text-[32px]">
+        {businessName}
+      </p>
+      <p className="mt-2 text-sm text-muted-foreground">
+        Prepared for {firstName} {lastName}, by Capucor Business Solutions
+      </p>
+
+      {facts.length > 0 && (
+        <dl className="doc-facts">
+          {facts.map((f) => (
+            <div key={f.label}>
+              <dt>{f.label}</dt>
+              <dd>{f.value}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+    </header>
   );
 }
 
@@ -84,14 +128,12 @@ export function ScheduleOfServices({
   outOfScope: string[];
 }) {
   return (
-    <div>
-      <SectionLabel>Schedule of services</SectionLabel>
-
-      <p className="mb-2 text-sm font-semibold text-foreground">What&apos;s included</p>
-      <ul className="mb-5 space-y-2">
+    <>
+      <SubLabel>What&apos;s included</SubLabel>
+      <ul className="grid gap-x-8 gap-y-2.5 sm:grid-cols-2">
         {inclusions.map((text) => (
-          <li key={text} className="flex items-start gap-2 text-base text-foreground">
-            <Check className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+          <li key={text} className="flex items-start gap-2.5 text-[15px] leading-snug text-foreground">
+            <Tick />
             <span>{text}</span>
           </li>
         ))}
@@ -99,48 +141,50 @@ export function ScheduleOfServices({
 
       {fairUsage.length > 0 && (
         <>
-          <p className="mb-2 text-sm font-semibold text-foreground">Your allowances</p>
-          <ul className="mb-3 space-y-3">
+          <SubLabel className="mt-8">Your allowances</SubLabel>
+          <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border">
             {fairUsage.map((f) => (
-              <li key={f.slug} className="rounded-lg border border-border bg-card/40 p-3">
+              <li key={f.slug} className="px-4 py-3.5">
                 <div className="flex items-baseline justify-between gap-3">
-                  <span className="text-sm font-medium">{f.name}</span>
+                  <span className="text-[14.5px] font-semibold">{f.name}</span>
                   {f.bracketLabel && (
-                    <span className="shrink-0 text-xs font-medium text-primary">{f.bracketLabel}</span>
+                    <span className="shrink-0 rounded-full bg-primary/[0.06] px-2.5 py-0.5 text-xs font-medium text-primary">
+                      {f.bracketLabel}
+                    </span>
                   )}
                 </div>
                 <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{f.allowance}</p>
               </li>
             ))}
           </ul>
-          <p className="mb-5 text-xs leading-relaxed text-muted-foreground">{ALLOWANCE_CHANGE_NOTE}</p>
+          <p className="mt-3 text-[13px] leading-relaxed text-muted-foreground">{ALLOWANCE_CHANGE_NOTE}</p>
         </>
       )}
 
-      <p className="mb-2 text-sm font-semibold text-foreground">What&apos;s not included</p>
-      <ul className="space-y-2">
+      <SubLabel className="mt-8">What&apos;s not included</SubLabel>
+      <ul className="grid gap-x-8 gap-y-2.5 sm:grid-cols-2">
         {outOfScope.map((text) => (
-          <li key={text} className="flex items-start gap-2 text-base text-foreground">
-            <X className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground/70" />
+          <li key={text} className="flex items-start gap-2.5 text-[15px] leading-snug text-foreground">
+            <span aria-hidden className="doc-tick is-out">
+              <X className="h-3 w-3" strokeWidth={3} />
+            </span>
             <span>{text}</span>
           </li>
         ))}
       </ul>
-      <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
+      <p className="mt-4 text-[13px] leading-relaxed text-muted-foreground">
         Anything not listed above is out of scope until we&apos;ve quoted it and you&apos;ve accepted an
         updated proposal.
       </p>
-    </div>
+    </>
   );
 }
 
 export function FeesNotes({ tierSlug }: { tierSlug: string }) {
   return (
-    <ul className="mt-3 space-y-1.5">
+    <ul className="doc-notes">
       {feesNotesFor(tierSlug).map((n) => (
-        <li key={n} className="text-xs leading-relaxed text-muted-foreground">
-          · {n}
-        </li>
+        <li key={n}>{n}</li>
       ))}
     </ul>
   );
@@ -148,48 +192,33 @@ export function FeesNotes({ tierSlug }: { tierSlug: string }) {
 
 export function FeeChangesSection() {
   return (
-    <div>
-      <SectionLabel>How your fee stays fair</SectionLabel>
-      <div className="flex items-start gap-2.5">
-        <RefreshCw className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
-        <p className="text-base leading-relaxed text-foreground">
-          We review your engagement at least once a year, and quarterly where we agree it, against your
-          rolling average over the last 3 to 12 months. One busy month won&apos;t move your price and a quiet one won&apos;t count against you.
-          Any change applies from the next billing cycle and is never back-dated.
-        </p>
-      </div>
-    </div>
+    <p className="doc-body">
+      We review your engagement at least once a year, and quarterly where we agree it, against your
+      rolling average over the last 3 to 12 months. One busy month won&apos;t move your price and a quiet one won&apos;t count against you.
+      Any change applies from the next billing cycle and is never back-dated.
+    </p>
   );
 }
 
 export function ResponsibilitiesSection({ ours, yours }: { ours: string[]; yours: string[] }) {
   return (
-    <div>
-      <SectionLabel>What each of us does</SectionLabel>
-      <div className="grid gap-5 sm:grid-cols-2">
-        <div>
-          <p className="mb-2 text-sm font-semibold text-foreground">We&apos;ll</p>
-          <ul className="space-y-2">
-            {ours.map((t) => (
-              <li key={t} className="flex items-start gap-2 text-base text-foreground">
-                <Check className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+    <div className="grid gap-3 sm:grid-cols-2">
+      {[
+        { who: "We'll", items: ours },
+        { who: "You'll", items: yours },
+      ].map(({ who, items }) => (
+        <div key={who} className="rounded-xl bg-[#f6f8fb] p-4 sm:p-5">
+          <SubLabel>{who}</SubLabel>
+          <ul className="space-y-2.5">
+            {items.map((t) => (
+              <li key={t} className="flex items-start gap-2.5 text-[15px] leading-snug text-foreground">
+                <Tick />
                 <span>{t}</span>
               </li>
             ))}
           </ul>
         </div>
-        <div>
-          <p className="mb-2 text-sm font-semibold text-foreground">You&apos;ll</p>
-          <ul className="space-y-2">
-            {yours.map((t) => (
-              <li key={t} className="flex items-start gap-2 text-base text-foreground">
-                <Check className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
-                <span>{t}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
-      </div>
+      ))}
     </div>
   );
 }
@@ -197,12 +226,12 @@ export function ResponsibilitiesSection({ ours, yours }: { ours: string[]; yours
 /** Shared renderer for engagement-terms blocks (proposal inline + /terms page). */
 export function TermsBlocks({ blocks }: { blocks: TermsBlock[] }) {
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       {blocks.map((block) => (
         <div key={block.id}>
-          <h4 className="text-base font-semibold">{block.heading}</h4>
+          <h4 className="text-[15px] font-semibold text-foreground">{block.heading}</h4>
           {block.paragraphs.map((p, i) => (
-            <p key={i} className="mt-1.5 text-base leading-relaxed text-foreground">
+            <p key={i} className="doc-body mt-1.5">
               {p}
             </p>
           ))}
