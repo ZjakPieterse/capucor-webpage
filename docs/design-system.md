@@ -65,8 +65,9 @@ implements them. When the two disagree, the brand guide wins and this file or th
   (`components/ui/SectionDivider.tsx`). It gives the section boundary its rhythm; do not
   reach for thicker borders, hard rules, or background-color alternation instead. The
   topmost section on a page (the Hero) omits it — nothing above it to separate from. On the
-  homepage's light part the dividers are hidden (`.home-light .premium-divider`): whitespace
-  carries the rhythm there, and hairlines read as stray lines on white (Zjak, 2026-12-07). Do not
+  homepage's light part the divider is a faint navy hairline (`.home-light .premium-divider`),
+  hidden above WHY where the dawn is the seam (Zjak 2026-12-12, reversing 2026-12-07: without
+  them the light sections read as one flow). Do not
   double up with extra inline `.premium-divider` markers inside a section that already has
   a divider above or below.
 
@@ -81,7 +82,10 @@ rule worth remembering on this side: the app surface deliberately does *not* use
 building a marketing section.
 
 The exception is `/proposal/*`, which is neither: it's a standalone document with its own bare
-layout, no Navbar/Footer and no section rhythm. It lives here and stays here.
+layout, no Navbar/Footer and no section rhythm. It lives here and stays here. Each proposal step
+is one centred column shared by the content and the bottom bar (`column` in `ProposalSteps`), so
+Back's left edge and the main button's right edge are the content's edges (Zjak 2026-12-12);
+never narrow the content inside it without narrowing the bar too.
 
 ### Hover / interaction states — read before adding any `:hover`
 
