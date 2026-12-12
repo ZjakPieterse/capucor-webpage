@@ -3,6 +3,7 @@ import { ScrollReveal } from "@/components/ui/ScrollReveal";
 import { SectionDivider } from "@/components/ui/SectionDivider";
 import { TypedHeading } from "@/components/ui/TypedHeading";
 import { MidReveal } from "@/components/ui/MidReveal";
+import { HOWS } from "@/config/hows";
 
 // The WHY section (owner, 5 and 7 Dec 2026; decision "Capucor's WHY and
 // HOWs"): the belief line and the four HOWs, wording as in the story POC
@@ -20,28 +21,7 @@ import { MidReveal } from "@/components/ui/MidReveal";
 const BELIEF = "You should get the full reward for the work you put in.";
 const SOFT_FROM = 6;
 
-const HOWS = [
-  {
-    title: "Build the system behind it",
-    body: "Bank feeds, slips and payroll run on a set monthly rhythm, so nothing depends on someone remembering.",
-    proof: "Each month closed and reconciled before the next one gets busy.",
-  },
-  {
-    title: "Get the small things right",
-    body: "Every transaction matched, every payslip checked, every submission prepared and checked. Small things, done every month, add up.",
-    proof: "Reviewed before it reaches you.",
-  },
-  {
-    title: "Take the weight off",
-    body: "The capturing, the reconciling and the deadlines land with us, not on your desk. Your time goes to the decisions only you can make.",
-    proof: "EMP201, VAT201 and provisional tax on one calendar we keep.",
-  },
-  {
-    title: "Explain it in plain words",
-    body: "No jargon. Your numbers explained in words you can act on, by someone who knows your business.",
-    proof: "Email replies within 2 business days.",
-  },
-] as const;
+
 
 export function WhySection() {
   return (

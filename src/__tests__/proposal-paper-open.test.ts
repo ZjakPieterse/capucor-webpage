@@ -2,10 +2,15 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 
-vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: () => {} }) }));
+// The screen comes from the URL: Review (the whole paper), then Accept and sign.
+let query = '?step=review';
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ refresh: () => {} }),
+  useSearchParams: () => new URLSearchParams(query),
+}));
 vi.mock('@/lib/signatureFont', () => ({ signatureFont: { className: 'sig', style: { fontFamily: 'cursive' } } }));
 
-import { ProposalChooser } from '@/components/proposal/ProposalChooser';
+import { ProposalSteps } from '@/components/proposal/ProposalSteps';
 import {
   INLINE_TERM_IDS,
   PROPOSAL_TERMS,
@@ -18,7 +23,8 @@ import { addonPricesFor, type ProposalOption } from '@/lib/proposalOptions';
 import type { FairUsageLine } from '@/lib/schedule';
 
 // Legal terms (redesign slice 4; decision 1, Zjak 2026-12-02: nothing folds).
-// Before the signature, every binding part of the proposal is on the page,
+// On the Review screen, which comes before Accept and sign and stays one tap
+// from it (proposal steps, 2026-12-12), every binding part of the proposal is,
 // word for word from its source and outside any closed <details>: the fee
 // notes, the payment block, every inline term (liability included: CPA s49
 // requires it drawn to the client's attention before signing), the
@@ -39,9 +45,10 @@ const fair: FairUsageLine[] = [
   { slug: 'bookkeeping', name: 'Bookkeeping', bracketLabel: 'Up to 100 transactions', allowance: 'Up to 100 bank transactions a month.' } as FairUsageLine,
 ];
 
-function render(option: ProposalOption, services: string[], fairUsage: FairUsageLine[]) {
+function render(option: ProposalOption, services: string[], fairUsage: FairUsageLine[], step = '?step=review') {
+  query = step;
   return renderToStaticMarkup(
-    createElement(ProposalChooser, {
+    createElement(ProposalSteps, {
       options: [{ option, fairUsage }],
       header: {
         businessName: 'Acme',
@@ -57,6 +64,8 @@ function render(option: ProposalOption, services: string[], fairUsage: FairUsage
       firstPayment: { date: '1 January 2027', note: null },
       token: 't'.repeat(32),
       defaultName: 'Jan Botha',
+      letter: { firstName: 'Jan', businessName: 'Acme', note: null, staffIssued: false, renewal: null },
+      validUntil: null,
     }),
   );
 }
@@ -94,12 +103,15 @@ const cases: [string, ProposalOption, string[], FairUsageLine[]][] = [
 
 describe.each(cases)('the proposal before signing: %s', (_name, option, services, fairUsage) => {
   const html = render(option, services, fairUsage);
-  const text = decode(html);
-  const beforeSign = decode(html.slice(0, html.indexOf('Accept and sign')));
+  const beforeSign = decode(html);
+  const sign = render(option, services, fairUsage, '?step=sign');
 
-  it('the signature is on the page, and nothing is folded', () => {
-    expect(html).toContain('Accept and sign');
+  it('Review is the step before Accept and sign, and nothing is folded', () => {
+    expect(html).toContain('Your proposal');
+    expect(html).toContain('Continue to sign');
     expect(html).not.toMatch(/<details/);
+    expect(sign).toContain('Accept and sign');
+    expect(sign).not.toMatch(/<details/);
   });
 
   it('the fee notes, word for word', () => {
@@ -141,8 +153,8 @@ describe.each(cases)('the proposal before signing: %s', (_name, option, services
     expect(beforeSign).toContain(decode(ALLOWANCE_CHANGE_NOTE));
   });
 
-  it('"Signing accepts them in full" before the signature', () => {
+  it('"Signing accepts them in full" on Review, and the sign screen links back to it', () => {
     expect(beforeSign).toContain('These are the key points. Read the full engagement terms . Signing accepts them in full.');
-    expect(text.indexOf('Signing accepts them in full')).toBeLessThan(text.indexOf('Accept and sign'));
+    expect(sign).toContain('See the full proposal and terms');
   });
 });

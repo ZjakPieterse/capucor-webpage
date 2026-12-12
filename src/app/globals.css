@@ -266,89 +266,164 @@ body:has(> .proposal-light) {
   background-color: #f3f5f9;
 }
 
-/* The thread: numbered sections that open one at a time. */
-.proposal-sec {
-  position: relative;
-  padding-left: 52px;
-  padding-bottom: 56px;
+/* The proposal steps (separate screens, Zjak 2026-12-12): the navbar with
+   the steps and a progress line, one screen at a time, and the bottom bar
+   with Back and the main action. */
+.proposal-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  border-bottom: 1px solid var(--line);
+  background: color-mix(in srgb, var(--background) 90%, transparent);
+  backdrop-filter: blur(12px);
 }
-.proposal-sec::before {
-  content: '';
-  position: absolute;
-  left: 15px;
-  top: 40px;
-  bottom: 6px;
-  width: 2px;
-  border-radius: 2px;
-  background: var(--track);
+.proposal-step {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+  border-radius: 9999px;
+  padding: 2px 4px 2px 2px;
+  font-size: 13.5px;
+  white-space: nowrap;
+  color: var(--faint);
 }
-.proposal-sec[data-state='done']::before {
-  background: var(--primary);
-  opacity: 0.55;
+.proposal-step:disabled {
+  cursor: default;
 }
-.proposal-sec:last-child::before {
-  display: none;
+.proposal-step.is-done {
+  color: var(--muted-foreground);
 }
-.proposal-node {
-  position: absolute;
-  left: 0;
-  top: 2px;
+.proposal-step.is-done:not(:disabled) {
+  cursor: pointer;
+}
+.proposal-step.is-now {
+  color: var(--foreground);
+  font-weight: 600;
+}
+.proposal-step:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+.proposal-step-dot {
   display: grid;
   place-items: center;
-  width: 32px;
-  height: 32px;
+  width: 24px;
+  height: 24px;
   border-radius: 9999px;
-  border: 2px solid var(--track);
-  background: var(--background);
-  color: var(--muted-foreground);
-  font-size: 13.5px;
+  border: 1.5px solid var(--track);
+  background: var(--card);
+  font-size: 12px;
   font-weight: 600;
-  transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: all 0.35s cubic-bezier(0.16, 1, 0.3, 1);
 }
-.proposal-sec[data-state='now'] .proposal-node {
-  border-color: var(--primary);
-  color: var(--foreground);
-  box-shadow: 0 0 0 6px color-mix(in oklch, var(--primary) 6%, transparent);
-}
-.proposal-sec[data-state='done'] .proposal-node {
+.proposal-step.is-done .proposal-step-dot {
   border-color: var(--primary);
   background: var(--primary);
   color: var(--primary-foreground);
 }
+.proposal-step.is-now .proposal-step-dot {
+  border-color: var(--primary);
+  color: var(--foreground);
+  box-shadow: 0 0 0 4px color-mix(in oklch, var(--primary) 8%, transparent);
+}
+.proposal-step-line {
+  flex: 1;
+  min-width: 6px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--track);
+  transition: background 0.4s;
+}
+.proposal-step-line.is-done {
+  background: color-mix(in oklch, var(--primary) 55%, transparent);
+}
+/* A phone shows only the current step's name. */
+@media (max-width: 720px) {
+  .proposal-step-label:not(.is-now) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+}
+.proposal-progress {
+  height: 3px;
+  background: var(--track);
+}
+.proposal-progress > i {
+  display: block;
+  height: 100%;
+  background: var(--primary);
+  transition: width 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.proposal-screen {
+  animation: proposal-screen-in 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.proposal-screen[data-dir='back'] {
+  animation-name: proposal-screen-back;
+}
+@keyframes proposal-screen-in {
+  from {
+    opacity: 0;
+    transform: translateX(28px);
+  }
+}
+@keyframes proposal-screen-back {
+  from {
+    opacity: 0;
+    transform: translateX(-28px);
+  }
+}
+.proposal-actionbar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 45;
+  border-top: 1px solid var(--border);
+  background: color-mix(in srgb, var(--card) 94%, transparent);
+  backdrop-filter: blur(14px);
+  box-shadow: 0 -12px 30px -22px #0f172a55;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.proposal-see-all {
+  display: inline-block;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--muted-foreground);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+/* The booking card on the signed page: the one thing to do next. */
+.proposal-book {
+  border-radius: 22px;
+  border: 1px solid color-mix(in oklch, var(--primary) 20%, transparent);
+  background: linear-gradient(180deg, #f2f5fc, var(--card) 55%);
+  box-shadow:
+    0 2px 4px #0f172a0d,
+    0 30px 60px -28px #00175f59;
+  padding: 24px;
+}
 @media (max-width: 600px) {
-  .proposal-sec {
-    padding-left: 42px;
-  }
-  .proposal-sec::before {
-    left: 13px;
-    top: 36px;
-  }
-  .proposal-node {
-    width: 28px;
-    height: 28px;
-    font-size: 12.5px;
+  .proposal-book {
+    padding: 20px 18px;
   }
 }
-/* A newly opened section unfolds, then the page glides to it. */
-.proposal-unfold {
-  display: grid;
-  grid-template-rows: 0fr;
-  opacity: 0;
-  transition:
-    grid-template-rows 0.8s cubic-bezier(0.16, 1, 0.3, 1),
-    opacity 0.5s 0.15s;
+@media (prefers-reduced-motion: reduce) {
+  .proposal-screen {
+    animation: none;
+  }
+  .proposal-progress > i,
+  .proposal-step-dot,
+  .proposal-step-line {
+    transition: none;
+  }
 }
-.proposal-unfold[data-open='true'] {
-  grid-template-rows: 1fr;
-  opacity: 1;
-}
-.proposal-unfold > div {
-  min-height: 0;
-  overflow: hidden;
-}
-.proposal-unfold[data-open='true'] > div {
-  overflow: visible;
-}
+
 /* The packages: the live site's cards on white, rows aligned across cards
    (subgrid), a quiet "Recommended" and a tinted top on the flagged card. */
 .proposal-cards {
@@ -560,29 +635,12 @@ body:has(> .proposal-light) {
   }
 }
 
-/* The floating total. */
-.proposal-pill {
-  position: fixed;
-  left: 50%;
-  bottom: 20px;
-  z-index: 30;
-  transform: translate(-50%, 160%);
-  transition: transform 0.5s cubic-bezier(0.16, 1, 0.3, 1);
-}
-.proposal-pill[data-show='true'] {
-  transform: translate(-50%, 0);
-}
-@media (prefers-reduced-motion: reduce) {
-  .proposal-unfold,
-  .proposal-node,
-  .proposal-pill {
-    transition: none;
-  }
-}
-
 @media all {
   .document-logo-link:hover {
     opacity: 0.8;
+  }
+  .proposal-see-all:hover {
+    color: var(--foreground);
   }
 }
 

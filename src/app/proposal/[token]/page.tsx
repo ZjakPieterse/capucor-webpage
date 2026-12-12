@@ -7,10 +7,12 @@ import { createSupabaseAdminClient } from '@/lib/supabase/admin';
 import { createSupabaseAnonClient } from '@/lib/supabase/anon';
 import { checkRateLimit } from '@/lib/rate-limit';
 import { getClientIp } from '@/lib/getClientIp';
-import { ProposalChooser, type ChooserOption } from '@/components/proposal/ProposalChooser';
+import { ProposalSteps, type ChooserOption } from '@/components/proposal/ProposalSteps';
+import { ProposalNavbar } from '@/components/proposal/ProposalNavbar';
+import { STEP_LABELS, stepsFor } from '@/lib/proposalThread';
 import { Button } from '@/components/ui/button';
 import { buildFairUsage, outOfScopeItems } from '@/lib/schedule';
-import { STAFF_NOTE_FROM, parseOptions } from '@/lib/proposalOptions';
+import { parseOptions } from '@/lib/proposalOptions';
 import { pricedForChips } from '@/lib/pricedFor';
 import { priceProposalSelection } from '@/lib/proposalPricing';
 import { siteConfig } from '@/config/site';
@@ -190,12 +192,17 @@ export default async function ProposalPage({
   // in the owner email and the signed PDF in Drive). Just confirm
   // acceptance and say what happens next.
   if (SIGNED_STATUSES.has(row.status)) {
+    // The navbar stays on the signed page, every step done (proposal steps
+    // item 2, Zjak 2026-12-12): the steps this proposal had.
+    const signedOptions = (parseOptions(row.options) ?? []).map((option) => ({ option }));
+    const signedChoice = signedOptions.find((o) => o.option.tier_slug === row.tier_slug) ?? null;
+    const signedSteps = signedOptions.length
+      ? stepsFor(signedOptions, signedChoice)
+      : stepsFor([{ option: { tier_slug: row.tier_slug, base_monthly_zar: 0, vat_rate: 0, line_items: [], addon_prices: {}, default_addons: [] }, locked: true }], null);
     return (
-      <div className="mx-auto max-w-4xl px-6 pt-6 pb-16 sm:pt-16 lg:py-24">
-        {/* The layout has no header: the logo above the card brands it (N3). */}
-        <div className="mx-auto mb-10 max-w-[640px] sm:mb-14">
-          <ProposalLogo />
-        </div>
+      <>
+      <ProposalNavbar labels={signedSteps.map((s) => STEP_LABELS[s])} current={signedSteps.length - 1} signed />
+      <div className="mx-auto max-w-4xl px-6 pb-16 pt-10 sm:pt-14 lg:pb-24">
         <SignedConfirmation row={row} />
         <p className="mt-6 text-center text-xs text-muted-foreground">
           Questions? Reply to your proposal email or{' '}
@@ -205,6 +212,7 @@ export default async function ProposalPage({
           .
         </p>
       </div>
+      </>
     );
   }
 
@@ -286,11 +294,20 @@ export default async function ProposalPage({
     timeZone: 'UTC',
   });
 
+  const renewal = isRenewal(row)
+    ? {
+        previousMonthly: row.previous_monthly_zar === null ? null : Number(row.previous_monthly_zar),
+        // The 1st the new fee starts: effective_from while ahead, else
+        // the 1st after signing (sign_proposal rolls it the same way).
+        startDate: firstDebitDate,
+      }
+    : null;
+  const staffIssued = !!row.issued_by;
+
   return (
-    // The thread is as wide as the package cards; the proposal paper inside it
-    // keeps a document's width (redesign, Zjak 2026-12-02).
-    <div className="mx-auto max-w-5xl px-4 pb-24 pt-10 sm:px-6 lg:pt-16">
-      <ProposalChooser
+    // The separate screens (decision 2026-12-12): the navbar, one screen and
+    // the bottom bar, in ProposalSteps.
+    <ProposalSteps
         options={chooserOptions}
         header={{
           businessName: row.business_name,
@@ -309,31 +326,19 @@ export default async function ProposalPage({
         }}
         token={token}
         defaultName={`${row.first_name} ${row.last_name}`.trim()}
-        staffIssued={!!row.issued_by}
+        staffIssued={staffIssued}
         pricedFor={pricedFor}
-        note={
-          row.issued_by && row.personal_note ? { text: row.personal_note, from: STAFF_NOTE_FROM } : null
-        }
-        renewal={
-          isRenewal(row)
-            ? {
-                previousMonthly: row.previous_monthly_zar === null ? null : Number(row.previous_monthly_zar),
-                // The 1st the new fee starts: effective_from while ahead, else
-                // the 1st after signing (sign_proposal rolls it the same way).
-                startDate: firstDebitDate,
-              }
-            : null
-        }
+        renewal={renewal}
+        letter={{
+          firstName: row.first_name,
+          businessName: row.business_name,
+          // Staff's note opens the letter, word for word (item 3).
+          note: staffIssued && row.personal_note ? row.personal_note : null,
+          staffIssued,
+          renewal: renewal ? { startDate: renewal.startDate } : null,
+        }}
+        validUntil={row.expires_at ? formatDateSast(row.expires_at) : null}
       />
-
-      <p className="mt-6 text-center text-xs text-muted-foreground">
-        Questions? Reply to your proposal email or{' '}
-        <Link href="/contact" className="text-primary underline underline-offset-2">
-          get in touch
-        </Link>
-        .
-      </p>
-    </div>
   );
 }
 
@@ -342,11 +347,12 @@ function SignedConfirmation({ row }: { row: ProposalRow }) {
   // 00:00 and 02:00 SAST showed the day before (N7).
   const signedOn = row.signed_at ? formatDateSast(row.signed_at) : null;
 
-  // The signed moment: the same view as right after signing (the four next
-  // steps and the checklist button).
+  // The signed moment: the same view as right after signing (the booking
+  // card, the next steps and the checklist button). Title approved by Zjak
+  // 2026-12-12.
   return (
     <SignedMoment
-      title={isRenewal(row) ? 'Your updated plan is signed' : 'You’re signed up'}
+      title={isRenewal(row) ? 'Your updated plan is signed' : `Welcome to Capucor, ${row.first_name}`}
       detail={
         signedOn
           ? `Signed${row.signature_name ? ` by ${row.signature_name}` : ''} on ${signedOn}`

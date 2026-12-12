@@ -95,7 +95,9 @@ describe('signed renewal: closing line, page title, signing wait', () => {
     expect(buildSignedClientMessage(row).html).not.toContain('nothing else you need to do');
   });
   it('the page titles a signed renewal "Your updated plan is signed" and shows the closing line', () => {
-    expect(srcFile('app/proposal/[token]/page.tsx')).toMatch(/isRenewal\(row\) \? 'Your updated plan is signed' : 'You’re signed up'/);
+    expect(srcFile('app/proposal/[token]/page.tsx')).toMatch(
+      /isRenewal\(row\) \? 'Your updated plan is signed' : `Welcome to Capucor, \$\{row\.first_name\}`/,
+    );
     expect(srcFile('components/proposal/SignedMoment.tsx')).toMatch(/renewalSteps && <p[^>]*>\{RENEWAL_SIGNED_CLOSING\}/);
   });
   it('the sign button says how long signing takes, and the form no longer jumps to the top', () => {

@@ -2,13 +2,25 @@ import { PRICING_ADDONS } from '@/config/tiers';
 import { parseAddonToken } from '@/lib/pricing';
 import { fixedAddonTokens, normaliseChosenAddons, type ProposalOption } from '@/lib/proposalOptions';
 
-// The choose-and-sign thread (redesign, Zjak 2026-12-02): which sections are
-// open and what signing sends. Pure, so the rules are tested apart from the
-// page. The page shows exactly what signing commits: the proposal and the
-// signature are worked out from the same selection.
+// The proposal steps (separate screens, Zjak 2026-12-12; the 2 Dec redesign's
+// thread before it): which screens a proposal has, where a link opens and what
+// signing sends. Pure, so the rules are tested apart from the page. The page
+// shows exactly what signing commits: the proposal and the signature are
+// worked out from the same selection.
 
-/** The sections of the thread, in order. Sign opens with the proposal. */
-export type ThreadStage = 'choose' | 'extras' | 'proposal';
+/** The screens, in order. Each is its own browser-history entry (?step=). */
+export type ProposalStep = 'welcome' | 'package' | 'extras' | 'review' | 'sign';
+
+export const STEP_ORDER: readonly ProposalStep[] = ['welcome', 'package', 'extras', 'review', 'sign'];
+
+/** The navbar's step names (copy approved by Zjak 2026-12-12). */
+export const STEP_LABELS: Record<ProposalStep, string> = {
+  welcome: 'Welcome',
+  package: 'Package',
+  extras: 'Extras',
+  review: 'Review',
+  sign: 'Sign',
+};
 
 /** The extras a client can switch on (every add-on offered on the add-ons step). */
 export const CHOOSER_EXTRAS = PRICING_ADDONS.filter((a) => !a.hidden && !a.scopeFlag);
@@ -31,20 +43,6 @@ export function extrasOffered(option: ProposalOption, locked = false) {
  */
 export function initialChoice<T extends { option: ProposalOption }>(options: T[]): T | null {
   return options.find((o) => o.option.preselected) ?? (options.length === 1 ? options[0]! : null);
-}
-
-/**
- * How far the thread is open when the page loads. Nothing chosen: the
- * packages. A choice already made (staff-issued, a renewal, a visitor's own
- * pick before 2 Dec): the next decision, the extras, or the proposal when the
- * package has none. A single package (payroll only, a locked row): open to
- * the proposal, ready to sign (its extras, if any, open above it).
- */
-export function initialStage(choosing: boolean, chosen: { option: ProposalOption; locked?: boolean } | null): ThreadStage {
-  if (!chosen) return 'choose';
-  if (!choosing) return 'proposal';
-  if (extrasOffered(chosen.option, chosen.locked).length > 0) return 'extras';
-  return 'proposal';
 }
 
 /** The ticks a package opens with: the visitor's own picks, without the ones the package includes. */
@@ -79,4 +77,75 @@ export function signSelection(
   const { option } = chosen;
   const addons = chosen.locked ? option.default_addons : normaliseChosenAddons(option, tickedTokens(ticks));
   return { tierSlug: option.tier_slug, addons };
+}
+
+/**
+ * The screens a proposal has (variants, Zjak 2026-12-12): Package only when
+ * there is a choice of packages; Extras only when the chosen package offers
+ * any (before a choice: when any package does). Payroll only and a row sent
+ * before options: Welcome, Review, Sign.
+ */
+export function stepsFor<T extends { option: ProposalOption; locked?: boolean }>(
+  options: T[],
+  chosen: T | null,
+): ProposalStep[] {
+  const choosing = options.length > 1;
+  const extras = chosen
+    ? extrasOffered(chosen.option, chosen.locked).length > 0
+    : options.some((o) => extrasOffered(o.option, o.locked).length > 0);
+  return STEP_ORDER.filter((s) => (s === 'package' ? choosing : s === 'extras' ? extras : true));
+}
+
+/** Where the page stands: the screen, the package and the ticked extras. */
+export interface StepState {
+  step: ProposalStep;
+  tierSlug: string | null;
+  ticks: Record<string, number>;
+}
+
+/** The ticks in a ?x= list ("personal-tax:3,category-tracking"): offered extras only, counts in range. */
+export function ticksFromParam(param: string): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (const token of param.split(',')) {
+    if (!token) continue;
+    const { slug, quantity } = parseAddonToken(token);
+    const addon = CHOOSER_EXTRAS.find((a) => a.slug === slug);
+    if (!addon) continue;
+    const max = addon.unit?.max ?? 1;
+    const n = Number.isFinite(quantity) ? Math.floor(quantity) : 1;
+    out[slug] = Math.min(max, Math.max(1, n));
+  }
+  return out;
+}
+
+/**
+ * The state a URL asks for (?step=, ?pkg=, ?x=), checked against the
+ * proposal, so a reload keeps the step and the choices and a hand-edited link
+ * never shows a step without its choice. No ?pkg: the pre-selected package
+ * (initialChoice). No ?x: that package's own picks. A step this proposal does
+ * not have falls back to Welcome; one past Package before a choice, to Package.
+ */
+export function readStepState<T extends { option: ProposalOption; locked?: boolean }>(
+  params: { get(name: string): string | null },
+  options: T[],
+): StepState {
+  const fromUrl = params.get('pkg');
+  const chosen = options.find((o) => o.option.tier_slug === fromUrl) ?? initialChoice(options);
+  const x = params.get('x');
+  const ticks = x === null ? initialTicks(chosen?.option ?? null) : ticksFromParam(x);
+  const steps = stepsFor(options, chosen);
+  const asked = params.get('step') as ProposalStep | null;
+  let step: ProposalStep = asked && steps.includes(asked) ? asked : 'welcome';
+  if (!chosen && STEP_ORDER.indexOf(step) > STEP_ORDER.indexOf('package')) step = 'package';
+  return { step, tierSlug: chosen?.option.tier_slug ?? null, ticks };
+}
+
+/** The query for a state, keeping any other parameter the link carries. */
+export function stepQuery(current: string, state: StepState): string {
+  const params = new URLSearchParams(current);
+  params.set('step', state.step);
+  if (state.tierSlug) params.set('pkg', state.tierSlug);
+  else params.delete('pkg');
+  params.set('x', tickedTokens(state.ticks).join(','));
+  return `?${params.toString()}`;
 }

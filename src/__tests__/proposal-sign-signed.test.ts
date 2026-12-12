@@ -12,7 +12,7 @@ import {
   buildSignPayload,
 } from '@/components/proposal/ProposalSignForm';
 import { SignedMoment } from '@/components/proposal/SignedMoment';
-import { SIGNED_NEXT_STEPS, renewalSignedSteps } from '@/lib/email/messages.mjs';
+import { ONBOARDING_BOOKING_URL, SIGNED_NEXT_STEPS, renewalSignedSteps } from '@/lib/email/messages.mjs';
 import { SignProposalSchema } from '@/lib/validations';
 import { formatZAR } from '@/lib/utils';
 
@@ -97,12 +97,17 @@ describe('the sign form', () => {
 });
 
 describe('the signed page (decision 6)', () => {
-  it('shows the next steps and no package, fee or rand amount', () => {
+  it('shows the booking card, the other next steps and no package, fee or rand amount', () => {
     const html = renderToStaticMarkup(
-      createElement(SignedMoment, { title: 'You’re signed up', detail: 'Signed by Jan Botha on 2 December 2026' }),
+      createElement(SignedMoment, { title: 'Welcome to Capucor, Jan', detail: 'Signed by Jan Botha on 2 December 2026' }),
     );
+    // Item 7 (Zjak 2026-12-12): the client books the call, in a new tab.
+    expect(html).toContain('Book your onboarding call');
+    expect(html).toMatch(new RegExp(`href="${ONBOARDING_BOOKING_URL}" target="_blank" rel="noopener noreferrer"`));
     expect(html).toContain('What happens next');
-    for (const step of SIGNED_NEXT_STEPS.slice(1)) expect(html).toContain(step.replace(/'/g, '&#x27;'));
+    // Step 2 is the card; the rest are listed.
+    for (const step of [SIGNED_NEXT_STEPS[0]!, ...SIGNED_NEXT_STEPS.slice(2)]) expect(html).toContain(step.replace(/'/g, '&#x27;'));
+    expect(html).toContain('Start gathering what we’ll need');
     const text = html.replace(/<[^>]+>/g, ' ');
     expect(text).not.toMatch(/R\s?\d/);
     expect(text).not.toMatch(/package|a month/i);
@@ -114,6 +119,17 @@ describe('the signed page (decision 6)', () => {
       createElement(SignedMoment, { title: 'Your updated plan is signed', renewalSteps: steps }),
     );
     expect(html).toContain('Your updated plan is signed');
-    expect(html).not.toContain('Start gathering');
+    for (const step of steps) expect(html).toContain(step);
+    expect(html).not.toMatch(/Start gathering|onboarding call/);
+  });
+});
+
+// The onboarding call's booking page (proposal steps item 7, Zjak 2026-12-12):
+// a Google Calendar booking page, opened in a new tab (no frame, so no new
+// host in the CSP or the privacy page). Never ship the placeholder.
+describe('the onboarding booking link', () => {
+  it('is a real Google Calendar booking page', () => {
+    expect(ONBOARDING_BOOKING_URL).toMatch(/^https:\/\/calendar\.app\.google\/[A-Za-z0-9]+$/);
+    expect(ONBOARDING_BOOKING_URL).not.toMatch(/PENDING/i);
   });
 });
