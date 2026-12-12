@@ -197,12 +197,7 @@ export function Navbar() {
                             handleHomeClick(item.href);
                           }}
                         >
-                          <span className="flex items-center gap-3">
-                            {item.label}
-                            {current && (
-                              <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-primary" />
-                            )}
-                          </span>
+                          {item.label}
                           <ChevronRight aria-hidden className="h-5 w-5 text-muted-foreground" />
                         </Link>
                       </li>
