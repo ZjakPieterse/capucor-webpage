@@ -339,7 +339,7 @@ export function ActivateProposalModal({
 
             <p className="flex items-center justify-center gap-1.5 text-center text-[11px] text-muted-foreground">
               <Check className="h-3 w-3 text-primary" />
-              Review and sign at your own pace · cancel any time with 30 days&rsquo; notice
+              Accept and sign at your own pace · cancel any time with 30 days&rsquo; notice
             </p>
           </form>
         )}
