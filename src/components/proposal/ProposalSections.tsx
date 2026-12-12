@@ -15,17 +15,15 @@ import { cn } from '@/lib/utils';
 export function DocSection({
   number,
   title,
-  label,
   children,
 }: {
   number: number;
   title: string;
-  /** For the landmark, when it differs from the title. */
-  label?: string;
   children: React.ReactNode;
 }) {
+  // No aria-label: the h3 names the section, so it is not announced twice.
   return (
-    <section aria-label={label ?? title} className="doc-section">
+    <section className="doc-section">
       <span aria-hidden className="doc-section-number">
         {String(number).padStart(2, '0')}
       </span>
