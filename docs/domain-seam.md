@@ -1,6 +1,6 @@
 # The domain seam, and the operational rules that sit on it
 
-> This repo is capucor.com: the site and the whole sales funnel, on one Cloudflare Worker. Since web-standalone (2026-10-07) it depends on no other repository. This page covers the one boundary it still has — **legacy redirects to the old client portal on capucor.app, kept until os-sunset** — **plus four operational contracts that were filed under it**: the web contract manifest, the scheduled workflows, the request-body caps, and the email delivery adapter.
+> This repo is capucor.com: the site and the whole sales funnel, on one Cloudflare Worker. Since web-standalone (2026-10-07) it depends on no other repository. The client portal on capucor.app was retired on 2026-12-22 and nothing here links to it. This page covers the hostnames **plus four operational contracts that were filed under it**: the web contract manifest, the scheduled workflows, the request-body caps, and the email delivery adapter.
 >
 > **Signing stops at `signed` + the signed PDF in Drive**: nothing in this repo writes a portal table, and failed sends are retried from this repo.
 >
@@ -16,7 +16,7 @@
 |--------|--------|------|
 | **capucor.com** + www | `capucor-web` (this repo) | Marketing + the whole sales funnel: `/`, service pages, `/pricing`, `/privacy`, `/terms/*`, `/resources/*`, **and `/proposal/*`** (the signing document). Indexable — all canonicals, sitemap, OG |
 | **internal.capucor.com** | `capucor-web` (this repo) | Staff-only proposal tool (plan reviews), behind Cloudflare Access. Rewritten onto `app/(internal)/internal-tools/`. Never indexed |
-| capucor.app + www | not this repo | The legacy client portal (login, portal, internal), being retired (os-sunset). Nothing here reads, writes or calls it |
+| capucor.app + www | none (Cloudflare redirect rules) | The retired client portal's domain. It redirects to capucor.com and must stay registered: proposal links in old emails use `capucor.app/proposal/…` |
 
 There is no login, client portal or onboarding in this repo, and none is to be added here. The one
 staff area is internal.capucor.com (decision 2026-10-15, plan-review-tool), below.
@@ -48,32 +48,16 @@ staff area is internal.capucor.com (decision 2026-10-15, plan-review-tool), belo
 Local preview: `next dev` on the dev box, requests with `Host: internal.capucor.com`, and a
 local JWKS via `CF_ACCESS_CERTS_URL` (honoured only under `next dev`, i.e. `NODE_ENV=development`).
 
-### What is left of the seam: legacy redirects (until os-sunset)
+### Redirects
 
-The redirect table in `next.config.ts` is **one-directional**: someone asks capucor.com for an
-old portal path, we bounce them to capucor.app. That is all.
-
-- **`APP_PATHS`** — `/portal`, `/internal`, `/login`, `/onboarding` (+ sub-paths). These routes do
-  not exist here at all; the redirect is the only thing between an old bookmark and a 404.
-- **`www.capucor.com` → apex.** (Not legacy; stays.)
-- **`/client-portal`** — a legacy public path, absolute to capucor.app.
-
-**Nothing here can change how capucor.app behaves.** This Worker never answers on capucor.app, so
-do not add a capucor.app→capucor.com rule or a capucor.app `noindex` header rule here — it could
-not fire. Adding a new public page needs no redirect entry.
-
-At os-sunset, `APP_PATHS`, `/client-portal` and the now-unused `siteConfig.appUrl` go together (the
-Navbar's Client Portal link was removed 2026-10-08) (see `redirects.test.ts` and the contract's `redirects` entry).
+`next.config.ts` redirects `www.capucor.com` to the apex and nothing else. The old portal paths
+(`/portal`, `/login`, `/internal`, `/onboarding`, `/client-portal`) are 404s since 2026-12-22. ⛔ Never
+point a path at capucor.app: that domain redirects here, so it would loop.
 
 ### Rules that still hold
 
 - **`siteConfig.url` does not exist.** Use `siteConfig.marketingUrl` (`src/config/site.ts`,
-  overridable via `NEXT_PUBLIC_MARKETING_URL`). `siteConfig.appUrl` is unused since the Navbar's
-  Client Portal link was removed (2026-10-08); the redirect table carries its own `APP_ORIGIN`.
-  No email, signing page or API route links capucor.app — signed clients get four numbered next
-  steps. Do not add a consumer.
-- **Links to capucor.app must be absolute.** It is a different Worker; a relative route can never
-  reach it.
+  overridable via `NEXT_PUBLIC_MARKETING_URL`).
 - **Never add an `/api/*` host redirect.** A 301 on a POST downgrades it to GET and drops the body.
   This repo's API is single-host, so there is nothing to route — but the trap is still there
   for anyone who adds a rule later.
@@ -95,8 +79,6 @@ Navbar's Client Portal link was removed 2026-10-08) (see `redirects.test.ts` and
 unavailable. Verify the table with `curl -sI` against the deployed Worker instead:
 
 ```bash
-curl -sI https://capucor.com/portal      # 308 → https://capucor.app/portal
-curl -sI https://capucor.com/login       # 308 → https://capucor.app/login
 curl -sI https://www.capucor.com/pricing # 308 → https://capucor.com/pricing
 curl -sI https://capucor.com/pricing     # 200 — never redirected
 ```
@@ -116,8 +98,6 @@ replaced an older cross-repo contract; nothing in it is compared with another re
 
 - **Exact pins** — Next, `@opennextjs/cloudflare` and Wrangler move together; React,
   supabase-js and resend are pinned exact too; Node matches in `.nvmrc` and `ci.yml`.
-- **Redirect table** — `APP_PATHS` keeps its entries; no redirect from `/api`, `/_next` or
-  `/brand`.
 - **Written rules** — `AGENTS.md` and `docs/database.md` say no agent applies a migration;
   `AGENTS.md` and `docs/deploy.md` say production deploys by manual dispatch.
 - **Schema ownership** — the funnel baseline exists and its first statement raises.

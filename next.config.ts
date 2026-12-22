@@ -73,7 +73,8 @@ const SECURITY_HEADERS = [
   // This stays as the fallback if edge HSTS is ever switched off. `preload` was
   // dropped on 2026-08-05: it does nothing unless the domain is submitted to
   // hstspreload.org, we have deliberately decided not to submit, and the edge
-  // strips it anyway. See capucor-docs/operations/cloudflare-hardening.md.
+  // strips it anyway. The full Cloudflare settings record is in the owner's
+  // private workspace.
   {
     key: "Strict-Transport-Security",
     value: "max-age=63072000; includeSubDomains",
@@ -82,36 +83,18 @@ const SECURITY_HEADERS = [
 ];
 
 // ---------------------------------------------------------------------------
-// Domain seam — legacy redirects to capucor.app (the old client portal)
+// Host redirects — www.capucor.com → capucor.com
 // ---------------------------------------------------------------------------
-// THIS WORKER SERVES capucor.com AND www ONLY. capucor.app is a different
-// Worker; do not add capucor.app→capucor.com rules here — they would be dead
-// code on a hostname this Worker never sees.
-//
-// What remains is one-directional and LEGACY, kept until os-sunset: someone
-// asks capucor.com for an old portal path, we send them across. At os-sunset
-// APP_PATHS, /client-portal and siteConfig.appUrl go together. Host matching uses `has: [{ type: "host" }]`, which keeps
-// this in the Next routing layer — deliberately avoiding a middleware.ts, since
-// OpenNext bundling is the fragile part of this stack (see AGENTS.md).
+// The old portal paths (/portal, /login, /internal, /onboarding, /client-portal)
+// redirected to capucor.app until the portal was retired (2026-12-22); they are
+// plain 404s now. ⛔ Never point a path here at capucor.app again: that domain
+// redirects to this one, so it would loop. Host matching uses
+// `has: [{ type: "host" }]`, which keeps this in the Next routing layer —
+// deliberately avoiding a middleware.ts, since OpenNext bundling is the fragile
+// part of this stack (see AGENTS.md).
 const MARKETING_ORIGIN = "https://capucor.com";
-const APP_ORIGIN = "https://capucor.app";
 
 const MARKETING_HOST = "capucor.com";
-
-// Old portal paths. Reached on capucor.com → bounce to capucor.app.
-// Auth is here because a session cookie set on one eTLD+1 can never be read
-// from the other, so login has to live on the domain that needs the session.
-// These paths no longer exist in this repo at all — the redirect is the only
-// thing standing between an old bookmark and a 404.
-const APP_PATHS = [
-  "/portal",
-  "/portal/:path*",
-  "/internal",
-  "/internal/:path*",
-  "/login",
-  "/login/:path*",
-  "/onboarding",
-];
 
 // Note there is deliberately NO /api/* rule. A 301 on a POST downgrades it to
 // GET and drops the body. This repo's API is now single-host (capucor.com), so
@@ -140,13 +123,6 @@ const hostRedirects = [
     destination: `${MARKETING_ORIGIN}/:path*`,
     permanent: true,
   },
-  // Capucor OS paths asked for on the marketing domain.
-  ...APP_PATHS.map((source) => ({
-    source,
-    has: [{ type: "host" as const, value: MARKETING_HOST }],
-    destination: `${APP_ORIGIN}${source}`,
-    permanent: true,
-  })),
 ];
 
 // ---------------------------------------------------------------------------
@@ -234,24 +210,13 @@ const nextConfig: NextConfig = {
         has: [{ type: "host" as const, value: INTERNAL_HOST }],
         headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }],
       },
-      // No capucor.app noindex rule here — this Worker does not answer on
-      // that hostname, so a rule here could never fire. capucor.com is the indexable domain by design.
     ];
   },
   async rewrites() {
     return { beforeFiles: internalRewrites, afterFiles: [], fallback: [] };
   },
   async redirects() {
-    return [
-      ...hostRedirects,
-      {
-        // Legacy public path. Absolute, because the portal it points at is on
-        // the other domain and in the other repo.
-        source: "/client-portal",
-        destination: `${APP_ORIGIN}/portal`,
-        permanent: true,
-      },
-    ];
+    return hostRedirects;
   },
 };
 
