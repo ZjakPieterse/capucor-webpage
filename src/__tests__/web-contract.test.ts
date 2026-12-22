@@ -4,8 +4,8 @@
  * The manifest is contracts/web-contract.json. Since web-standalone phase 2
  * (2026-10-07) it is web-owned and compares nothing with another repo: pricing,
  * tiers, db.ts and the rest are this repo's own files. What stays is what still
- * protects this repo alone — exact runtime pins, the redirect table, two
- * written rules, schema ownership. Phase 3 (2026-10-07) deleted the two
+ * protects this repo alone — exact runtime pins, two written rules, schema
+ * ownership (redirects: redirects.test.ts). Phase 3 (2026-10-07) deleted the two
  * temporary entries, the provisioning RPC boundary and the messages.mjs freeze.
  */
 import { existsSync, readFileSync } from 'node:fs';
@@ -49,32 +49,6 @@ describe('pinned dependencies', () => {
     // ci` rejecting the lockfile outright rather than anything readable.
     for (const v of versions) expect(v).toBe(want);
   });
-});
-
-describe('the redirect table this repo owns', () => {
-  const config = read(contract.routeSeam.file);
-  const spec = contract.routeSeam;
-
-  it(`still declares ${spec.listName}`, () => {
-    expect(config).toMatch(new RegExp(`const ${spec.listName}\\s*=\\s*\\[`));
-  });
-
-  for (const path of spec.mustContain) {
-    it(`keeps "${path}" in ${spec.listName}`, () => {
-      const list = config.match(new RegExp(`const ${spec.listName}\\s*=\\s*\\[([\\s\\S]*?)\\]`))![1];
-      const entries = [...list.matchAll(/["'`]([^"'`]+)["'`]/g)].map((m) => m[1]);
-      // These routes do not exist in this repo at all. The redirect is the only
-      // thing between an old bookmark and a 404.
-      expect(entries).toContain(path);
-    });
-  }
-
-  for (const forbidden of spec.forbiddenSources) {
-    it(`declares no redirect from "${forbidden}"`, () => {
-      const escaped = forbidden.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-      expect(config, spec.forbiddenWhy).not.toMatch(new RegExp(`source:\\s*["'\`]${escaped}["'\`]`));
-    });
-  }
 });
 
 describe('written rules', () => {

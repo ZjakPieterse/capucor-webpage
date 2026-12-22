@@ -15,8 +15,9 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 > ⚠️ **Status 2026-10-07.** This repo is a stand-alone product: the site, the pricing calculator
 > and the whole proposal funnel (web-standalone, 2026-10-07). Planning, decisions and cross-product
-> brand/voice knowledge live in the owner's private workspace. `capucor-docs` is archived
-> (read-only); paths into it that remain in these docs are historical references, not live rules.
+> brand/voice knowledge live in the owner's private workspace. `capucor-docs`
+> and `capucor-os` are retired; mentions that remain in these docs are history, not live rules. ADRs
+> 0003 and 0010, cited by the workflows, are kept in that workspace.
 
 # Capucor Web — Project Reference
 
@@ -78,12 +79,12 @@ advisories). Add a component with `npx shadcn@latest add`; never reinstall the p
 
 ## Domain seam — capucor.com only
 
-The only things still pointing at capucor.app (the legacy portal) are the `APP_PATHS` redirects in
-`next.config.ts`, kept until os-sunset. Nothing else here reads, writes or links it.
+The client portal on capucor.app was retired on 2026-12-22; its domain redirects here, so ⛔ never
+add a redirect or link to capucor.app (it would loop).
 
 - **Signing stops at `signed` + the signed PDF in Drive:** pdf → client email (signed PDF
   attached) → owner email (Drive link). Nothing here writes a portal table.
-- **Web contract** — exact version pins, the redirect table and rule wording live in
+- **Web contract** — exact version pins and rule wording live in
   `contracts/web-contract.json`, checked by `npm test`.
 - **Scheduled workflows** — retention prune (leads, unsigned proposals, data requests, email records; `src/lib/retention.ts`) and proposal expiry (daily), renewal reminders (day 7 and 14, `cron-renewal-reminders.yml`, `src/lib/renewalReminders.ts`), retries (every ten minutes in
   weekday business hours, hourly otherwise) via `cron-reconcile-deliveries.yml`, which rebuilds

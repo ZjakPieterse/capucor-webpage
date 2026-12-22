@@ -94,7 +94,6 @@ export const SYNTHETIC_ENV = Object.freeze({
   CAPUCOR_RELEASE: '0ff11e0ff11e0ff11e0ff11e0ff11e0ff11e0ff1',
   NEXT_PUBLIC_SUPABASE_URL: 'https://offline-build-placeholder.supabase.invalid',
   NEXT_PUBLIC_SUPABASE_ANON_KEY: 'offline-build-placeholder-anon-key',
-  NEXT_PUBLIC_APP_URL: 'https://offline-build-placeholder.invalid',
   NEXT_PUBLIC_BOOKING_URL: 'https://offline-build-placeholder.invalid/book',
 });
 

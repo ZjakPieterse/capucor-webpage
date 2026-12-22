@@ -1,15 +1,7 @@
 // capucor.com is this site: landing, service pages, pricing calculator and the
 // sales funnel through proposal signing. Everything indexable and every
 // canonical URL uses MARKETING_URL.
-//
-// APP_URL is the legacy client portal (capucor.app). Nothing links it since the
-// Navbar's Client Portal link went (2026-10-08); it is kept until os-sunset,
-// the same lifetime as the /portal, /login, /internal redirects in
-// next.config.ts. Do not add a consumer: no email, signing page or API here
-// links or calls capucor.app.
-// See "Domain seam" in AGENTS.md.
 const MARKETING_URL = process.env.NEXT_PUBLIC_MARKETING_URL ?? 'https://capucor.com';
-const APP_URL = process.env.NEXT_PUBLIC_APP_URL ?? 'https://capucor.app';
 
 export const siteConfig = {
   name: 'Capucor Business Solutions',
@@ -17,8 +9,6 @@ export const siteConfig = {
     'Monthly accounting, bookkeeping, payroll and SARS work for owner-run South African businesses with staff. One fixed monthly subscription, run in Xero.',
   // Public site: canonicals, sitemap, OG tags, proposal + POPIA email links.
   marketingUrl: MARKETING_URL,
-  // Legacy client portal: unused, kept until os-sunset.
-  appUrl: APP_URL,
   ogImage: '/api/og',
   // Email senders. The domain (capucor.com) must be verified in Resend before
   // any of these will deliver. Resend only needs the DOMAIN verified, not a

@@ -1,8 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import nextConfig from '../../next.config';
 
-// The legacy redirects (capucor.com → capucor.app, kept until os-sunset) had NO
-// test at all until 2026-08-03. The table has no type-level guard and no runtime consumer that
+// The redirect table had NO test at all until 2026-08-03. It has no type-level guard and no runtime consumer that
 // fails loudly, so these assertions are the only thing between an edit and a
 // silently broken production route. The gap was not theoretical: the www→apex
 // rule shipped a live 404 on https://www.capucor.com/ (see below).
@@ -10,7 +9,6 @@ import nextConfig from '../../next.config';
 // Every case is a real failure mode, not a restatement of the config.
 
 const MARKETING_HOST = 'capucor.com';
-const APP_ORIGIN = 'https://capucor.app';
 
 type Redirect = Awaited<ReturnType<NonNullable<typeof nextConfig.redirects>>>[number];
 
@@ -47,30 +45,12 @@ describe('capucor.com redirect table', () => {
     expect(wwwRules.indexOf(root!)).toBeLessThan(wwwRules.indexOf(rest!));
   });
 
-  it('sends every OS path to capucor.app', async () => {
-    // These routes no longer exist in this repo at all (Phase 3 deleted them),
-    // so the redirect is the only thing between an old bookmark and a 404.
-    const rules = await getRedirects();
-    for (const path of ['/portal', '/internal', '/login', '/onboarding']) {
-      const rule = rules.find((r) => r.source === path && hostOf(r) === MARKETING_HOST);
-      expect(rule, `${path} is missing from APP_PATHS`).toBeDefined();
-      expect(rule!.destination).toBe(`${APP_ORIGIN}${path}`);
+  it('sends nothing to capucor.app', async () => {
+    // The portal was retired 2026-12-22 and capucor.app redirects here, so a
+    // rule pointing back at it is an infinite loop.
+    for (const rule of await getRedirects()) {
+      expect(rule.destination, `${rule.source} loops`).not.toContain('capucor.app');
     }
-  });
-
-  it('carries sub-paths across too', async () => {
-    // /portal alone is not enough — /portal/billing must cross as well.
-    const rules = await getRedirects();
-    for (const path of ['/portal/:path*', '/internal/:path*', '/login/:path*']) {
-      const rule = rules.find((r) => r.source === path && hostOf(r) === MARKETING_HOST);
-      expect(rule, `${path} is missing from APP_PATHS`).toBeDefined();
-    }
-  });
-
-  it('keeps the legacy /client-portal path pointing at the real portal', async () => {
-    const rule = (await getRedirects()).find((r) => r.source === '/client-portal');
-    expect(rule).toBeDefined();
-    expect(rule!.destination).toBe(`${APP_ORIGIN}/portal`);
   });
 
   it('never redirects /api', async () => {
@@ -106,9 +86,8 @@ describe('capucor.com redirect table', () => {
   });
 
   it('keeps /proposal on this domain', async () => {
-    // The signing document lives here. A rule sending it to capucor.app would
-    // break every outstanding proposal link, and capucor.app bounces it back —
-    // an infinite redirect.
+    // The signing document lives here. A rule moving it would break
+    // every outstanding proposal link.
     for (const rule of await getRedirects()) {
       expect(rule.source.startsWith('/proposal'), `${rule.source} moves the signing document`).toBe(
         false

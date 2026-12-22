@@ -35,7 +35,7 @@ cp .env.example .env.local
 | `RESEND_API_KEY` | Resend dashboard. Optional locally (delivery reports `pending` and link-bearing routes log their URL); required in production. |
 | `OWNER_NOTIFICATION_EMAIL` | e.g. `zjak@capucor.com` |
 | `NEXT_PUBLIC_BOOKING_URL` | Your booking/calendar link (falls back to Google Calendar URL if absent) |
-| `NEXT_PUBLIC_MARKETING_URL` / `NEXT_PUBLIC_APP_URL` | Optional. Defaults are the production values (`https://capucor.com` / `https://capucor.app`) — override only for a staging host. `NEXT_PUBLIC_APP_URL` feeds `siteConfig.appUrl`, unused since the header's Client Portal link was removed (2026-10-08) |
+| `NEXT_PUBLIC_MARKETING_URL` | Optional. Defaults to the production value (`https://capucor.com`) — override only for a staging host |
 | `CF_ACCESS_TEAM_DOMAIN` / `CF_ACCESS_AUD` | internal.capucor.com only. The team domain (`<team>.cloudflareaccess.com`) is shown in Zero Trust → Settings; the Access application's Overview shows its Application Audience (AUD) tag. Set on the Worker as type **Secret** (Settings → Variables and Secrets): `wrangler deploy` removes dashboard plain-text variables that are not in `wrangler.jsonc`, and this repo keeps them out of it. Unset → every internal page 403s; the public site is unaffected |
 | `CF_ACCESS_CERTS_URL` | Local preview only: a JWKS URL to use instead of the team's. Honoured only under `next dev` (`NODE_ENV=development`); never set it on the Worker |
 | `APPS_SCRIPT_PDF_URL` / `APPS_SCRIPT_PDF_SECRET` | Signed-proposal PDF archival (PR10/PH-06). Apps Script web-app `/exec` URL + its shared secret. Archival does not run until both are set. See `scripts/apps-script/README.md` |
@@ -107,8 +107,7 @@ marketing chrome by design).
   chrome, noindex. Every page and layout calls `requireInternalPage()`; see
   [`domain-seam.md`](domain-seam.md#internalcapucorcom--the-staff-only-host).
 
-There are no `(app)` or `portal/` route groups here (removed 2026-08-02), and `/internal` still
-redirects to capucor.app on capucor.com. Three route groups: `(site)`, the bare `proposal/` and
+There are no `(app)` or `portal/` route groups here (removed 2026-08-02). Three route groups: `(site)`, the bare `proposal/` and
 `(internal)`.
 
 ## Maintenance & self-review

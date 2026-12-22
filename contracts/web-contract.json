@@ -12,12 +12,15 @@
     "`frozenUntilPhase3`: signing no longer provisions capucor.app, and failed sends",
     "are retried by this repo's own cron-reconcile-deliveries.yml.",
     "",
+    "2026-12-22 removed the redirect table (`routeSeam`): the portal is retired and no",
+    "path here goes to capucor.app. `redirects.test.ts` guards what is left.",
+    "",
     "2026-10-08 removed the watchdog (scheduledWorkflows, deployDrift, ciSilence):",
     "GitHub already emails on a failed cron or deploy, and its push-time checks",
     "were mostly false alarms. A cron that stops silently is the accepted residual."
   ],
   "version": 2,
-  "lastReviewed": "2026-10-26",
+  "lastReviewed": "2026-12-22",
   "coupledDependencies": {
     "why": "Next, OpenNext and Wrangler are a runtime TRIPLE, not three independent packages: OpenNext 1.20.13 requires Next >=16.4.1 AND wrangler ^4.148.0, and moving one side alone can make a clean install select an adapter whose peer range the app does not satisfy. React, supabase-js and resend are pinned for the same reason: a range lets a clean install pick a runtime nobody has built against. All are pinned EXACT (no caret) on purpose — PH-01 pinned them after an unverified runtime pair shipped. ⚠️ THE PEER RANGES ARE NOW TIGHTER IN BOTH DIRECTIONS THAN THEY WERE AT 1.20.2, so the triple is less separable than it used to be: 1.20.2 accepted wrangler ^4.86.0, releases 1.20.3–1.20.9 named ^4.125.0 and 1.20.10 onward name ^4.148.0. ⛔ An open-ended Next range is NOT proof of support: Next 16.4.1 on OpenNext 1.20.8 (>=16.3.8) built cleanly and crashed every route in production on 2026-10-26; Next 16.4 support first shipped in 1.20.12. Bumping wrangler for a security fix therefore drags OpenNext, and OpenNext drags Next. That is the whole reason AE-04 moved four packages to close alerts against two.",
     "exact": {
@@ -43,28 +46,6 @@
         ".github/workflows/ci.yml"
       ]
     }
-  },
-  "routeSeam": {
-    "why": "capucor.com bounces old portal paths to capucor.app until os-sunset. A path dropped from the list turns an old bookmark or an already-sent email link into a 404.",
-    "file": "next.config.ts",
-    "listName": "APP_PATHS",
-    "mustContain": [
-      "/portal",
-      "/portal/:path*",
-      "/internal",
-      "/internal/:path*",
-      "/login",
-      "/login/:path*",
-      "/onboarding"
-    ],
-    "forbiddenSources": [
-      "/api",
-      "/api/:path*",
-      "/api/(.*)",
-      "/_next/:path*",
-      "/brand/:path*"
-    ],
-    "forbiddenWhy": "A 301 on a POST downgrades it to GET and drops the body. Redirecting /_next or /brand off capucor.app strips the CSS and logo from every portal page — which is why the lists are explicit rather than a negative-lookahead catch-all."
   },
   "rules": [
     {
