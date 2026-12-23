@@ -5,6 +5,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { Resend } from 'resend';
 import type { Database } from '@/types/db';
 
 vi.mock('server-only', () => ({}));
@@ -25,6 +26,7 @@ import {
   Postgrest,
   READ_RETRY_PAUSES_MS,
   buildDeliveryMessage,
+  isAmbiguousOutsideProviderWindow,
   reconcileFulfilmentOne,
   reconcileOne,
   runOnce,
@@ -447,6 +449,43 @@ describe('email retries', () => {
       fetchMock.mockImplementation(async () => new Response('{}', { status: 400 }));
       await expectPermanent(sourceDb(), due);
       await expectPermanent(fakeDb({ one: vi.fn(async () => null) }), due); // reading null.token: a TypeError
+    });
+  });
+
+  // The guard against a second delivery once Resend has forgotten the key.
+  describe('an earlier send whose outcome is unknown', () => {
+    const dayOld = new Date(Date.now() - 24 * 60 * 60_000).toISOString();
+
+    it('covers what the Resend SDK reports when the first send loses its connection', async () => {
+      fetchMock.mockImplementation(async () => { throw new TypeError('fetch failed'); });
+      vi.spyOn(console, 'error').mockImplementation(() => {});
+      const { error } = await new Resend('re_test').emails.send({ from: 'a@example.com', to: 'b@example.com', subject: 's', text: 't' });
+      vi.mocked(console.error).mockRestore();
+      const row = { ...due, last_error_code: error?.name };
+      expect(isAmbiguousOutsideProviderWindow(row)).toBe(false);
+      expect(isAmbiguousOutsideProviderWindow({ ...row, created_at: dayOld })).toBe(true);
+
+      fetchMock.mockClear();
+      expect(await reconcileOne(fakeDb(), { ...row, created_at: dayOld }, config, new Date().toISOString())).toBe('permanently_failed');
+      expect(fetchMock).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ['an unknown outcome', { last_error_code: 'transport_error' }, 'transport_error', 'rate_limit_exceeded: Slow down'],
+      ['a stale claim', { status: 'processing', last_error_code: null }, 'timeout', 'rate_limit_exceeded: Slow down'],
+      ['no unknown send', { last_error_code: 'source_read_failed' }, 'rate_limit_exceeded', 'Slow down'],
+    ])('is not overwritten by a later refusal: %s', async (_name, prior, code, message) => {
+      fetchMock.mockImplementation(async (url: string) =>
+        url === PDF_FILE_URL
+          ? new Response(JSON.stringify({ ok: true, contentBase64: PDF_BASE64 }), { status: 200 })
+          : new Response(JSON.stringify({ name: 'rate_limit_exceeded', message: 'Slow down' }), { status: 429 }),
+      );
+      const db = fakeDb();
+      expect(await reconcileOne(db, { ...due, ...prior }, config, new Date().toISOString())).toBe('retry_scheduled');
+      expect(db.finishDelivery).toHaveBeenCalledWith(
+        expect.anything(), expect.any(String),
+        expect.objectContaining({ last_error_code: code, last_error_message: message }),
+      );
     });
   });
 
