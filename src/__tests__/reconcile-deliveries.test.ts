@@ -544,6 +544,17 @@ describe('reads around the work survive a hiccup', () => {
     await pass;
   });
 
+  it('keeps the database error code, never the detail, in the final error', async () => {
+    fetchMock.mockImplementation(async () =>
+      new Response(JSON.stringify({ code: '57014', message: 'pat@example.com' }), { status: 500 }),
+    );
+    const read = expect(realDb().request('email_deliveries', { retryRead: true })).rejects.toThrow(
+      `PostgREST GET email_deliveries failed ${tries} times (last: 500 57014).`,
+    );
+    await vi.runAllTimersAsync();
+    await read;
+  });
+
   it('does not repeat a bad query, an unmarked read, a write or an RPC', async () => {
     fetchMock.mockImplementation(async () => new Response('{}', { status: 400 }));
     await expect(realDb().request('email_deliveries', { retryRead: true })).rejects.toThrow('(400)');

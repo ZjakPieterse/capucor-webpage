@@ -189,8 +189,10 @@ export class Postgrest {
         return await this.requestOnce(table, options);
       } catch (error) {
         if (!isTransientReadError(error)) throw error;
-        // Table and reason only: this log is public.
-        const reason = error.status ?? error.name;
+        // Table, status and error code or name only: this log is public.
+        const reason = error.status
+          ? [error.status, error.code].filter(Boolean).join(' ')
+          : error.name;
         const pause = READ_RETRY_PAUSES_MS[attempt];
         if (pause === undefined) {
           throw new Error(
@@ -231,6 +233,7 @@ export class Postgrest {
         `PostgREST ${method} ${table} failed (${response.status}${code ? ` ${code}` : ''}).`,
       );
       error.status = response.status;
+      error.code = code;
       throw error;
     }
     if (response.status === 204) return [];
