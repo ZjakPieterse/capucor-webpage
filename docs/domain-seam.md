@@ -113,7 +113,8 @@ This repo runs four scheduled workflows — the POPIA retention prune (daily; le
 day 14 of every open renewal, each sent once, see `src/lib/renewalReminders.ts`) and the fulfilment/email retry runner (`cron-reconcile-deliveries.yml`, every ten
 minutes in weekday business hours and hourly otherwise; see the email section below). GitHub
 emails the owner when a run fails. The retry runner's reads of what is due and what is on record are
-tried three times (a `::warning::` in the log each time) before the run fails.
+tried three times (a `::warning::` in the log each time) before the run fails. A read that fails while
+an email is being rebuilt reschedules that email (six attempts in all), like a provider failure.
 
 - ⚠️ **No watchdog: a cron that stops silently is not detected, with one exception below.** The
   watchdog (`watchdog.yml`, with its cron, deploy-drift and CI-silence checks) was removed on

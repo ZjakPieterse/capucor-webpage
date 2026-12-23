@@ -393,6 +393,63 @@ describe('email retries', () => {
     vi.mocked(console.log).mockRestore();
   });
 
+  // A database hiccup during the rebuild used to lose the email for good (2026-12-23).
+  describe('when the source cannot be read', () => {
+    const sourceDb = () => {
+      const real = new Postgrest('https://example.supabase.co', 'key');
+      return fakeDb({ one: vi.fn(real.one.bind(real)) });
+    };
+    const drop = async () => { throw new TypeError('fetch failed'); };
+    const run = (db: ReturnType<typeof fakeDb>, row: Row) =>
+      reconcileOne(db, row, config, new Date().toISOString());
+
+    it.each([
+      ['a timeout', async () => { throw new DOMException('Timed out', 'TimeoutError'); }],
+      ['a dropped connection', drop],
+      ['a 503', async () => new Response('{}', { status: 503 })],
+    ])('schedules another try after %s, sending nothing', async (_name, hiccup) => {
+      fetchMock.mockImplementation(hiccup);
+      const db = sourceDb();
+      expect(await run(db, due)).toBe('retry_scheduled');
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+      const [, , values] = db.finishDelivery.mock.calls[0] as unknown as [Row, string, Row];
+      expect(values).toMatchObject({
+        status: 'retry_scheduled',
+        failed_at: null,
+        last_error_code: 'source_read_failed',
+        lease_token: null,
+      });
+      expect(new Date(String(values.next_attempt_at)).getTime()).toBeGreaterThan(Date.now());
+    });
+
+    it.each([
+      ['keeps an unknown send outcome', { last_error_code: 'transport_error' }, 'transport_error'],
+      ['records one for a stale claim', { status: 'processing', last_error_code: null }, 'timeout'],
+    ])('%s, so the key window still guards against a second delivery', async (_name, prior, code) => {
+      fetchMock.mockImplementation(drop);
+      const db = sourceDb();
+      expect(await run(db, { ...due, ...prior })).toBe('retry_scheduled');
+      expect(db.finishDelivery).toHaveBeenCalledWith(
+        expect.anything(), expect.any(String), expect.objectContaining({ last_error_code: code }),
+      );
+    });
+
+    it('gives up on the last attempt, on a bad query and on a bug in our own code', async () => {
+      const expectPermanent = async (db: ReturnType<typeof fakeDb>, row: Row) => {
+        expect(await run(db, row)).toBe('permanently_failed');
+        expect(db.finishDelivery).toHaveBeenCalledWith(
+          expect.anything(), expect.any(String),
+          expect.objectContaining({ status: 'permanently_failed', last_error_code: 'message_rebuild_failed' }),
+        );
+      };
+      fetchMock.mockImplementation(drop);
+      await expectPermanent(sourceDb(), { ...due, attempt_count: 5 });
+      fetchMock.mockImplementation(async () => new Response('{}', { status: 400 }));
+      await expectPermanent(sourceDb(), due);
+      await expectPermanent(fakeDb({ one: vi.fn(async () => null) }), due); // reading null.token: a TypeError
+    });
+  });
+
   it('fails the sixth attempt permanently without calling the provider', async () => {
     const db = fakeDb();
     const outcome = await reconcileOne(db, { ...due, attempt_count: 6 }, config, new Date().toISOString());

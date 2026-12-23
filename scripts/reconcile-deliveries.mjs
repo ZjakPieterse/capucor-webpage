@@ -151,14 +151,18 @@ export function isRetryableProviderResponse(status, code) {
 }
 
 // A timeout, a dropped connection or a temporary server answer; never a 4xx
-// such as a bad query, which would fail the same way again.
+// such as a bad query, which would fail the same way again. `transport` is set
+// where the request is made, so a TypeError from a bug in our own code does not
+// pass for a dropped connection.
 function isTransientReadError(error) {
   return (
-    error?.name === 'TimeoutError' ||
-    error instanceof TypeError ||
-    error?.status === 429 ||
-    error?.status >= 500
+    error?.transport === true || error?.status === 429 || error?.status >= 500
   );
+}
+
+function markTransport(error) {
+  error.transport = true;
+  throw error;
 }
 
 export class Postgrest {
@@ -219,7 +223,7 @@ export class Postgrest {
       headers: { ...this.headers, ...(prefer ? { Prefer: prefer } : {}) },
       body: body === undefined ? undefined : JSON.stringify(body),
       signal: AbortSignal.timeout(PROVIDER_TIMEOUT_MS),
-    });
+    }).catch(markTransport);
     if (!response.ok) {
       // The status and PostgREST/Postgres error code only: a constraint error's
       // detail can quote the failing row, and this message can reach a public log.
@@ -237,7 +241,7 @@ export class Postgrest {
       throw error;
     }
     if (response.status === 204) return [];
-    const text = await response.text();
+    const text = await response.text().catch(markTransport);
     return text ? JSON.parse(text) : [];
   }
 
@@ -1105,6 +1109,14 @@ async function syncFulfilment(db, row) {
   await db.rpc('sync_proposal_fulfilment_email', { p_delivery_id: row.id });
 }
 
+// ⚠️ An earlier attempt may have reached Resend with its outcome unknown. That
+// must stay on the row: isAmbiguousOutsideProviderWindow reads it to stop a
+// second delivery once Resend has forgotten the key.
+function rebuildRetryCode(row) {
+  if (AMBIGUOUS_CODES.has(row.last_error_code)) return row.last_error_code;
+  return row.status === 'processing' ? 'timeout' : 'source_read_failed';
+}
+
 export async function reconcileOne(db, row, config, dueAt) {
   if (RETIRED_EVENTS.has(row.event_type)) {
     const closed = await permanentlyFail(
@@ -1145,6 +1157,23 @@ export async function reconcileOne(db, row, config, dueAt) {
   try {
     message = await buildDeliveryMessage(claimed.row, db, config);
   } catch (error) {
+    // The database hiccuped while the source was being read; nothing was sent
+    // in this attempt, so try again later like a provider failure.
+    if (
+      isTransientReadError(error) &&
+      claimed.row.attempt_count < MAX_ATTEMPTS
+    ) {
+      const rows = await db.finishDelivery(claimed.row, claimed.leaseToken, {
+        status: 'retry_scheduled',
+        failed_at: null,
+        last_error_code: rebuildRetryCode(row),
+        last_error_message: truncate(`Source read failed: ${error.message}`),
+        next_attempt_at: retryAt(claimed.row.attempt_count),
+        lease_token: null,
+        lease_expires_at: null,
+      });
+      return rows.length === 1 ? 'retry_scheduled' : 'lost_claim';
+    }
     const code =
       error instanceof PermanentDeliveryError
         ? error.code
