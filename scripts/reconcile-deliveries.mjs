@@ -58,6 +58,9 @@ import { answeredBySibling, reminderStageForEvent } from '../src/lib/renewals.ts
 export const MAX_ATTEMPTS = 6;
 export const LEASE_MS = 60_000;
 export const PROVIDER_TIMEOUT_MS = 8_000;
+// Pauses before the second and third try of a read made with `retryRead`. One
+// slow Supabase answer used to end the run and email the owner (2026-12-23).
+export const READ_RETRY_PAUSES_MS = [2_000, 5_000];
 export const AMBIGUOUS_WINDOW_MS = 23 * 60 * 60 * 1000;
 export const MAX_FULFILMENT_STAGE_ATTEMPTS = 6;
 // The two PDF bridges wait on the Worker, which waits on the Apps Script, so
@@ -147,6 +150,17 @@ export function isRetryableProviderResponse(status, code) {
   );
 }
 
+// A timeout, a dropped connection or a temporary server answer; never a 4xx
+// such as a bad query, which would fail the same way again.
+function isTransientReadError(error) {
+  return (
+    error?.name === 'TimeoutError' ||
+    error instanceof TypeError ||
+    error?.status === 429 ||
+    error?.status >= 500
+  );
+}
+
 export class Postgrest {
   constructor(baseUrl, serviceKey) {
     this.baseUrl = baseUrl.replace(/\/$/, '');
@@ -158,7 +172,41 @@ export class Postgrest {
     };
   }
 
-  async request(table, { method = 'GET', params = {}, body, prefer } = {}) {
+  // `retryRead` is only for the reads around the work (what is due, what is on
+  // record). Never pass it while a lease is held: three 8-second tries could
+  // outlive the 60-second lease. Writes and RPCs are never repeated here.
+  /**
+   * @param {string} table
+   * @param {{ method?: string, params?: Record<string, unknown>, body?: unknown, prefer?: string, retryRead?: boolean }} [options]
+   */
+  async request(table, { method = 'GET', params, body, prefer, retryRead = false } = {}) {
+    const options = { method, params, body, prefer };
+    if (!retryRead) return this.requestOnce(table, options);
+    if (method !== 'GET')
+      throw new Error('retryRead is for GET requests only.');
+    for (let attempt = 0; ; attempt += 1) {
+      try {
+        return await this.requestOnce(table, options);
+      } catch (error) {
+        if (!isTransientReadError(error)) throw error;
+        // Table and reason only: this log is public.
+        const reason = error.status ?? error.name;
+        const pause = READ_RETRY_PAUSES_MS[attempt];
+        if (pause === undefined) {
+          throw new Error(
+            `PostgREST GET ${table} failed ${attempt + 1} times (last: ${reason}).`,
+            { cause: error },
+          );
+        }
+        console.log(
+          `::warning::PostgREST GET ${table} try ${attempt + 1} failed (${reason}); trying again.`,
+        );
+        await new Promise((resolve) => setTimeout(resolve, pause));
+      }
+    }
+  }
+
+  async requestOnce(table, { method = 'GET', params = {}, body, prefer } = {}) {
     const url = new URL(`${this.baseUrl}/rest/v1/${table}`);
     for (const [key, value] of Object.entries(params)) {
       if (value !== undefined && value !== null)
@@ -179,9 +227,11 @@ export class Postgrest {
       } catch {
         code = '';
       }
-      throw new Error(
+      const error = new Error(
         `PostgREST ${method} ${table} failed (${response.status}${code ? ` ${code}` : ''}).`,
       );
+      error.status = response.status;
+      throw error;
     }
     if (response.status === 204) return [];
     const text = await response.text();
@@ -215,8 +265,9 @@ export class Postgrest {
     return rows[0] ?? null;
   }
 
-  async deliveries(params) {
+  async deliveries(params, { retryRead = false } = {}) {
     return this.request('email_deliveries', {
+      retryRead,
       params: { select: '*', ...params },
     });
   }
@@ -601,6 +652,7 @@ export async function reconcileFulfilmentOne(db, proposalId, config) {
 async function dueFulfilments(db, nowIso) {
   const [scheduled, stale] = await Promise.all([
     db.request('proposal_fulfilment', {
+      retryRead: true,
       params: {
         select: 'proposal_id,created_at',
         completed_at: 'is.null',
@@ -611,6 +663,7 @@ async function dueFulfilments(db, nowIso) {
       },
     }),
     db.request('proposal_fulfilment', {
+      retryRead: true,
       params: {
         select: 'proposal_id,created_at',
         completed_at: 'is.null',
@@ -1188,14 +1241,14 @@ async function dueDeliveries(db, nowIso) {
       next_attempt_at: `lte.${nowIso}`,
       order: 'created_at.asc',
       limit: MAX_BATCH,
-    }),
+    }, { retryRead: true }),
     db.deliveries({
       source_type: sources,
       status: 'eq.processing',
       lease_expires_at: `lte.${nowIso}`,
       order: 'created_at.asc',
       limit: MAX_BATCH,
-    }),
+    }, { retryRead: true }),
   ]);
   return [...scheduled, ...stale]
     .sort((left, right) => left.created_at.localeCompare(right.created_at))
@@ -1276,8 +1329,9 @@ async function main() {
       or: `(last_error_code.is.null,last_error_code.not.in.(${[...CLOSED_CODES].join(',')}))`,
       order: 'failed_at.asc',
       limit: 100,
-    }),
+    }, { retryRead: true }),
     db.request('proposal_fulfilment', {
+      retryRead: true,
       params: {
         select: 'proposal_id,last_error_stage,last_error_code',
         // A closed email (retired event, voided proposal) is synced onto its

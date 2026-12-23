@@ -23,6 +23,7 @@ import { processProposalFulfilment } from '@/lib/portal/fulfilment';
 import {
   FUNNEL_SOURCES,
   Postgrest,
+  READ_RETRY_PAUSES_MS,
   buildDeliveryMessage,
   reconcileFulfilmentOne,
   reconcileOne,
@@ -497,5 +498,69 @@ describe('PostgREST errors', () => {
     await expect(db.request('email_deliveries')).rejects.toThrow('PostgREST GET email_deliveries failed (400 23514).');
     const [, init] = fetchMock.mock.calls[0];
     expect(init.headers).not.toHaveProperty('Authorization');
+  });
+});
+
+// One slow Supabase answer failed whole runs with nothing due (2026-12-23).
+describe('reads around the work survive a hiccup', () => {
+  const timeout = () => new DOMException('The operation was aborted due to timeout', 'TimeoutError');
+  const realDb = () => new Postgrest('https://example.supabase.co', 'key');
+  const tries = READ_RETRY_PAUSES_MS.length + 1;
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.spyOn(console, 'log').mockImplementation(() => {});
+    fetchMock.mockImplementation(async () => new Response('[]', { status: 200 }));
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
+
+  it.each([
+    ['a timeout', async () => { throw timeout(); }],
+    ['a dropped connection', async () => { throw new TypeError('fetch failed'); }],
+    ['a 503', async () => new Response('{}', { status: 503 })],
+  ])('a pass completes after %s on every due read', async (_name, hiccup) => {
+    const seen = new Set<string>();
+    fetchMock.mockImplementation(async (url: URL) => {
+      if (seen.has(String(url))) return new Response('[]', { status: 200 });
+      seen.add(String(url));
+      return hiccup();
+    });
+    const pass = runOnce(realDb(), config, () => {});
+    await vi.runAllTimersAsync();
+    await expect(pass).resolves.toMatchObject({ fulfilmentsDue: 0, deliveriesDue: 0, newPermanent: 0 });
+    expect(seen.size).toBe(4);
+    expect(fetchMock).toHaveBeenCalledTimes(8);
+  });
+
+  it('still fails the pass when the database stays down, naming the table', async () => {
+    fetchMock.mockImplementation(async () => { throw timeout(); });
+    const pass = expect(runOnce(realDb(), config, () => {})).rejects.toThrow(
+      `PostgREST GET proposal_fulfilment failed ${tries} times (last: TimeoutError).`,
+    );
+    await vi.runAllTimersAsync();
+    await pass;
+  });
+
+  it('does not repeat a bad query, an unmarked read, a write or an RPC', async () => {
+    fetchMock.mockImplementation(async () => new Response('{}', { status: 400 }));
+    await expect(realDb().request('email_deliveries', { retryRead: true })).rejects.toThrow('(400)');
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+
+    fetchMock.mockImplementation(async () => { throw timeout(); });
+    for (const call of [
+      () => realDb().one('proposals', PROPOSAL_ID),
+      () => realDb().request('email_deliveries', { method: 'POST', body: {} }),
+      () => realDb().rpc('claim_proposal_fulfilment_stage', {}),
+    ]) {
+      fetchMock.mockClear();
+      await expect(call()).rejects.toThrow('aborted due to timeout');
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+    }
+    await expect(
+      realDb().request('email_deliveries', { method: 'PATCH', retryRead: true }),
+    ).rejects.toThrow('GET requests only');
   });
 });
