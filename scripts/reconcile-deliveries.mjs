@@ -107,6 +107,9 @@ const AMBIGUOUS_CODES = new Set([
   'timeout',
   'transport_error',
   'invalid_provider_response',
+  // What the Resend SDK reports when the connection drops during the Worker's
+  // first send (src/lib/email/sendEmail.ts), or the answer is unreadable.
+  'application_error',
 ]);
 
 export class PermanentDeliveryError extends Error {
@@ -1112,9 +1115,9 @@ async function syncFulfilment(db, row) {
 // ⚠️ An earlier attempt may have reached Resend with its outcome unknown. That
 // must stay on the row: isAmbiguousOutsideProviderWindow reads it to stop a
 // second delivery once Resend has forgotten the key.
-function rebuildRetryCode(row) {
+function unknownSendCode(row) {
   if (AMBIGUOUS_CODES.has(row.last_error_code)) return row.last_error_code;
-  return row.status === 'processing' ? 'timeout' : 'source_read_failed';
+  return row.status === 'processing' ? 'timeout' : null;
 }
 
 export async function reconcileOne(db, row, config, dueAt) {
@@ -1166,7 +1169,7 @@ export async function reconcileOne(db, row, config, dueAt) {
       const rows = await db.finishDelivery(claimed.row, claimed.leaseToken, {
         status: 'retry_scheduled',
         failed_at: null,
-        last_error_code: rebuildRetryCode(row),
+        last_error_code: unknownSendCode(row) ?? 'source_read_failed',
         last_error_message: truncate(`Source read failed: ${error.message}`),
         next_attempt_at: retryAt(claimed.row.attempt_count),
         lease_token: null,
@@ -1250,11 +1253,15 @@ export async function reconcileOne(db, row, config, dueAt) {
 
   const permanent =
     !provider.retryable || claimed.row.attempt_count >= MAX_ATTEMPTS;
+  // A refusal now (e.g. a rate limit) says nothing about the earlier send.
+  const unknownSend = permanent ? null : unknownSendCode(row);
   const rows = await db.finishDelivery(claimed.row, claimed.leaseToken, {
     status: permanent ? 'permanently_failed' : 'retry_scheduled',
     failed_at: permanent ? new Date().toISOString() : null,
-    last_error_code: truncate(provider.code),
-    last_error_message: truncate(provider.message),
+    last_error_code: truncate(unknownSend ?? provider.code),
+    last_error_message: truncate(
+      unknownSend ? `${provider.code}: ${provider.message}` : provider.message,
+    ),
     next_attempt_at: retryAt(claimed.row.attempt_count),
     lease_token: null,
     lease_expires_at: null,
