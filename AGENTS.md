@@ -107,8 +107,8 @@ add a redirect or link to capucor.app (it would loop).
 
 ## Database (Supabase)
 
-One Supabase project, shared with the legacy portal. **This repo owns the sales-funnel schema**
-(since 2026-10-07); new funnel migrations go in [`supabase/migrations/`](supabase/migrations/)
+One Supabase project, and **this repo owns everything in it** (the retired portal's tables went in
+migration 011); new migrations go in [`supabase/migrations/`](supabase/migrations/)
 only. `000_baseline_funnel.sql` records the live starting state and is ⛔ **never applied**.
 `src/types/db.ts` is generated here (`npm run db:types`) after a migration is applied.
 

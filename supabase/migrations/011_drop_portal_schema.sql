@@ -10,7 +10,9 @@
 --     - 55 portal functions;
 --     - the 5 portal sign-in users in auth.users (identities and sessions cascade).
 --   Keeps the 12 tables and 11 functions docs/database.md lists as owned here,
---   set_updated_at() included. No kept row, price, function or grant changes.
+--   set_updated_at() included. The only stored value that goes from a kept table is
+--   client_org_id, set on 14 of the 49 proposals and read by nothing. No kept row is
+--   deleted, and no price, function or grant changes.
 --
 -- WHY. The portal was retired on 2026-12-22 and its Worker deleted on 2026-12-27.
 -- Nothing on capucor.com reads any of this: there is no sign-in on this site, and
@@ -231,4 +233,5 @@ commit;
 -- None in SQL: the tables and their rows are gone. Nothing on capucor.com needs
 -- them, so a site problem after this migration is not fixed by bringing them back.
 -- If a portal row is ever needed, read it from the backup taken just before the
--- run. The portal's own table definitions are in the owner's private archive.
+-- run (backups expire: 90 days as a workflow artifact, about 185 days in storage).
+-- The portal's own table definitions are in the owner's private archive.

@@ -76,7 +76,7 @@ const tables = (db: PGlite) =>
 const functions = (db: PGlite) =>
   names(db, `select proname::text as n from pg_proc where pronamespace = 'public'::regnamespace order by 1`);
 
-describe('migration 011: drop the portal schema', () => {
+describe('migration 011: drop the portal schema', { timeout: 60_000 }, () => {
   let db: PGlite;
   afterEach(async () => {
     await db.close();

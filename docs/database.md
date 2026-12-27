@@ -1,8 +1,7 @@
 # Database — the sales-funnel schema this repo owns
 
-> capucor.com shares **one Supabase project** with the legacy client portal. Since **2026-10-07**
-> (web-standalone, phase 1) **this repo owns the sales-funnel schema**; the portal's tables are not
-> this repo's and go at os-sunset.
+> capucor.com has **its own Supabase project**, and **this repo owns everything in it**. The retired
+> client portal shared the project until migration 011 dropped its tables, functions and users.
 > Picking the wrong Supabase client here causes silent data loss rather than an error.
 >
 > Canonical agent instructions: [`../AGENTS.md`](../AGENTS.md).
@@ -35,29 +34,14 @@ numbered migrations:
 | `007_annual_proposal_ref.sql` | Proposal references become `FT-YYYYMMNNNN` (Zjak, 2026-11-07): year and month in SA time, then a 4-digit count that runs for the whole **year** (restarts 1 January; never truncated past 9 999). New `proposal_ref_for(timestamptz)`; `next_proposal_ref()` calls it; yearly `'YYYY'` rows in `proposal_ref_counters`, seeded from this year's monthly counters. Old refs unchanged; nothing dropped. No code depends on it. | Applied 2026-11-07 (by Zjak; 2026 seeded at 40) |
 | `008_one_step_signing.sql` | One-step signing (proposal-journey M1, 2026-11-30): new `sign_proposal` RPC commits the signature in one transaction found by the proposal token (validates the choice against `options`, or the stored package when `options` is null; roll-forward, supersede, carries `verified_at` and `plan_root_id`; creates the fulfilment row). New `void_proposal` RPC (status `void`, re-instates a superseded plan). `proposals` gains `options`, `recommended_tier`, `issued_by`, `personal_note`, `verified_at`/`verified_by`, `plan_root_id` (backfilled; trigger on insert) and `voided_at`/`voided_by`/`void_reason`; `proposals_status_check` re-created with `void`. Keeps `commit_proposal_signature` and the confirm columns for the live Worker (dropped in M3). ⚠️ Apply **before** web PR 1 deploys, then `npm run db:types`. | Applied 2026-11-30 (by Zjak; verify: 10 columns, no row without a root, 1 chain, functions service-role only; `npm run db:types` matched the hand-patch exactly) |
 | `009_plan_settings.sql` | Review cadence (proposal-journey M2, PR 4): new `plan_settings` table keyed by `proposals.plan_root_id` (`cadence` annual/quarterly, `next_review_on`, `updated_at`/`updated_by`), RLS on, service-role only, cascade-deleted with its root. Defaults live in code (`src/lib/internal/planSettings.ts`): no row = annual, next 1 March; quarterly = signed + 3 months. Touches nothing else. ⚠️ Apply **before** web PR 4 deploys (Plans in force reads it), then `npm run db:types` (`src/types/db.ts` is hand-patched until then). | Applied 2026-12-01 (`db:types` matched) |
+| `011_drop_portal_schema.sql` | Removes the retired client portal (os-sunset): its 54 tables, 55 functions and sign-in users, plus `proposals.client_org_id` and the `internal_select_proposals` policy. Leaves the 12 tables and 11 functions owned here (`set_updated_at()` and `proposal_ref_for` included). Guarded: it refuses to run unless the database holds exactly the expected objects. ⛔ No SQL rollback; needs a fresh backup first. | NOT APPLIED YET |
 
 ⚠️ Since 004, deleting a proposal needs care (only the daily retention prune does, and it keeps every proposal a `plan_reviews` row points at; see `src/lib/retention.ts`): delete its `plan_reviews` rows
 first, and a client's review proposals before the plan they supersede. See 004's header.
 
-**Not owned here:** `client_orgs`, `client_org_members`, `subscriptions` and every other portal
-table; the RLS helpers `is_internal()` / `has_client_access()`; `tier_inclusions`.
-`testimonials` was adopted into the baseline on 2026-10-07: capucor.com is its only reader, and
-the portal's nightly backup still copies it until os-sunset.
-
-### Links across the line (until os-sunset)
-
-- `proposals.client_org_id` → `client_orgs(id)`. Written by `provision_from_signed_proposal`
-  until migration 001 dropped it; now unused, not dropped.
-- capucor-os also writes `email_deliveries` (`outbound_request_emails.delivery_id` points at it),
-  so a change to that table must not break capucor-os. This repo's retry runner claims only its
-  own sources (`lead`, `data_request`, `proposal`); capucor-os's rows (`request_email`,
-  `approval`) are never touched here, and since phase 3 nothing retries them.
-- `set_updated_at()` is shared with portal tables. Never drop or rename it from here.
-- The staff policy `internal_select_proposals` calls portal helpers. Drop it at os-sunset.
-- ⚠️ capucor-os's CI and deploys run a schema-drift check over its own old migrations. A migration
-  here that **drops a funnel column** (as `001` did) turns every capucor-os CI run and deploy red
-  until that column is added to `DROPPED_BY_CAPUCOR_WEBPAGE` in its
-  `scripts/check-schema-drift.mjs`. Tell Zjak in the hand-over when a migration drops a column.
+**Nothing else lives in this project.** Supabase Auth has no users and no sign-in page uses it;
+`internal.capucor.com` is behind Cloudflare Access. ⚠️ A rebuild from these files stops before 011:
+its guard refuses a database that never held the portal, so skip it.
 
 ## Writing a migration
 
@@ -97,8 +81,6 @@ not pinned or compared with another repository. After Zjak confirms a funnel mig
   takes precedence over the login; a stale one fails with `Unauthorized`.
 - ⚠️ If the CLI fails, the shell redirect still truncates `src/types/db.ts` and writes an error
   into it — restore it with `git checkout src/types/db.ts`.
-- The file covers the whole shared project, portal tables included, so a portal-side migration
-  also shows up in the next regeneration. That is expected; commit it.
 
 ### Supabase clients — pick the right one (load-bearing)
 
