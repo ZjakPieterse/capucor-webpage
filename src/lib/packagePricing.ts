@@ -8,6 +8,9 @@
 import { PRICING_ADDONS } from '../config/tiers.ts';
 import {
   PART_RATES,
+  PAY_FREQUENCIES,
+  PROCESSING,
+  REVIEW_FREQUENCIES,
   YEARLY_REVIEW_MAX_BAND,
   type PayFrequency,
   type Processing,
@@ -18,7 +21,7 @@ export interface PackageBracket {
   service_slug: string;
   ordinal: number;
   basic_price: number;
-  active?: boolean;
+  active: boolean;
 }
 
 export interface BuiltPackage {
@@ -82,6 +85,8 @@ const upToTen = (cents: number) => Math.ceil(cents / 1000) * 10;
 /** A percentage of a whole-rand fee, in cents. */
 const pctCents = (fee: number, pct: number) => fee * pct;
 const band = (ordinal: number) => ordinal % 1000;
+const addon = (slug: string) => PRICING_ADDONS.find((a) => a.slug === slug)!;
+const oneOf = (list: readonly string[], value: unknown) => typeof value === 'string' && list.includes(value);
 
 export function yearlyReviewAllowed(revenueOrdinal: number, vatRegistered: boolean): boolean {
   const b = band(revenueOrdinal);
@@ -93,12 +98,28 @@ export function priceBuiltPackage(pkg: BuiltPackage, brackets: PackageBracket[])
   const { accounting, payroll } = pkg;
   if (!accounting && !payroll) return refuse('Choose accounting, payroll or both.');
 
+  // Answers can come from a form or stored JSON, so the types alone are no
+  // guard: a missing or unknown answer is refused, never read as the cheapest.
+  const yesNo = [
+    pkg.prioritySupport,
+    pkg.kpiPulse,
+    ...(accounting ? [accounting.vatRegistered, accounting.xeroInvoicing, accounting.supplierManagement] : []),
+  ];
+  if (
+    yesNo.some((answer) => typeof answer !== 'boolean') ||
+    (accounting && (!oneOf(PROCESSING, accounting.processing) || !oneOf(REVIEW_FREQUENCIES, accounting.review))) ||
+    (payroll && (!Array.isArray(payroll.frequencies) || !payroll.frequencies.every((f) => oneOf(PAY_FREQUENCIES, f))))
+  ) {
+    return refuse('Please answer every question.');
+  }
+
   // Current price list only. Band 0 is Dormant, which has no place in the new
   // model until Zjak decides it.
-  const baseFee = (slug: string, ordinal: number): number | null =>
-    band(ordinal) === 0
-      ? null
-      : (brackets.find((b) => b.service_slug === slug && b.ordinal === ordinal && b.active !== false)?.basic_price ?? null);
+  const baseFee = (slug: string, ordinal: number): number | null => {
+    if (band(ordinal) === 0) return null;
+    const fee = brackets.find((b) => b.service_slug === slug && b.ordinal === ordinal && b.active === true)?.basic_price;
+    return typeof fee === 'number' && Number.isFinite(fee) && fee > 0 ? fee : null;
+  };
 
   const parts: Partial<Record<PackagePart, number>> = {};
 
@@ -146,14 +167,14 @@ export function priceBuiltPackage(pkg: BuiltPackage, brackets: PackageBracket[])
   }
 
   const addonPrices: Record<string, number> = {};
-  if (pkg.prioritySupport) addonPrices['priority-support'] = PART_RATES.prioritySupport;
+  if (pkg.prioritySupport) addonPrices['priority-support'] = addon('priority-support').priceZAR;
   if (pkg.kpiPulse) {
     if (!accounting || accounting.processing === 'monthly') {
       return refuse('The weekly KPI pulse needs weekly or daily processing.');
     }
-    addonPrices['kpi-pulse'] = PART_RATES.kpiPulse;
+    addonPrices['kpi-pulse'] = addon('kpi-pulse').priceZAR;
   }
-  const personalTax = PRICING_ADDONS.find((a) => a.slug === 'personal-tax')!;
+  const personalTax = addon('personal-tax');
   const people = pkg.personalTaxPeople;
   if (!Number.isInteger(people) || people < 0 || people > personalTax.unit!.max) {
     return refuse(`Choose up to ${personalTax.unit!.max} personal tax returns.`);

@@ -1,15 +1,19 @@
 // The parts a package is built from, and what each one costs (Zjak, 2026-12-28,
 // decisions 1-7: one way to build a package, starting at the Basic level). The
-// base fees are the Basic prices in `brackets`; these are the rules on top.
+// base fees are the Basic prices in `brackets`; these are the rules on top. The add-on prices (priority support, KPI
+// pulse, personal tax) are in PRICING_ADDONS, tiers.ts.
 // Not used by any page yet. The Basic / Pro / Premium config in tiers.ts still
 // prices the live calculator and every proposal already sent.
 //
 // ⚠️ Runtime imports here and in lib/packagePricing.ts stay relative with a
 // `.ts` extension: the retry runner loads pricing code under plain Node.
 
-export type Processing = 'monthly' | 'weekly' | 'daily';
-export type ReviewFrequency = 'yearly' | 'quarterly' | 'monthly';
-export type PayFrequency = 'monthly' | 'fortnightly' | 'weekly';
+export const PROCESSING = ['monthly', 'weekly', 'daily'] as const;
+export const REVIEW_FREQUENCIES = ['yearly', 'quarterly', 'monthly'] as const;
+export const PAY_FREQUENCIES = ['monthly', 'fortnightly', 'weekly'] as const;
+export type Processing = (typeof PROCESSING)[number];
+export type ReviewFrequency = (typeof REVIEW_FREQUENCIES)[number];
+export type PayFrequency = (typeof PAY_FREQUENCIES)[number];
 
 /** The package slug of a proposal built from parts. */
 export const BUILT_PACKAGE_TIER = 'custom';
@@ -29,9 +33,6 @@ export const PART_RATES = {
   payFrequency: { fortnightly: { each: 5, min: 100 }, weekly: { each: 10, min: 200 } },
   /** Payroll without accounting, pay frequency included. */
   payrollOnlyMinimum: 750,
-  prioritySupport: 950,
-  /** Only with weekly or daily processing. */
-  kpiPulse: 950,
 } as const;
 
 /** The last revenue band (up to R2.5m) that may choose a yearly review. */

@@ -367,6 +367,23 @@ export const PRICING_ADDONS: PricingAddon[] = [
       'Annual income tax returns (ITR12) prepared and filed for selected individuals.',
     unit: { singular: 'person', plural: 'people', max: 10 },
   },
+  // Add-ons of the packages built from parts (Zjak, 2026-12-28; packageParts.ts).
+  // Hidden: today's packages never offer them. They are listed here because
+  // signing, the PDF and the emails keep only add-ons on this list.
+  {
+    slug: 'priority-support',
+    name: 'Priority support',
+    priceZAR: 950,
+    description: 'A dedicated WhatsApp channel to your accountant and team.',
+    hidden: true,
+  },
+  {
+    slug: 'kpi-pulse',
+    name: 'Weekly KPI pulse',
+    priceZAR: 950,
+    description: 'A short weekly note on the numbers that matter most to your business.',
+    hidden: true,
+  },
   // RETIRED 2026-10-06 (calculator review answers): the Xero-invoicing question
   // and the R 200 Basic charge are withdrawn. Nothing offers or derives this
   // token any more, and /api/proposals strips it. It stays here, unchanged, so

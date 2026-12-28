@@ -186,6 +186,28 @@ describe('what it refuses, rather than guessing a price', () => {
     ['eleven personal tax returns', pkg({ personalTaxPeople: 11 })],
     ['half a personal tax return', pkg({ personalTaxPeople: 1.5 })],
   ])('%s', (_, p) => expect(refused(p)).toBe(true));
+  // From a form or stored JSON, past the types.
+  it.each([
+    ['review', { accounting: { ...accounting(), review: 'annual' } }],
+    ['missing review', { accounting: { ...accounting(), review: undefined } }],
+    ['processing', { accounting: { ...accounting(), processing: 'hourly' } }],
+    ['missing processing', { accounting: { ...accounting(), processing: undefined } }],
+    ['missing VAT answer', { accounting: { ...accounting({ review: 'yearly' }), vatRegistered: undefined } }],
+    ['VAT answer as text', { accounting: { ...accounting(), vatRegistered: 'yes' } }],
+    ['missing supplier answer', { accounting: { ...accounting(), supplierManagement: undefined } }],
+    ['pay cycle', { payroll: { employeesOrdinal: 2050, frequencies: ['Weekly'] } }],
+    ['one unknown pay cycle among known ones', { payroll: { employeesOrdinal: 2050, frequencies: ['monthly', 'daily'] } }],
+    ['missing pay cycles', { payroll: { employeesOrdinal: 2050 } }],
+    ['missing priority support answer', { prioritySupport: undefined }],
+  ])('an unknown or missing answer: %s', (_, over) => expect(refused({ ...pkg(), ...over } as BuiltPackage)).toBe(true));
+  it.each([[0], [-1], [NaN], ['1000']])('a base price of %s', (basic_price) => {
+    const bad = brackets.map((b) => (b.ordinal === 2002 ? { ...b, basic_price: basic_price as number } : b));
+    expect(priceBuiltPackage(pkg(), bad).ok).toBe(false);
+  });
+  it('price rows loaded without saying whether they are current', () => {
+    const unknown = brackets.map(({ active: _active, ...b }) => b) as PackageBracket[];
+    expect(priceBuiltPackage(pkg(), unknown).ok).toBe(false);
+  });
   it('a retired price list', () => {
     const old = brackets.map((b) => ({ ...b, active: false }));
     expect(priceBuiltPackage(pkg(), old).ok).toBe(false);
