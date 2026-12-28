@@ -11,6 +11,8 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { PGlite } from '@electric-sql/pglite';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { BUILT_PACKAGE_TIER } from '@/config/packageParts';
+import { priceBuiltPackage } from '@/lib/packagePricing';
 import { addonPricesFor, normaliseChosenAddons, optionMonthly, type ProposalOption } from '@/lib/proposalOptions';
 
 const MIGRATIONS = join(process.cwd(), 'supabase', 'migrations');
@@ -303,6 +305,51 @@ describe('migration 008: one-step signing', () => {
         expect(await get(db, id)).toMatchObject({ tier_slug: tier, addons, total: optionMonthly(option, addons) });
       }
     });
+  });
+
+  // A package built from parts (Zjak, 2026-12-28): the service parts, the
+  // yearly-review reduction included, are the base; only add-ons can be left off.
+  it('signs a package built from parts, with or without its add-ons', async () => {
+    const priced = priceBuiltPackage(
+      {
+        accounting: {
+          revenueOrdinal: 2002,
+          transactionsOrdinal: 2004,
+          vatRegistered: false,
+          processing: 'weekly',
+          review: 'yearly',
+          xeroInvoicing: false,
+          supplierManagement: true,
+        },
+        payroll: null,
+        prioritySupport: true,
+        kpiPulse: false,
+        personalTaxPeople: 2,
+      },
+      [
+        { service_slug: 'accounting', ordinal: 2002, basic_price: 1000 },
+        { service_slug: 'bookkeeping', ordinal: 2004, basic_price: 1350 },
+      ],
+    );
+    if (!priced.ok) throw new Error(priced.error);
+    const options = JSON.stringify([
+      {
+        tier_slug: BUILT_PACKAGE_TIER,
+        base_monthly_zar: priced.baseMonthlyZAR,
+        vat_rate: 0,
+        line_items: [],
+        addon_prices: priced.addonPrices,
+      },
+    ]);
+    // 1000 - 400 + 1350 + 410 + 450 + 650 = 3460; add-ons 950 + 150.
+    for (const [addons, total] of [
+      [['priority-support', 'personal-tax:2'], 4560],
+      [[], 3460],
+    ] as const) {
+      const id = await insertProposal(db, { options, tier_slug: BUILT_PACKAGE_TIER });
+      expect(await sign(db, id, { tier: BUILT_PACKAGE_TIER, addons })).toBe('signed');
+      expect(await get(db, id)).toMatchObject({ tier_slug: 'custom', monthly: total, total });
+    }
   });
 
   describe('sign_proposal refusals', () => {
