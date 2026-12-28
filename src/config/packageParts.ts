@@ -2,7 +2,7 @@
 // decisions 1-7: one way to build a package, starting at the Basic level). The
 // base fees are the Basic prices in `brackets`; these are the rules on top. The add-on prices (priority support, KPI
 // pulse, personal tax) are in PRICING_ADDONS, tiers.ts.
-// Not used by any page yet. The Basic / Pro / Premium config in tiers.ts still
+// Used by the staff renewal screen only (internal-tools/renewal). The Basic / Pro / Premium config in tiers.ts still
 // prices the live calculator and every proposal already sent.
 //
 // ⚠️ Runtime imports here and in lib/packagePricing.ts stay relative with a

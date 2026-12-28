@@ -17,13 +17,16 @@ export default async function InternalLayout({ children }: { children: React.Rea
     <div className="flex-1 flex flex-col">
       <header className="border-b border-border">
         <div className="mx-auto max-w-6xl px-4 py-3 flex items-center justify-between gap-4 text-sm">
-          <nav className="flex items-center gap-4">
+          <nav className="flex flex-wrap items-center gap-x-4 gap-y-2">
             <span className="font-semibold">Capucor internal</span>
             <Link href="/internal-tools" className="text-muted-foreground underline underline-offset-4">
               Plans in force
             </Link>
             <Link href="/internal-tools/new" className="text-muted-foreground underline underline-offset-4">
               New proposal
+            </Link>
+            <Link href="/internal-tools/renewal" className="text-muted-foreground underline underline-offset-4">
+              Price a renewal
             </Link>
           </nav>
           {email ? <span className="text-muted-foreground">{email}</span> : null}
