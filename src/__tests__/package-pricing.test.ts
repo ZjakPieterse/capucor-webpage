@@ -198,6 +198,8 @@ describe('what it refuses, rather than guessing a price', () => {
     ['pay cycle', { payroll: { employeesOrdinal: 2050, frequencies: ['Weekly'] } }],
     ['one unknown pay cycle among known ones', { payroll: { employeesOrdinal: 2050, frequencies: ['monthly', 'daily'] } }],
     ['missing pay cycles', { payroll: { employeesOrdinal: 2050 } }],
+    ['missing accounting section', { accounting: undefined, payroll: staff(5) }],
+    ['missing payroll section', { payroll: undefined }],
     ['missing priority support answer', { prioritySupport: undefined }],
   ])('an unknown or missing answer: %s', (_, over) => expect(refused({ ...pkg(), ...over } as BuiltPackage)).toBe(true));
   it.each([[0], [-1], [NaN], ['1000']])('a base price of %s', (basic_price) => {

@@ -96,6 +96,8 @@ export function yearlyReviewAllowed(revenueOrdinal: number, vatRegistered: boole
 export function priceBuiltPackage(pkg: BuiltPackage, brackets: PackageBracket[]): BuiltPackageResult {
   const refuse = (error: string): BuiltPackageResult => ({ ok: false, error });
   const { accounting, payroll } = pkg;
+  // null means "not wanted"; a section left out altogether is a missing answer.
+  if (accounting === undefined || payroll === undefined) return refuse('Please answer every question.');
   if (!accounting && !payroll) return refuse('Choose accounting, payroll or both.');
 
   // Answers can come from a form or stored JSON, so the types alone are no
