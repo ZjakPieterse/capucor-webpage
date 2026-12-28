@@ -77,7 +77,7 @@ function PaperHead() {
   );
 }
 
-function PageOne() {
+export function PageOne() {
   const next = R.actions.find((a) => a.main)!;
   return (
     <>

@@ -1,0 +1,617 @@
+'use client';
+
+import { useEffect, useRef, useState } from 'react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import {
+  ArrowLeft,
+  ArrowRight,
+  CalendarDays,
+  CalendarRange,
+  Check,
+  FileText,
+  Gauge,
+  MessageCircle,
+  Pencil,
+  ReceiptText,
+  Sun,
+  UserRound,
+} from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Dialog, DialogClose, DialogContent, DialogTitle } from '@/components/ui/dialog';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { HeroReviewExcerpt, PageOne } from '@/components/landing/HeroReviewExcerpt';
+import { cn, formatZAR } from '@/lib/utils';
+import { formatBandLabel } from '@/lib/pricing';
+import { jumpToTop } from '@/lib/pageScroll';
+import { focusStepHeading } from '@/lib/stepFocus';
+import type { PackageLineSlug } from '@/lib/packagePricing';
+import {
+  mayReviewYearly,
+  priceRenewal,
+  settleChoices,
+  STARTING_CHOICES,
+  type RenewalBusiness,
+  type RenewalChoices,
+} from '@/lib/internal/renewalPricing';
+import { PAY_FREQUENCIES, type PayFrequency, type Processing, type ReviewFrequency } from '@/config/packageParts';
+import { PRICING_PAGE_HEADING, PRICING_PAGE_INTROS } from '@/config/calculatorCopy';
+import {
+  BOOKS_COPY,
+  BUILDER_COPY,
+  DAILY_COPY,
+  FINAL_COPY,
+  REVIEW_COPY,
+  SUPPORT_COPY,
+} from '@/config/packageBuilderCopy';
+import type { Bracket, BracketValue, CalculatorAnswers, CalculatorPlan } from '@/types';
+import { AnswerRecap } from '../AnswerRecap';
+import { BusinessStep, type BusinessField } from '../BusinessStep';
+import { CalculatorProgress } from '../CalculatorProgress';
+import { PlanChoice } from '../PlanChoice';
+import { TrustBar } from '../PricingCalculator';
+import { ChoiceTiles, SwitchCard } from './ChoiceTiles';
+import { MonthLine } from './MonthLine';
+import { CoreList, deltaText, PackagePanel, PriceFigure, type PackageLine } from './PackagePanel';
+
+type Screen = 'plan' | 'business' | 'books' | 'review' | 'daily' | 'support' | 'package';
+
+const FULL: Screen[] = ['plan', 'business', 'books', 'review', 'daily', 'support', 'package'];
+const PAYROLL: Screen[] = ['plan', 'business', 'daily', 'support', 'package'];
+
+/** Weekly is recommended above 200 transactions a month (Zjak, 2026-12-28): band 8 is "up to 225". */
+const WEEKLY_FROM_BAND = 8;
+const EASE = [0.16, 1, 0.3, 1] as const;
+
+const ADVERB: Record<Processing, string> = { monthly: 'every month', weekly: 'every week', daily: 'every working day' };
+const REVIEW_NAME: Record<ReviewFrequency, string> = { yearly: 'Yearly', quarterly: 'Quarterly', monthly: 'Monthly' };
+const people = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+
+/** Takes focus as it arrives, once the screen before it has gone. */
+function StepHeading({ children }: { children: string }) {
+  const ref = useRef<HTMLHeadingElement>(null);
+  useEffect(() => ref.current?.focus({ preventScroll: true }), []);
+  return (
+    <h2 ref={ref} tabIndex={-1} className="text-2xl font-semibold tracking-tight outline-none sm:text-[1.75rem] sm:leading-tight">
+      {children}
+    </h2>
+  );
+}
+
+/** Answers to start from, to show a later screen straight away (preview only). */
+export interface BuilderStart {
+  plan: CalculatorPlan;
+  bands: Record<string, BracketValue>;
+}
+
+export function PackageBuilder({ brackets, start }: { brackets: Bracket[]; start?: BuilderStart }) {
+  const reduceMotion = useReducedMotion();
+  const root = useRef<HTMLDivElement>(null);
+  const moved = useRef(false);
+  const [screen, setScreen] = useState<Screen>(start ? (start.plan === 'payroll' ? 'daily' : 'books') : 'plan');
+  const [plan, setPlan] = useState<CalculatorPlan | null>(start?.plan ?? null);
+  const [bands, setBands] = useState<Record<string, BracketValue>>(start?.bands ?? {});
+  const [vat, setVat] = useState(true);
+  const [payroll, setPayroll] = useState(true);
+  const [frequencies, setFrequencies] = useState<PayFrequency[]>(['monthly']);
+  const [picked, setPicked] = useState<RenewalChoices>(STARTING_CHOICES);
+  const [delta, setDelta] = useState(0);
+  const [focusField, setFocusField] = useState<BusinessField | null>(null);
+  // Changing one thing from the finished package leads straight back to it.
+  const [editing, setEditing] = useState(false);
+  const [sampleOpen, setSampleOpen] = useState(false);
+  const [sent, setSent] = useState(false);
+
+  const payrollOnly = plan === 'payroll';
+  const hasPayroll = payrollOnly || payroll;
+  const ordinal = (slug: string) => (typeof bands[slug] === 'number' ? (bands[slug] as number) : undefined);
+  const business: RenewalBusiness = {
+    service: payrollOnly ? 'payroll' : 'accounting',
+    revenueOrdinal: ordinal('accounting'),
+    transactionsOrdinal: ordinal('bookkeeping'),
+    vatRegistered: vat,
+    hasPayroll,
+    employeesOrdinal: ordinal('payroll'),
+    frequencies,
+  };
+  const choices = settleChoices(picked, business);
+  const priced = priceRenewal(business, choices, brackets);
+  const total = priced?.ok ? priced.totalMonthlyZAR : 0;
+
+  const screens = payrollOnly ? PAYROLL : FULL;
+  const index = screens.indexOf(screen);
+  const shaping = index >= 2 && screen !== 'package';
+
+  useEffect(() => {
+    // The later screens' headings focus themselves (StepHeading).
+    if (moved.current) focusStepHeading(root.current);
+  }, [screen]);
+
+  function go(to: Screen, field: BusinessField | null = null) {
+    moved.current = true;
+    setDelta(0);
+    setSent(false);
+    setFocusField(field);
+    setScreen(to);
+    jumpToTop();
+  }
+  const edit = (to: Screen, field: BusinessField | null = null) => {
+    setEditing(true);
+    go(to, field);
+  };
+  const back = () => {
+    if (editing) {
+      setEditing(false);
+      go('package');
+    } else go(screens[index - 1]!);
+  };
+  const next = () => {
+    if (editing) {
+      setEditing(false);
+      go('package');
+    } else go(screens[index + 1]!);
+  };
+
+  const priceOf = (c: RenewalChoices, f: PayFrequency[]) => {
+    const settled = { ...business, frequencies: f };
+    const result = priceRenewal(settled, settleChoices(c, settled), brackets);
+    return result?.ok ? result.totalMonthlyZAR : total;
+  };
+  function choose(change: Partial<RenewalChoices>) {
+    // Settled, so a choice ruled out along the way never comes back by itself.
+    const nextChoices = settleChoices({ ...choices, ...change }, business);
+    setDelta(priceOf(nextChoices, frequencies) - total);
+    setPicked(nextChoices);
+  }
+  function togglePay(f: PayFrequency) {
+    const nextList = frequencies.includes(f) ? frequencies.filter((x) => x !== f) : [...frequencies, f];
+    // At least one stays chosen, so there is always a price.
+    if (nextList.length === 0) return;
+    setDelta(priceOf(choices, nextList) - total);
+    setFrequencies(nextList);
+  }
+
+  const label = (slug: string) =>
+    formatBandLabel(slug, brackets.find((b) => b.service_slug === slug && b.ordinal === bands[slug])?.label ?? null) ?? '';
+  const transactions = label('bookkeeping').toLowerCase();
+  const suggestWeekly = (business.transactionsOrdinal ?? 0) % 1000 >= WEEKLY_FROM_BAND;
+  // Monthly pay goes without saying; any other rhythm is named, as it moves the price.
+  const payDays = PAY_FREQUENCIES.filter((f) => frequencies.includes(f)).map((f) =>
+    DAILY_COPY.frequencies[f].toLowerCase(),
+  );
+  const staff =
+    `Payroll for ${label('payroll')}` +
+    (payDays.length === 1 && frequencies[0] === 'monthly'
+      ? ''
+      : `, paid ${payDays.slice(0, -1).join(', ')}${payDays.length > 1 ? ' and ' : ''}${payDays.at(-1)}`);
+
+  const lines: PackageLine[] = [
+    ...(payrollOnly
+      ? []
+      : [
+          { id: 'books', text: `Books updated ${ADVERB[choices.processing]}`, current: screen === 'books' },
+          { id: 'review', text: `${REVIEW_NAME[choices.review]} business review`, current: screen === 'review' },
+          ...(vat ? [{ id: 'vat', text: 'VAT returns', current: false }] : []),
+        ]),
+    ...(hasPayroll ? [{ id: 'payroll', text: staff, current: screen === 'daily' }] : []),
+    ...(!payrollOnly && choices.xeroInvoicing
+      ? [{ id: 'invoicing', text: 'Customer invoicing from Xero', current: screen === 'daily' }]
+      : []),
+    ...(!payrollOnly && choices.supplierManagement
+      ? [{ id: 'suppliers', text: 'Supplier bills recorded and checked', current: screen === 'daily' }]
+      : []),
+    ...(choices.prioritySupport ? [{ id: 'priority', text: 'Priority support', current: screen === 'support' }] : []),
+    ...(choices.kpiPulse ? [{ id: 'pulse', text: 'Weekly KPI pulse', current: screen === 'support' }] : []),
+    ...(choices.personalTaxPeople > 0
+      ? [
+          {
+            id: 'tax',
+            text: `Personal tax returns for ${people(choices.personalTaxPeople, 'person', 'people')}`,
+            current: screen === 'support',
+          },
+        ]
+      : []),
+  ];
+
+  const feeLine: Record<PackageLineSlug, { text: string; to: Screen; field?: BusinessField }> = {
+    accounting: {
+      text: `Accounting and tax, with a ${REVIEW_NAME[choices.review].toLowerCase()} business review`,
+      to: 'review',
+    },
+    bookkeeping: { text: `Bookkeeping, updated ${ADVERB[choices.processing]}`, to: 'books' },
+    vat: { text: 'VAT returns', to: 'business', field: 'vat' },
+    xero: {
+      text: choices.xeroInvoicing ? 'Customer invoicing from Xero' : 'Xero plan for supplier bills',
+      to: 'daily',
+    },
+    suppliers: { text: 'Supplier bills', to: 'daily' },
+    payroll: { text: staff, to: 'daily' },
+    'priority-support': { text: 'Priority support', to: 'support' },
+    'kpi-pulse': { text: 'Weekly KPI pulse', to: 'support' },
+    'personal-tax': {
+      text: `Personal tax returns for ${people(choices.personalTaxPeople, 'person', 'people')}`,
+      to: 'support',
+    },
+  };
+
+  const answers = {
+    needsAccounting: !payrollOnly,
+    needsPayroll: hasPayroll,
+    vatRegistered: payrollOnly ? null : vat,
+  } as CalculatorAnswers;
+  const businessDone = payrollOnly
+    ? ordinal('payroll') !== undefined
+    : ordinal('accounting') !== undefined &&
+      ordinal('bookkeeping') !== undefined &&
+      (!payroll || ordinal('payroll') !== undefined);
+
+  const nextLabel = editing
+    ? BUILDER_COPY.backToPackage
+    : screens[index + 1] === 'package'
+      ? BUILDER_COPY.finish
+      : BUILDER_COPY.next;
+  const nextButton = (className?: string) => (
+    <Button size="lg" onClick={next} className={cn('gradient-cta gap-2 px-6', className)}>
+      <span className="relative z-[2] inline-flex items-center gap-2">
+        {nextLabel} <ArrowRight aria-hidden />
+      </span>
+    </Button>
+  );
+  const sendButton = (className?: string) => (
+    <Button size="lg" onClick={() => setSent(true)} className={cn('gradient-cta cta-armed gap-2 px-6', className)}>
+      <span className="relative z-[2] inline-flex items-center gap-2">
+        {BUILDER_COPY.send} <ArrowRight aria-hidden />
+      </span>
+    </Button>
+  );
+
+  function heading(title: string, intro: string) {
+    return (
+      <div className="mb-6 sm:mb-8">
+        <StepHeading>{title}</StepHeading>
+        <p className="mt-2 max-w-xl text-pretty text-base leading-relaxed text-muted-foreground">{intro}</p>
+      </div>
+    );
+  }
+
+  const payQuestion = (
+    <div role="group" aria-labelledby="pay-title" className="pay-grid">
+      {PAY_FREQUENCIES.map((f) => (
+        <button
+          key={f}
+          type="button"
+          role="checkbox"
+          aria-checked={frequencies.includes(f)}
+          onClick={() => togglePay(f)}
+          className="switch-row pay-option"
+        >
+          {DAILY_COPY.frequencies[f]}
+          <span aria-hidden className="pay-box">
+            <Check className="h-3 w-3" strokeWidth={3.5} />
+          </span>
+        </button>
+      ))}
+    </div>
+  );
+
+  function question() {
+    if (screen === 'books') {
+      const icons = { monthly: CalendarRange, weekly: CalendarDays, daily: Sun };
+      return (
+        <>
+          {heading(BOOKS_COPY.title, BOOKS_COPY.intro)}
+          <ChoiceTiles
+            label={BOOKS_COPY.title}
+            value={choices.processing}
+            onChoose={(processing) => choose({ processing })}
+            tiles={(['monthly', 'weekly', 'daily'] as const).map((value) => ({
+              value,
+              ...BOOKS_COPY.options[value],
+              Icon: icons[value],
+              recommended: value === 'weekly' && suggestWeekly,
+            }))}
+          />
+          <p className="choice-note">
+            {suggestWeekly
+              ? `At ${transactions} a month, we recommend every week, so questions are cleared up while you still remember the details.`
+              : `At ${transactions} a month, every month is a good place to start.`}
+          </p>
+          <MonthLine processing={choices.processing} />
+        </>
+      );
+    }
+    if (screen === 'review') {
+      const icons = { yearly: FileText, quarterly: CalendarRange, monthly: CalendarDays };
+      const values: ReviewFrequency[] = mayReviewYearly(business)
+        ? ['yearly', 'quarterly', 'monthly']
+        : ['quarterly', 'monthly'];
+      return (
+        <>
+          {heading(REVIEW_COPY.title, REVIEW_COPY.intro)}
+          <ChoiceTiles
+            label={REVIEW_COPY.title}
+            value={choices.review}
+            onChoose={(review) => choose({ review })}
+            tiles={values.map((value) => ({
+              value,
+              ...REVIEW_COPY.options[value],
+              Icon: icons[value],
+              recommended: value === 'quarterly',
+            }))}
+          />
+          <section aria-labelledby="sample-title" className="sample-peek premium-glass">
+            <div className="sample-text">
+              <h3 id="sample-title" className="text-h4 font-semibold tracking-tight">
+                {REVIEW_COPY.sampleTitle}
+              </h3>
+              <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">{REVIEW_COPY.sampleBody}</p>
+              <Button variant="outline" onClick={() => setSampleOpen(true)} className="mt-4">
+                {REVIEW_COPY.sampleOpen}
+              </Button>
+            </div>
+            <div aria-hidden inert className="sample-window hero-review">
+              <div className="hero-review-paper">
+                <PageOne />
+              </div>
+            </div>
+          </section>
+        </>
+      );
+    }
+    if (screen === 'daily' && payrollOnly) {
+      return (
+        <>
+          {heading(DAILY_COPY.payrollTitle, `${DAILY_COPY.payrollIntro} ${DAILY_COPY.pay.body}`)}
+          <span id="pay-title" className="sr-only">
+            {DAILY_COPY.payrollTitle}
+          </span>
+          {payQuestion}
+        </>
+      );
+    }
+    if (screen === 'daily') {
+      return (
+        <>
+          {heading(DAILY_COPY.title, DAILY_COPY.intro)}
+          <div className="space-y-3.5">
+            <SwitchCard
+              {...DAILY_COPY.invoicing}
+              Icon={FileText}
+              on={choices.xeroInvoicing}
+              onChange={(xeroInvoicing) => choose({ xeroInvoicing })}
+            />
+            <SwitchCard
+              {...DAILY_COPY.suppliers}
+              Icon={ReceiptText}
+              on={choices.supplierManagement}
+              onChange={(supplierManagement) => choose({ supplierManagement })}
+            />
+          </div>
+          {hasPayroll && (
+            <div className="mt-8 border-t border-white/10 pt-7">
+              <h3 id="pay-title" className="text-h4 font-semibold tracking-tight">
+                {DAILY_COPY.pay.title}
+              </h3>
+              <p className="mb-4 mt-1 text-sm text-muted-foreground">{DAILY_COPY.pay.body}</p>
+              {payQuestion}
+            </div>
+          )}
+        </>
+      );
+    }
+    const counts = Array.from({ length: 11 }, (_, n) => n);
+    const countLabel = (n: number) => (n === 0 ? 'None' : people(n, 'person', 'people'));
+    return (
+      <>
+        {heading(SUPPORT_COPY.title, SUPPORT_COPY.intro)}
+        <div className="space-y-3.5">
+          <SwitchCard
+            {...SUPPORT_COPY.priority}
+            Icon={MessageCircle}
+            on={choices.prioritySupport}
+            onChange={(prioritySupport) => choose({ prioritySupport })}
+          />
+          {!payrollOnly && (
+            <SwitchCard
+              title={SUPPORT_COPY.pulse.title}
+              body={choices.processing === 'monthly' ? SUPPORT_COPY.pulse.locked : SUPPORT_COPY.pulse.body}
+              Icon={Gauge}
+              on={choices.kpiPulse}
+              disabled={choices.processing === 'monthly'}
+              onChange={(kpiPulse) => choose({ kpiPulse })}
+            />
+          )}
+          <div className={cn('switch-row option-row is-field', choices.personalTaxPeople > 0 && 'is-on')}>
+            <span aria-hidden className="svc-icon option-icon">
+              <UserRound className="h-5 w-5" strokeWidth={1.75} />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span id="tax-title" className="block font-semibold tracking-tight">
+                {SUPPORT_COPY.tax.title}
+              </span>
+              <span className="mt-1 block text-sm font-normal leading-relaxed text-muted-foreground">
+                {SUPPORT_COPY.tax.body}
+              </span>
+            </span>
+            <Select
+              value={String(choices.personalTaxPeople)}
+              onValueChange={(v) => choose({ personalTaxPeople: Number(v) })}
+              items={Object.fromEntries(counts.map((n) => [String(n), countLabel(n)]))}
+            >
+              <SelectTrigger
+                aria-labelledby="tax-title"
+                className="tax-trigger rounded-xl border-2 border-border bg-background/60 px-3.5 text-base data-[size=default]:h-12"
+              >
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent align="end" alignItemWithTrigger={false} sideOffset={6} className="max-h-72 rounded-xl p-1.5">
+                {counts.map((n) => (
+                  <SelectItem key={n} value={String(n)} className="rounded-lg py-2.5 pl-3 pr-9 text-base">
+                    {countLabel(n)}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        </div>
+      </>
+    );
+  }
+
+  const slide = {
+    initial: reduceMotion ? false : { opacity: 0, x: 20 },
+    animate: { opacity: 1, x: 0 },
+    exit: reduceMotion ? undefined : { opacity: 0, x: -20, pointerEvents: 'none' as const, transition: { duration: 0.2 } },
+    transition: { duration: reduceMotion ? 0 : 0.4, ease: EASE },
+  };
+  const intro = screen === 'plan' || screen === 'business' ? PRICING_PAGE_INTROS[screen] : null;
+
+  return (
+    <div ref={root} className={cn('mx-auto max-w-[1090px] px-6 pb-16', intro ? 'pt-16 sm:pt-20' : 'pt-10 sm:pt-12')}>
+      {intro ? (
+        <div className="mb-6 text-center">
+          <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{intro.heading}</h1>
+          <p className="mt-2 text-sm text-muted-foreground">{intro.intro}</p>
+        </div>
+      ) : (
+        <h1 className="sr-only">{PRICING_PAGE_HEADING}</h1>
+      )}
+      <CalculatorProgress value={(index + 1) / screens.length} wide={!intro} />
+
+      {screen === 'plan' && (
+        <PlanChoice
+          value={plan}
+          onChoose={(p) => {
+            setPlan(p);
+            go('business');
+          }}
+        />
+      )}
+      {screen === 'business' && (
+        <motion.div {...slide}>
+          <BusinessStep
+            brackets={brackets}
+            selectedBrackets={bands}
+            answers={answers}
+            payrollOnly={payrollOnly}
+            canProceed={businessDone}
+            focusField={focusField}
+            nextLabel={editing ? BUILDER_COPY.backToPackage : BUILDER_COPY.seePrice}
+            onBracket={(slug, value) => setBands((b) => ({ ...b, [slug]: value }))}
+            onSwitch={(key, value) => (key === 'vatRegistered' ? setVat(value) : setPayroll(value))}
+            onBack={() => {
+              setEditing(false);
+              go('plan');
+            }}
+            onNext={next}
+          />
+        </motion.div>
+      )}
+
+      {shaping && (
+        <div className="builder-grid">
+          <div className="min-w-0">
+            <AnimatePresence mode="wait" initial={false}>
+              <motion.div key={screen} {...slide}>
+                {question()}
+              </motion.div>
+            </AnimatePresence>
+            <div className="mt-8 flex items-center justify-between gap-3">
+              <Button variant="outline" size="lg" onClick={back}>
+                <ArrowLeft aria-hidden /> Back
+              </Button>
+              {nextButton('builder-inline-cta')}
+            </div>
+          </div>
+          {/* The one thing that stays still while the questions change. */}
+          <div className="builder-panel">
+            <PackagePanel price={total} delta={delta} lines={lines} payrollOnly={payrollOnly} />
+          </div>
+        </div>
+      )}
+
+      {screen === 'package' && priced?.ok && (
+        <motion.div {...slide} className="space-y-6">
+          <div>
+            <StepHeading>{FINAL_COPY.title}</StepHeading>
+            <p className="mt-2 text-base text-muted-foreground">{FINAL_COPY.intro}</p>
+          </div>
+          <AnswerRecap brackets={brackets} selectedBrackets={bands} answers={answers} onEdit={(f) => edit('business', f)} />
+          <article
+            aria-labelledby="final-title"
+            className="tier-card popular-card premium-glass final-card relative rounded-2xl border-2 border-white/10"
+          >
+            <span aria-hidden className="tier-card-edge" />
+            <div className="final-lead">
+              <h3 id="final-title" className="text-xl font-semibold tracking-tight">
+                {BUILDER_COPY.panelTitle}
+              </h3>
+              <div className="final-price mt-4">
+                <PriceFigure amount={total} countFrom={0} />
+              </div>
+              <p className="mt-4 text-sm leading-relaxed text-muted-foreground">{FINAL_COPY.note}</p>
+              {sendButton('builder-inline-cta mt-6 w-full')}
+              <p aria-live="polite" className="mt-3 text-sm text-foreground/85">
+                {sent && FINAL_COPY.previewOnly}
+              </p>
+              <div className="mt-3 border-t border-white/10 pt-5">
+                <p className="mb-3 text-sm font-medium text-muted-foreground">{BUILDER_COPY.core}</p>
+                <CoreList payrollOnly={payrollOnly} />
+              </div>
+            </div>
+            <div className="final-lines">
+              <h4 className="text-sm font-medium text-muted-foreground">{FINAL_COPY.breakdown}</h4>
+              <ul className="mt-2">
+                {priced.lines.map((line) => (
+                  <li key={line.slug} className="fee-line">
+                    <button
+                      type="button"
+                      onClick={() => edit(feeLine[line.slug].to, feeLine[line.slug].field)}
+                      aria-label={`Change ${feeLine[line.slug].text}`}
+                      className="fee-line-edit"
+                    >
+                      <span>{feeLine[line.slug].text}</span>
+                      <Pencil aria-hidden className="h-3.5 w-3.5 shrink-0" />
+                    </button>
+                    <span className="whitespace-nowrap font-semibold tabular-nums">{formatZAR(line.price)}</span>
+                  </li>
+                ))}
+              </ul>
+              <div className="flex items-baseline justify-between gap-4 pt-5 text-h4 font-semibold">
+                <span>Total a month</span>
+                <span className="whitespace-nowrap font-bold tabular-nums">{formatZAR(total)}</span>
+              </div>
+            </div>
+          </article>
+          <Button variant="outline" size="lg" onClick={() => go(screens[index - 1]!)}>
+            <ArrowLeft aria-hidden /> Back
+          </Button>
+        </motion.div>
+      )}
+
+      {intro && <TrustBar />}
+
+      {(shaping || screen === 'package') && (
+        <div className="builder-bar">
+          <div className="min-w-0">
+            <PriceFigure amount={total} />
+            {delta !== 0 && <p className="mt-1 text-xs text-muted-foreground">{deltaText(delta)}</p>}
+          </div>
+          {screen === 'package' ? sendButton() : nextButton()}
+        </div>
+      )}
+
+      <Dialog open={sampleOpen} onOpenChange={setSampleOpen}>
+        <DialogContent
+          showCloseButton={false}
+          className="max-h-[92dvh] overflow-y-auto border-0 bg-transparent p-4 ring-0 sm:max-w-[560px]"
+        >
+          <DialogTitle className="sr-only">{REVIEW_COPY.sampleTitle}</DialogTitle>
+          <HeroReviewExcerpt />
+          <DialogClose render={<Button variant="outline" size="lg" className="mx-auto mt-4 bg-background" />}>
+            {REVIEW_COPY.sampleClose}
+          </DialogClose>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}

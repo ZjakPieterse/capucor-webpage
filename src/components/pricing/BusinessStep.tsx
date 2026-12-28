@@ -57,6 +57,8 @@ interface BusinessStepProps {
   canProceed: boolean;
   /** The field to focus on arrival (an answer chip was tapped). */
   focusField?: BusinessField | null;
+  /** Replaces the live button wording. */
+  nextLabel?: string;
   onBracket: (slug: string, value: number) => void;
   onSwitch: (key: 'vatRegistered' | 'needsPayroll', value: boolean) => void;
   onBack: () => void;
@@ -70,6 +72,7 @@ export function BusinessStep({
   payrollOnly,
   canProceed,
   focusField,
+  nextLabel,
   onBracket,
   onSwitch,
   onBack,
@@ -217,7 +220,7 @@ export function BusinessStep({
           className={cn('gap-2', canProceed && 'gradient-cta cta-armed')}
         >
           <span className="relative z-[2] inline-flex items-center gap-2">
-            {payrollOnly ? BUSINESS_FIELD_COPY.nextPayroll : BUSINESS_FIELD_COPY.next} <ArrowRight aria-hidden />
+            {nextLabel ?? (payrollOnly ? BUSINESS_FIELD_COPY.nextPayroll : BUSINESS_FIELD_COPY.next)} <ArrowRight aria-hidden />
           </span>
         </Button>
       </div>

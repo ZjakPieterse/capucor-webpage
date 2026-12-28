@@ -27,7 +27,7 @@ interface PricingCalculatorProps {
 
 // One quiet line under the screen (design review C5): neutral marks, since
 // cyan is for action, focus and selection only. Wraps on phones.
-function TrustBar() {
+export function TrustBar() {
   return (
     <ul className="mx-auto mt-10 flex max-w-4xl flex-wrap justify-center gap-x-5 gap-y-2 lg:flex-nowrap">
       {PRICING_TRUST_ITEMS.map((item) => (
