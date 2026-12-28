@@ -57,6 +57,8 @@ interface BusinessStepProps {
   canProceed: boolean;
   /** The field to focus on arrival (an answer chip was tapped). */
   focusField?: BusinessField | null;
+  /** One line of help under a question's name. */
+  hints?: Partial<Record<'revenue' | 'transactions' | 'employees', string>>;
   /** Replaces the live button wording. */
   nextLabel?: string;
   onBracket: (slug: string, value: number) => void;
@@ -72,6 +74,7 @@ export function BusinessStep({
   payrollOnly,
   canProceed,
   focusField,
+  hints,
   nextLabel,
   onBracket,
   onSwitch,
@@ -104,11 +107,17 @@ export function BusinessStep({
     const isSet = typeof value === 'number';
     const label = BUSINESS_FIELD_COPY[field];
     const id = `field-${field}`;
+    const hint = hints?.[field];
     return (
       <div data-row={field} className={cn('field-row', disabled && 'is-disabled')}>
-        <span id={`${id}-label`} className="field-label mb-2 block text-sm font-medium text-foreground">
+        <span id={`${id}-label`} className={cn('field-label block text-sm font-medium text-foreground', hint ? 'mb-0.5' : 'mb-2')}>
           {label}
         </span>
+        {hint && (
+          <span id={`${id}-hint`} className="mb-2 block text-sm text-muted-foreground">
+            {hint}
+          </span>
+        )}
         <Select
           value={isSet ? String(value) : ''}
           onValueChange={(v) => onBracket(slug, Number(v))}
@@ -124,6 +133,7 @@ export function BusinessStep({
             size="default"
             data-field={field}
             aria-labelledby={`${id}-label`}
+            aria-describedby={hint ? `${id}-hint` : undefined}
             // A 56 px tap target, base-size text and a bigger chevron.
             className={cn(
               'field-trigger w-full data-[size=default]:h-14 rounded-xl border-2 pl-4 pr-3.5 text-base shadow-sm [&_svg:not([class*=size-])]:size-5',

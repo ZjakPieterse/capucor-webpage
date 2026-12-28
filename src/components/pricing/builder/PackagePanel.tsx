@@ -1,5 +1,6 @@
 'use client';
 
+import { useId } from 'react';
 import { Check, Layers, Users } from 'lucide-react';
 import { AnimatedPrice } from '@/components/ui/AnimatedPrice';
 import { cn, formatZAR } from '@/lib/utils';
@@ -16,7 +17,7 @@ export function PriceFigure({ amount, countFrom }: { amount: number; countFrom?:
   return (
     <>
       <span aria-hidden className="flex items-baseline gap-1.5">
-        <AnimatedPrice amount={amount} size="lg" countFrom={countFrom} />
+        <AnimatedPrice amount={amount} size="lg" countFrom={countFrom ?? undefined} />
         <span className="whitespace-nowrap text-xs text-muted-foreground">/month</span>
       </span>
       <span className="sr-only">{`${formatZAR(amount)} a month`}</span>
@@ -35,16 +36,20 @@ export function PackagePanel({
   delta,
   lines,
   payrollOnly,
+  countFrom = 0,
 }: {
   price: number;
   delta: number;
   lines: PackageLine[];
   payrollOnly: boolean;
+  /** Null: show the price at once, without counting up. */
+  countFrom?: number | null;
 }) {
   const Icon = payrollOnly ? Users : Layers;
+  const titleId = useId();
   return (
     <aside
-      aria-labelledby="package-panel-title"
+      aria-labelledby={titleId}
       className="tier-in tier-card popular-card premium-glass relative rounded-2xl border-2 border-white/10 p-6"
     >
       <span aria-hidden className="tier-card-edge" />
@@ -52,13 +57,14 @@ export function PackagePanel({
         <span aria-hidden className="svc-icon tier-icon">
           <Icon className="h-5 w-5" />
         </span>
-        <h3 id="package-panel-title" className="text-xl font-semibold leading-tight tracking-tight">
+        <h3 id={titleId} className="text-xl font-semibold leading-tight tracking-tight">
           {BUILDER_COPY.panelTitle}
         </h3>
       </div>
       <div className="mt-5">
-        <PriceFigure amount={price} countFrom={0} />
-        <p aria-live="polite" className="mt-2 min-h-5 text-sm text-muted-foreground">
+        <PriceFigure amount={price} countFrom={countFrom ?? undefined} />
+        <p className="mt-2 text-sm text-muted-foreground">{BUILDER_COPY.noVat}</p>
+        <p aria-live="polite" className="mt-1 min-h-5 text-sm text-foreground/85">
           <span key={delta} className="switch-state">
             {deltaText(delta)}
           </span>
@@ -88,12 +94,15 @@ export function PackagePanel({
 export function CoreList({ payrollOnly, className }: { payrollOnly: boolean; className?: string }) {
   return (
     <ul className={cn('space-y-3', className)}>
-      {CORE_LINES[payrollOnly ? 'payroll' : 'accounting'].map((text) => (
+      {(CORE_LINES[payrollOnly ? 'payroll' : 'accounting'] as { text: string; detail?: string }[]).map(({ text, detail }) => (
         <li key={text} className="package-line">
           <span className="svc-check" aria-hidden>
             <Check className="h-3 w-3" strokeWidth={3} />
           </span>
-          <span>{text}</span>
+          <span>
+            {text}
+            {detail && <span className="mt-0.5 block text-[0.8125rem] text-muted-foreground">{detail}</span>}
+          </span>
         </li>
       ))}
     </ul>

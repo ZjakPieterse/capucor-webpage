@@ -17,6 +17,15 @@ export const BUILDER_COPY = {
   panelTitle: 'Your package',
   shaped: 'Shaped by you',
   core: 'Included for every client',
+  /** Capucor is not VAT-registered, so the price is final. Change this line if that changes. */
+  noVat: 'No VAT is added',
+  /** The phone's bar: tap the price to see the package. */
+  peek: 'See what’s included',
+} as const;
+
+/** One line of help under a business question. A transaction is a bank line or a cash purchase (Zjak, 2026-12-28). */
+export const BUSINESS_HINTS = {
+  transactions: 'Lines on your bank statement, plus anything you pay for in cash. A good guess is fine.',
 } as const;
 
 export const BOOKS_COPY = {
@@ -50,13 +59,13 @@ export const REVIEW_COPY = {
 } as const;
 
 export const DAILY_COPY = {
-  title: 'What should we take off your hands?',
+  title: 'What else do you need each month?',
   intro: 'Switch on what you need and leave the rest off.',
   payrollTitle: 'How often do you pay your staff?',
   payrollIntro: 'We prepare payslips for every pay run.',
   invoicing: {
     title: 'Invoice your customers from Xero',
-    body: 'Send your invoices from Xero, your accounting software, and see who still owes you.',
+    body: 'You create and send your invoices in Xero, your accounting software, and see who still owes you.',
   },
   suppliers: {
     title: 'Keep track of supplier bills',
@@ -72,15 +81,15 @@ export const DAILY_COPY = {
 
 export const SUPPORT_COPY = {
   title: 'Would you like extra support?',
-  intro: 'Help by email is included for every client. Add more if it would be useful.',
+  intro: 'Every client can email us, and we reply within 2 business days. Add more if it would be useful.',
   priority: {
     title: 'Priority support',
-    body: 'A dedicated WhatsApp channel to your accountant and team.',
+    body: 'A dedicated WhatsApp channel to your accountant and team. Message us before 15:00 and we reply the same business day.',
   },
   pulse: {
     title: 'Weekly KPI pulse',
     body: 'A short note every week on the numbers that matter most to your business, and what to act on.',
-    locked: 'Available when your books are updated every week or every working day.',
+    locked: 'You can add it when your books are updated every week or every working day.',
   },
   tax: {
     title: 'Personal tax returns',
@@ -93,10 +102,21 @@ export const FINAL_COPY = {
   intro: 'Built around your answers. Change anything before we send your proposal.',
   breakdown: 'What makes up your monthly fee',
   note: 'We’ll email your proposal. You read and sign it from there. No payment is required to get started.',
+  switching: 'Moving from another accountant? With your go-ahead, we ask them for your records.',
   previewOnly: 'Preview only: nothing was sent.',
 } as const;
 
 export const CORE_LINES = {
-  accounting: ['Dedicated finance team', 'Annual financial statements', 'SARS & CIPC submission', 'Xero accounting software'],
-  payroll: ['Payslips for every employee', 'Monthly PAYE and UIF (EMP201)', 'Twice-yearly EMP501 reconciliation', 'Annual COIDA return'],
-} as const;
+  accounting: [
+    { text: 'Dedicated finance team' },
+    { text: 'Annual financial statements' },
+    { text: 'SARS & CIPC submission', detail: 'Income tax, provisional tax and CIPC annual returns' },
+    { text: 'Xero accounting software' },
+  ],
+  payroll: [
+    { text: 'Payslips for every employee' },
+    { text: 'Monthly PAYE and UIF (EMP201)' },
+    { text: 'Twice-yearly EMP501 reconciliation' },
+    { text: 'Annual COIDA return' },
+  ],
+} satisfies Record<string, { text: string; detail?: string }[]>;

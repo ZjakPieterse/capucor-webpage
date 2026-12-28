@@ -8,6 +8,7 @@ import {
   CalendarDays,
   CalendarRange,
   Check,
+  ChevronUp,
   FileText,
   Gauge,
   MessageCircle,
@@ -17,6 +18,7 @@ import {
   UserRound,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet';
 import { Dialog, DialogClose, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { PageOne, PageTwo } from '@/components/landing/HeroReviewExcerpt';
@@ -38,6 +40,7 @@ import { PRICING_PAGE_HEADING, PRICING_PAGE_INTROS, stepAnnouncement } from '@/c
 import {
   BOOKS_COPY,
   BUILDER_COPY,
+  BUSINESS_HINTS,
   DAILY_COPY,
   FINAL_COPY,
   REVIEW_COPY,
@@ -52,7 +55,7 @@ import { BottomCTA, TrustBar } from '../PricingCalculator';
 import { TestimonialSpotlight } from '../TestimonialSpotlight';
 import { ChoiceTiles, SwitchCard } from './ChoiceTiles';
 import { MonthLine } from './MonthLine';
-import { useScreenHistory, type Focus, type Screen } from './useScreenHistory';
+import { useScreenHistory, type Focus, type Place, type Screen } from './useScreenHistory';
 import { CoreList, deltaText, PackagePanel, PriceFigure, type PackageLine } from './PackagePanel';
 
 const FULL: Screen[] = ['plan', 'business', 'books', 'review', 'daily', 'support', 'package'];
@@ -112,6 +115,9 @@ export function PackageBuilder({
   const [delta, setDelta] = useState(0);
   const [sampleOpen, setSampleOpen] = useState(false);
   const [sent, setSent] = useState(false);
+  // The phone's look into the package. Tied to the screen it was opened on, so
+  // the browser's Back closes it with the screen.
+  const [peekAt, setPeekAt] = useState<Place | null>(null);
 
   const payrollOnly = plan === 'payroll';
   const hasPayroll = payrollOnly || payroll;
@@ -435,7 +441,11 @@ export function PackageBuilder({
           {!payrollOnly && (
             <SwitchCard
               title={SUPPORT_COPY.pulse.title}
-              body={choices.processing === 'monthly' ? SUPPORT_COPY.pulse.locked : SUPPORT_COPY.pulse.body}
+              body={
+                choices.processing === 'monthly'
+                  ? `${SUPPORT_COPY.pulse.body} ${SUPPORT_COPY.pulse.locked}`
+                  : SUPPORT_COPY.pulse.body
+              }
               Icon={Gauge}
               on={choices.kpiPulse}
               disabled={choices.processing === 'monthly'}
@@ -521,6 +531,7 @@ export function PackageBuilder({
             payrollOnly={payrollOnly}
             canProceed={businessDone}
             focusField={place.field === 'pay' ? null : place.field}
+            hints={BUSINESS_HINTS}
             nextLabel={editing ? BUILDER_COPY.backToPackage : BUILDER_COPY.seePrice}
             onBracket={(slug, value) => setBands((b) => ({ ...b, [slug]: value }))}
             onSwitch={(key, value) => (key === 'vatRegistered' ? setVat(value) : setPayroll(value))}
@@ -571,7 +582,11 @@ export function PackageBuilder({
               <div className="final-price mt-4">
                 <PriceFigure amount={total} countFrom={0} />
               </div>
+              <p className="mt-2 text-sm text-foreground/85">{BUILDER_COPY.noVat}</p>
               <p className="mt-4 text-sm leading-relaxed text-muted-foreground">{FINAL_COPY.note}</p>
+              {!payrollOnly && (
+                <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{FINAL_COPY.switching}</p>
+              )}
               {sendButton('builder-inline-cta mt-6 w-full')}
               <p aria-live="polite" className="mt-3 text-sm text-foreground/85">
                 {sent && FINAL_COPY.previewOnly}
@@ -621,13 +636,31 @@ export function PackageBuilder({
       {(shaping || screen === 'package') && (
         <div className="builder-bar">
           {sent && screen === 'package' && <p className="w-full text-sm text-foreground/85">{FINAL_COPY.previewOnly}</p>}
-          <div className="min-w-0">
-            <PriceFigure amount={total} />
-            {delta !== 0 && <p className="mt-1 whitespace-nowrap text-xs text-muted-foreground">{deltaText(delta)}</p>}
-          </div>
+          {screen === 'package' ? (
+            <div className="bar-price">
+              <PriceFigure amount={total} />
+              <span className="mt-1 block whitespace-nowrap text-xs text-muted-foreground">{BUILDER_COPY.noVat}</span>
+            </div>
+          ) : (
+            <button type="button" aria-haspopup="dialog" onClick={() => setPeekAt(place)} className="bar-price is-button">
+              <PriceFigure amount={total} />
+              <span className="mt-1 flex items-center gap-1 whitespace-nowrap text-xs text-foreground/85">
+                {delta === 0 ? BUILDER_COPY.peek : deltaText(delta)}
+                {delta !== 0 && <span className="sr-only">. {BUILDER_COPY.peek}</span>}
+                <ChevronUp aria-hidden className="h-3.5 w-3.5 text-primary" />
+              </span>
+            </button>
+          )}
           {screen === 'package' ? sendButton() : nextButton(undefined, editing ? BUILDER_COPY.backShort : nextLabel)}
         </div>
       )}
+
+      <Sheet open={shaping && peekAt === place} onOpenChange={(o) => setPeekAt(o ? place : null)}>
+        <SheetContent side="bottom" data-lenis-prevent className="peek-sheet">
+          <SheetTitle className="sr-only">{BUILDER_COPY.panelTitle}</SheetTitle>
+          <PackagePanel price={total} delta={delta} lines={lines} payrollOnly={payrollOnly} countFrom={null} />
+        </SheetContent>
+      </Sheet>
 
       <Dialog open={sampleOpen} onOpenChange={setSampleOpen}>
         <DialogContent

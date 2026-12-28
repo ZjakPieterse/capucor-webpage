@@ -4010,3 +4010,26 @@ body:has(.final-scene) footer > .premium-divider {
 }
 .sample-pages { gap: 1rem; align-items: stretch; }
 .sample-pages > .hero-review-paper { width: auto; max-width: none; margin: 0; }
+/* The phone's price: tap it and the package card slides up. */
+.bar-price { flex: 1 1 0; min-width: 0; text-align: left; }
+.builder-bar .bar-price.is-button { padding: 0; min-height: 2.75rem; border-radius: 0.5rem; }
+.bar-price.is-button:focus-visible { outline: 2px solid var(--ring); outline-offset: 4px; }
+.peek-sheet {
+  max-height: 88dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 1rem 1rem calc(1rem + env(safe-area-inset-bottom));
+  border-radius: 1.25rem 1.25rem 0 0;
+  background: var(--background);
+}
+.peek-sheet [data-slot="sheet-close"] { top: 1.75rem; right: 1.75rem; z-index: 2; }
+@media (min-width: 1024px) {
+  .peek-sheet { display: none; }
+}
+/* Five-figure prices stay on one line, also on a narrow phone. */
+@media (max-width: 639px) {
+  .builder-bar .text-\[2\.5rem\] { font-size: 1.5rem; white-space: nowrap; }
+}
+@media (max-width: 379px) {
+  .builder-bar .gradient-cta svg { display: none; }
+}
