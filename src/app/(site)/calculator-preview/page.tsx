@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { PackageBuilder, type BuilderStart } from '@/components/pricing/builder/PackageBuilder';
+import { parsePlan } from '@/lib/calculatorFlow';
 import type { Bracket } from '@/types';
 import brackets from './brackets.json';
 
@@ -13,12 +14,19 @@ const EXAMPLES: Record<string, BuilderStart> = {
   payroll: { plan: 'payroll', bands: { payroll: 2005 } },
 };
 
-export default async function CalculatorPreviewPage({ searchParams }: { searchParams: Promise<{ example?: string }> }) {
-  const { example } = await searchParams;
+// The site's own links: /pricing?plan=accounting and ?plan=payroll.
+function startFor(example?: string, plan?: string): BuilderStart | undefined {
+  if (example) return EXAMPLES[example];
+  const chosen = parsePlan(plan);
+  return chosen ? { plan: chosen, bands: {} } : undefined;
+}
+
+export default async function CalculatorPreviewPage({ searchParams }: { searchParams: Promise<{ example?: string; plan?: string }> }) {
+  const { example, plan } = await searchParams;
   return (
     <>
       <style>{'nextjs-portal{display:none}'}</style>
-      <PackageBuilder brackets={brackets as Bracket[]} start={example ? EXAMPLES[example] : undefined} />
+      <PackageBuilder brackets={brackets as Bracket[]} start={startFor(example, plan)} />
     </>
   );
 }

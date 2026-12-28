@@ -40,7 +40,7 @@ export function TrustBar() {
   );
 }
 
-function BottomCTA() {
+export function BottomCTA() {
   return (
     <section className="premium-section relative py-14 lg:py-20 pb-24 lg:pb-20 text-center">
       <SectionDivider />

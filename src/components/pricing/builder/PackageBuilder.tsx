@@ -34,7 +34,7 @@ import {
   type RenewalChoices,
 } from '@/lib/internal/renewalPricing';
 import { PAY_FREQUENCIES, type PayFrequency, type Processing, type ReviewFrequency } from '@/config/packageParts';
-import { PRICING_PAGE_HEADING, PRICING_PAGE_INTROS } from '@/config/calculatorCopy';
+import { PRICING_PAGE_HEADING, PRICING_PAGE_INTROS, stepAnnouncement } from '@/config/calculatorCopy';
 import {
   BOOKS_COPY,
   BUILDER_COPY,
@@ -43,17 +43,17 @@ import {
   REVIEW_COPY,
   SUPPORT_COPY,
 } from '@/config/packageBuilderCopy';
-import type { Bracket, BracketValue, CalculatorAnswers, CalculatorPlan } from '@/types';
+import type { Bracket, BracketValue, CalculatorAnswers, CalculatorPlan, Testimonial } from '@/types';
 import { AnswerRecap } from '../AnswerRecap';
 import { BusinessStep, type BusinessField } from '../BusinessStep';
 import { CalculatorProgress } from '../CalculatorProgress';
 import { PlanChoice } from '../PlanChoice';
-import { TrustBar } from '../PricingCalculator';
+import { BottomCTA, TrustBar } from '../PricingCalculator';
+import { TestimonialSpotlight } from '../TestimonialSpotlight';
 import { ChoiceTiles, SwitchCard } from './ChoiceTiles';
 import { MonthLine } from './MonthLine';
+import { useScreenHistory, type Screen } from './useScreenHistory';
 import { CoreList, deltaText, PackagePanel, PriceFigure, type PackageLine } from './PackagePanel';
-
-type Screen = 'plan' | 'business' | 'books' | 'review' | 'daily' | 'support' | 'package';
 
 const FULL: Screen[] = ['plan', 'business', 'books', 'review', 'daily', 'support', 'package'];
 const PAYROLL: Screen[] = ['plan', 'business', 'daily', 'support', 'package'];
@@ -65,6 +65,11 @@ const EASE = [0.16, 1, 0.3, 1] as const;
 const ADVERB: Record<Processing, string> = { monthly: 'every month', weekly: 'every week', daily: 'every working day' };
 const REVIEW_NAME: Record<ReviewFrequency, string> = { yearly: 'Yearly', quarterly: 'Quarterly', monthly: 'Monthly' };
 const people = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+
+function firstScreen({ plan, bands }: BuilderStart): Screen {
+  if (Object.keys(bands).length === 0) return 'business';
+  return plan === 'payroll' ? 'daily' : 'books';
+}
 
 /** Takes focus as it arrives, once the screen before it has gone. */
 function StepHeading({ children }: { children: string }) {
@@ -83,11 +88,19 @@ export interface BuilderStart {
   bands: Record<string, BracketValue>;
 }
 
-export function PackageBuilder({ brackets, start }: { brackets: Bracket[]; start?: BuilderStart }) {
+export function PackageBuilder({
+  brackets,
+  testimonial = null,
+  start,
+}: {
+  brackets: Bracket[];
+  /** Shown on the finished package; nothing appears until there is a real one. */
+  testimonial?: Testimonial | null;
+  start?: BuilderStart;
+}) {
   const reduceMotion = useReducedMotion();
   const root = useRef<HTMLDivElement>(null);
-  const moved = useRef(false);
-  const [screen, setScreen] = useState<Screen>(start ? (start.plan === 'payroll' ? 'daily' : 'books') : 'plan');
+  const { place, open, swap } = useScreenHistory(start ? firstScreen(start) : 'plan');
   const [plan, setPlan] = useState<CalculatorPlan | null>(start?.plan ?? null);
   const [bands, setBands] = useState<Record<string, BracketValue>>(start?.bands ?? {});
   const [vat, setVat] = useState(true);
@@ -95,9 +108,6 @@ export function PackageBuilder({ brackets, start }: { brackets: Bracket[]; start
   const [frequencies, setFrequencies] = useState<PayFrequency[]>(['monthly']);
   const [picked, setPicked] = useState<RenewalChoices>(STARTING_CHOICES);
   const [delta, setDelta] = useState(0);
-  const [focusField, setFocusField] = useState<BusinessField | null>(null);
-  // Changing one thing from the finished package leads straight back to it.
-  const [editing, setEditing] = useState(false);
   const [sampleOpen, setSampleOpen] = useState(false);
   const [sent, setSent] = useState(false);
 
@@ -117,39 +127,48 @@ export function PackageBuilder({ brackets, start }: { brackets: Bracket[]; start
   const priced = priceRenewal(business, choices, brackets);
   const total = priced?.ok ? priced.totalMonthlyZAR : 0;
 
+  const businessDone = payrollOnly
+    ? ordinal('payroll') !== undefined
+    : ordinal('accounting') !== undefined &&
+      ordinal('bookkeeping') !== undefined &&
+      (!payroll || ordinal('payroll') !== undefined);
+
   const screens = payrollOnly ? PAYROLL : FULL;
+  // The browser's Forward can ask for a screen whose answers have since
+  // changed; show the last one that can still be answered.
+  const reachable = (s: Screen) => s === 'plan' || (plan !== null && screens.includes(s) && (s === 'business' || businessDone));
+  const screen: Screen = reachable(place.screen) ? place.screen : plan === null ? 'plan' : 'business';
+  const editing = place.editing && screen === place.screen;
   const index = screens.indexOf(screen);
   const shaping = index >= 2 && screen !== 'package';
 
+  // Every move, the browser's own Back and Forward included.
+  const shown = useRef(place);
   useEffect(() => {
+    if (shown.current === place) return;
+    shown.current = place;
+    jumpToTop();
     // The later screens' headings focus themselves (StepHeading).
-    if (moved.current) focusStepHeading(root.current);
-  }, [screen]);
+    focusStepHeading(root.current);
+  }, [place]);
 
-  function go(to: Screen, field: BusinessField | null = null) {
-    moved.current = true;
+  function go(to: Screen) {
     setDelta(0);
     setSent(false);
-    setFocusField(field);
-    setScreen(to);
-    jumpToTop();
+    open(to);
   }
-  const edit = (to: Screen, field: BusinessField | null = null) => {
-    setEditing(true);
-    go(to, field);
-  };
-  const back = () => {
-    if (editing) {
-      setEditing(false);
-      go('package');
-    } else go(screens[index - 1]!);
-  };
-  const next = () => {
-    if (editing) {
-      setEditing(false);
-      go('package');
-    } else go(screens[index + 1]!);
-  };
+  function edit(to: Screen, field: BusinessField | null = null) {
+    setDelta(0);
+    setSent(false);
+    open(to, { editing: true, field });
+  }
+  function back() {
+    setDelta(0);
+    // The same step as the browser's Back, so the two never disagree.
+    if (place.depth > 0) window.history.back();
+    else swap(screens[index - 1]!);
+  }
+  const next = () => (editing ? back() : go(screens[index + 1]!));
 
   const priceOf = (c: RenewalChoices, f: PayFrequency[]) => {
     const settled = { ...business, frequencies: f };
@@ -238,12 +257,6 @@ export function PackageBuilder({ brackets, start }: { brackets: Bracket[]; start
     needsPayroll: hasPayroll,
     vatRegistered: payrollOnly ? null : vat,
   } as CalculatorAnswers;
-  const businessDone = payrollOnly
-    ? ordinal('payroll') !== undefined
-    : ordinal('accounting') !== undefined &&
-      ordinal('bookkeeping') !== undefined &&
-      (!payroll || ordinal('payroll') !== undefined);
-
   const nextLabel = editing
     ? BUILDER_COPY.backToPackage
     : screens[index + 1] === 'package'
@@ -466,7 +479,8 @@ export function PackageBuilder({ brackets, start }: { brackets: Bracket[]; start
   const intro = screen === 'plan' || screen === 'business' ? PRICING_PAGE_INTROS[screen] : null;
 
   return (
-    <div ref={root} className={cn('mx-auto max-w-[1090px] px-6 pb-16', intro ? 'pt-16 sm:pt-20' : 'pt-10 sm:pt-12')}>
+    <>
+    <div ref={root} className={cn('mx-auto max-w-[1090px] px-6 pb-4 lg:pb-6', intro ? 'pt-16 sm:pt-20' : 'pt-10 sm:pt-12')}>
       {intro ? (
         <div className="mb-6 text-center">
           <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{intro.heading}</h1>
@@ -476,6 +490,9 @@ export function PackageBuilder({ brackets, start }: { brackets: Bracket[]; start
         <h1 className="sr-only">{PRICING_PAGE_HEADING}</h1>
       )}
       <CalculatorProgress value={(index + 1) / screens.length} wide={!intro} />
+      <p role="status" aria-live="polite" className="sr-only">
+        {place.depth > 0 ? stepAnnouncement(index + 1, screens.length) : ''}
+      </p>
 
       {screen === 'plan' && (
         <PlanChoice
@@ -494,14 +511,11 @@ export function PackageBuilder({ brackets, start }: { brackets: Bracket[]; start
             answers={answers}
             payrollOnly={payrollOnly}
             canProceed={businessDone}
-            focusField={focusField}
+            focusField={place.field}
             nextLabel={editing ? BUILDER_COPY.backToPackage : BUILDER_COPY.seePrice}
             onBracket={(slug, value) => setBands((b) => ({ ...b, [slug]: value }))}
             onSwitch={(key, value) => (key === 'vatRegistered' ? setVat(value) : setPayroll(value))}
-            onBack={() => {
-              setEditing(false);
-              go('plan');
-            }}
+            onBack={back}
             onNext={next}
           />
         </motion.div>
@@ -582,13 +596,18 @@ export function PackageBuilder({ brackets, start }: { brackets: Bracket[]; start
               </div>
             </div>
           </article>
-          <Button variant="outline" size="lg" onClick={() => go(screens[index - 1]!)}>
+          <Button variant="outline" size="lg" onClick={back}>
             <ArrowLeft aria-hidden /> Back
           </Button>
         </motion.div>
       )}
 
-      {intro && <TrustBar />}
+      {testimonial && screen === 'package' && (
+        <div className="mt-10">
+          <TestimonialSpotlight testimonial={testimonial} />
+        </div>
+      )}
+      <TrustBar />
 
       {(shaping || screen === 'package') && (
         <div className="builder-bar">
@@ -613,5 +632,7 @@ export function PackageBuilder({ brackets, start }: { brackets: Bracket[]; start
         </DialogContent>
       </Dialog>
     </div>
+    <BottomCTA />
+    </>
   );
 }
