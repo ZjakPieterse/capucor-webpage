@@ -108,7 +108,7 @@ export function PageOne() {
   );
 }
 
-function PageTwo() {
+export function PageTwo() {
   return (
     <>
       <PaperHead />

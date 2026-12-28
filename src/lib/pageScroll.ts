@@ -19,6 +19,13 @@ export function jumpToTop() {
   else window.scrollTo({ top: 0, behavior: 'auto' });
 }
 
+/** Jumps to a scroll position in px at once. Same reason as jumpToTop. */
+export function jumpToY(top: number) {
+  if (typeof window === 'undefined') return;
+  if (lenis) lenis.scrollTo(top, { immediate: true, force: true });
+  else window.scrollTo({ top, behavior: 'auto' });
+}
+
 /** Glides the page to a scroll position in px. Same reason as jumpToTop. */
 export function glideToY(top: number) {
   if (typeof window === 'undefined') return;

@@ -19,10 +19,10 @@ import {
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogClose, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { HeroReviewExcerpt, PageOne } from '@/components/landing/HeroReviewExcerpt';
+import { PageOne, PageTwo } from '@/components/landing/HeroReviewExcerpt';
 import { cn, formatZAR } from '@/lib/utils';
 import { formatBandLabel } from '@/lib/pricing';
-import { jumpToTop } from '@/lib/pageScroll';
+import { jumpToTop, jumpToY } from '@/lib/pageScroll';
 import { focusStepHeading } from '@/lib/stepFocus';
 import type { PackageLineSlug } from '@/lib/packagePricing';
 import {
@@ -45,14 +45,14 @@ import {
 } from '@/config/packageBuilderCopy';
 import type { Bracket, BracketValue, CalculatorAnswers, CalculatorPlan, Testimonial } from '@/types';
 import { AnswerRecap } from '../AnswerRecap';
-import { BusinessStep, type BusinessField } from '../BusinessStep';
+import { BusinessStep } from '../BusinessStep';
 import { CalculatorProgress } from '../CalculatorProgress';
 import { PlanChoice } from '../PlanChoice';
 import { BottomCTA, TrustBar } from '../PricingCalculator';
 import { TestimonialSpotlight } from '../TestimonialSpotlight';
 import { ChoiceTiles, SwitchCard } from './ChoiceTiles';
 import { MonthLine } from './MonthLine';
-import { useScreenHistory, type Screen } from './useScreenHistory';
+import { useScreenHistory, type Focus, type Screen } from './useScreenHistory';
 import { CoreList, deltaText, PackagePanel, PriceFigure, type PackageLine } from './PackagePanel';
 
 const FULL: Screen[] = ['plan', 'business', 'books', 'review', 'daily', 'support', 'package'];
@@ -72,9 +72,11 @@ function firstScreen({ plan, bands }: BuilderStart): Screen {
 }
 
 /** Takes focus as it arrives, once the screen before it has gone. */
-function StepHeading({ children }: { children: string }) {
+function StepHeading({ children, quiet = false }: { children: string; quiet?: boolean }) {
   const ref = useRef<HTMLHeadingElement>(null);
-  useEffect(() => ref.current?.focus({ preventScroll: true }), []);
+  useEffect(() => {
+    if (!quiet) ref.current?.focus({ preventScroll: true });
+  }, [quiet]);
   return (
     <h2 ref={ref} tabIndex={-1} className="text-2xl font-semibold tracking-tight outline-none sm:text-[1.75rem] sm:leading-tight">
       {children}
@@ -150,6 +152,13 @@ export function PackageBuilder({
     jumpToTop();
     // The later screens' headings focus themselves (StepHeading).
     focusStepHeading(root.current);
+    // From the payroll line of the finished package: straight to the pay
+    // question, which a phone would otherwise leave below the fold.
+    const pay = place.field === 'pay' ? document.getElementById('pay-question') : null;
+    if (!pay) return;
+    const { top, bottom } = pay.getBoundingClientRect();
+    if (bottom > window.innerHeight - 100) jumpToY(window.scrollY + top - 80);
+    pay.querySelector<HTMLElement>('h3')?.focus({ preventScroll: true });
   }, [place]);
 
   function go(to: Screen) {
@@ -157,7 +166,7 @@ export function PackageBuilder({
     setSent(false);
     open(to);
   }
-  function edit(to: Screen, field: BusinessField | null = null) {
+  function edit(to: Screen, field: Focus | null = null) {
     setDelta(0);
     setSent(false);
     open(to, { editing: true, field });
@@ -231,7 +240,7 @@ export function PackageBuilder({
       : []),
   ];
 
-  const feeLine: Record<PackageLineSlug, { text: string; to: Screen; field?: BusinessField }> = {
+  const feeLine: Record<PackageLineSlug, { text: string; to: Screen; field?: Focus }> = {
     accounting: {
       text: `Accounting and tax, with a ${REVIEW_NAME[choices.review].toLowerCase()} business review`,
       to: 'review',
@@ -243,7 +252,7 @@ export function PackageBuilder({
       to: 'daily',
     },
     suppliers: { text: 'Supplier bills', to: 'daily' },
-    payroll: { text: staff, to: 'daily' },
+    payroll: { text: staff, to: 'daily', field: 'pay' },
     'priority-support': { text: 'Priority support', to: 'support' },
     'kpi-pulse': { text: 'Weekly KPI pulse', to: 'support' },
     'personal-tax': {
@@ -262,10 +271,10 @@ export function PackageBuilder({
     : screens[index + 1] === 'package'
       ? BUILDER_COPY.finish
       : BUILDER_COPY.next;
-  const nextButton = (className?: string) => (
+  const nextButton = (className?: string, text: string = nextLabel) => (
     <Button size="lg" onClick={next} className={cn('gradient-cta gap-2 px-6', className)}>
       <span className="relative z-[2] inline-flex items-center gap-2">
-        {nextLabel} <ArrowRight aria-hidden />
+        {text} <ArrowRight aria-hidden />
       </span>
     </Button>
   );
@@ -280,7 +289,7 @@ export function PackageBuilder({
   function heading(title: string, intro: string) {
     return (
       <div className="mb-6 sm:mb-8">
-        <StepHeading>{title}</StepHeading>
+        <StepHeading quiet={place.field === 'pay' && screen === 'daily' && !payrollOnly}>{title}</StepHeading>
         <p className="mt-2 max-w-xl text-pretty text-base leading-relaxed text-muted-foreground">{intro}</p>
       </div>
     );
@@ -400,8 +409,8 @@ export function PackageBuilder({
             />
           </div>
           {hasPayroll && (
-            <div className="mt-8 border-t border-white/10 pt-7">
-              <h3 id="pay-title" className="text-h4 font-semibold tracking-tight">
+            <div id="pay-question" className="mt-8 border-t border-white/10 pt-7">
+              <h3 id="pay-title" tabIndex={-1} className="text-h4 outline-none font-semibold tracking-tight">
                 {DAILY_COPY.pay.title}
               </h3>
               <p className="mb-4 mt-1 text-sm text-muted-foreground">{DAILY_COPY.pay.body}</p>
@@ -511,7 +520,7 @@ export function PackageBuilder({
             answers={answers}
             payrollOnly={payrollOnly}
             canProceed={businessDone}
-            focusField={place.field}
+            focusField={place.field === 'pay' ? null : place.field}
             nextLabel={editing ? BUILDER_COPY.backToPackage : BUILDER_COPY.seePrice}
             onBracket={(slug, value) => setBands((b) => ({ ...b, [slug]: value }))}
             onSwitch={(key, value) => (key === 'vatRegistered' ? setVat(value) : setPayroll(value))}
@@ -611,22 +620,32 @@ export function PackageBuilder({
 
       {(shaping || screen === 'package') && (
         <div className="builder-bar">
+          {sent && screen === 'package' && <p className="w-full text-sm text-foreground/85">{FINAL_COPY.previewOnly}</p>}
           <div className="min-w-0">
             <PriceFigure amount={total} />
-            {delta !== 0 && <p className="mt-1 text-xs text-muted-foreground">{deltaText(delta)}</p>}
+            {delta !== 0 && <p className="mt-1 whitespace-nowrap text-xs text-muted-foreground">{deltaText(delta)}</p>}
           </div>
-          {screen === 'package' ? sendButton() : nextButton()}
+          {screen === 'package' ? sendButton() : nextButton(undefined, editing ? BUILDER_COPY.backShort : nextLabel)}
         </div>
       )}
 
       <Dialog open={sampleOpen} onOpenChange={setSampleOpen}>
         <DialogContent
           showCloseButton={false}
-          className="max-h-[92dvh] overflow-y-auto border-0 bg-transparent p-4 ring-0 sm:max-w-[560px]"
+          data-lenis-prevent
+          className="max-h-[92dvh] overflow-y-auto overscroll-contain border-0 bg-transparent p-4 ring-0 sm:max-w-[560px]"
         >
           <DialogTitle className="sr-only">{REVIEW_COPY.sampleTitle}</DialogTitle>
-          <HeroReviewExcerpt />
-          <DialogClose render={<Button variant="outline" size="lg" className="mx-auto mt-4 bg-background" />}>
+          {/* Both pages under each other, for reading; the homepage turns them by itself. */}
+          <div className="hero-review sample-pages">
+            <article className="hero-review-paper">
+              <PageOne />
+            </article>
+            <article className="hero-review-paper">
+              <PageTwo />
+            </article>
+          </div>
+          <DialogClose render={<Button variant="outline" size="lg" className="sample-close" />}>
             {REVIEW_COPY.sampleClose}
           </DialogClose>
         </DialogContent>

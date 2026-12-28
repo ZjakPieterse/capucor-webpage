@@ -10,6 +10,8 @@ export const BUILDER_COPY = {
   seePrice: 'See your price',
   finish: 'See your package',
   backToPackage: 'Back to your package',
+  /** The same button in the phone's bar, where the long label does not fit. */
+  backShort: 'Done',
   send: 'Send my proposal',
   recommended: 'Recommended',
   panelTitle: 'Your package',
