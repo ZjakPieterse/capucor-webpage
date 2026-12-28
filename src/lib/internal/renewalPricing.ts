@@ -109,6 +109,11 @@ export function priceRenewal(
   );
 }
 
+/** Renewals start on 1 March; from April to September, on the first month open. */
+export function defaultStart(months: string[]): string {
+  return months.slice(0, 6).find((d) => d.slice(5, 7) === '03') ?? months[0]!;
+}
+
 /** Next to today's fee, or null while there is no fee to compare with. */
 export function feeChange(today: number, next: number): { amount: number; percent: number } | null {
   if (!(today > 0)) return null;

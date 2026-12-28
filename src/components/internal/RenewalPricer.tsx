@@ -8,6 +8,7 @@ import { PAY_FREQUENCIES, type PayFrequency } from '@/config/packageParts';
 import { PRICING_ADDONS } from '@/config/tiers';
 import {
   STARTING_CHOICES,
+  defaultStart,
   feeChange,
   mayReviewYearly,
   priceRenewal,
@@ -131,8 +132,7 @@ export function RenewalPricer({ brackets, earliestStart }: { brackets: Bracket[]
   const months = startMonths(earliestStart);
   const [name, setName] = useState('');
   const [today, setToday] = useState('');
-  // Renewals start on 1 March unless he says otherwise.
-  const [start, setStart] = useState(months.find((d) => d.slice(5, 7) === '03') ?? earliestStart);
+  const [start, setStart] = useState(defaultStart(months));
   const [business, setBusiness] = useState<RenewalBusiness>({
     service: 'accounting',
     revenueOrdinal: undefined,
@@ -140,16 +140,22 @@ export function RenewalPricer({ brackets, earliestStart }: { brackets: Bracket[]
     vatRegistered: undefined,
     hasPayroll: undefined,
     employeesOrdinal: undefined,
-    frequencies: ['monthly'],
+    frequencies: [],
   });
   const [options, setOptions] = useState<RenewalChoices[]>([STARTING_CHOICES, STARTING_CHOICES]);
   const [recommended, setRecommended] = useState(0);
 
-  const answer = (over: Partial<RenewalBusiness>) => setBusiness((b) => ({ ...b, ...over }));
+  // A choice that an answer rules out is cleared for good, so it can't come back unnoticed.
+  function answer(over: Partial<RenewalBusiness>) {
+    const next = { ...business, ...over };
+    setBusiness(next);
+    setOptions((all) => all.map((c) => settleChoices(c, next)));
+  }
+  function choose(option: number, picked: Partial<RenewalChoices>) {
+    setOptions((all) => all.map((c, i) => (i === option ? settleChoices({ ...c, ...picked }, business) : c)));
+  }
   const payrollOnly = business.service === 'payroll';
   const asksStaff = payrollOnly || business.hasPayroll === true;
-  // What was picked is kept, so a choice comes back if the answer that ruled it out is corrected.
-  const settled = options.map((c) => settleChoices(c, business));
   const prices = options.map((c) => priceRenewal(business, c, brackets));
   const totals = prices.map((p) => (p?.ok ? p.totalMonthlyZAR : null));
   const fee = Number(today);
@@ -295,7 +301,7 @@ export function RenewalPricer({ brackets, earliestStart }: { brackets: Bracket[]
             {ROWS.filter((r) => !payrollOnly || !r.accountingOnly).map((row) => (
               <tr key={row.key} className="border-t border-border">
                 <th scope="row" className="py-2 text-left font-normal">{row.label}</th>
-                {settled.map((c, i) => {
+                {options.map((c, i) => {
                   const list = row.choices(c, business);
                   return (
                     <td key={OPTIONS[i]} className="py-2 pl-2 sm:pl-4">
@@ -304,10 +310,7 @@ export function RenewalPricer({ brackets, earliestStart }: { brackets: Bracket[]
                         className={cn(selectClass, 'disabled:opacity-60')}
                         disabled={list.length === 1}
                         value={row.value(c)}
-                        onChange={(e) => {
-                          const picked = row.pick(e.target.value);
-                          setOptions((all) => all.map((o, x) => (x === i ? { ...o, ...picked } : o)));
-                        }}
+                        onChange={(e) => choose(i, row.pick(e.target.value))}
                       >
                         {list.map(([v, l]) => (
                           <option key={v} value={v}>
@@ -368,7 +371,8 @@ export function RenewalPricer({ brackets, earliestStart }: { brackets: Bracket[]
               </tr>
             </tbody>
           </table>
-          <p className="text-xs text-muted-foreground">Website prices. If you agree on a discount, it goes on the invoice.</p>
+          <p className="text-xs text-muted-foreground">Website prices. If you agree on a discount, it goes on the invoice. Category tracking and
+            dormant companies are not priced here.</p>
         </Section>
       )}
     </div>

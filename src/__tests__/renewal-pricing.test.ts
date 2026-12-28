@@ -5,9 +5,11 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { startMonths } from '@/components/internal/formParts';
 import type { PackageBracket } from '@/lib/packagePricing';
 import {
   STARTING_CHOICES,
+  defaultStart,
   feeChange,
   priceRenewal,
   settleChoices,
@@ -105,6 +107,17 @@ describe('choices the business cannot have', () => {
 
   it('is priced as settled, never refused', () => {
     expect(total(business(), choices({ review: 'yearly', kpiPulse: true }))).toBe(5370);
+  });
+});
+
+describe('when the new fee starts', () => {
+  it.each([
+    ['2027-01-01', '2027-03-01'],
+    ['2027-03-01', '2027-03-01'],
+    ['2027-04-01', '2027-04-01'], // a late renewal is not pushed out a year
+    ['2027-10-01', '2028-03-01'],
+  ])('from %s it opens on %s', (earliest, expected) => {
+    expect(defaultStart(startMonths(earliest))).toBe(expected);
   });
 });
 
