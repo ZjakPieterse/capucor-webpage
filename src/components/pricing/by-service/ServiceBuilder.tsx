@@ -58,8 +58,9 @@ import { TestimonialSpotlight } from '../TestimonialSpotlight';
 import { ChoiceTiles, SwitchCard } from '../builder/ChoiceTiles';
 import { MonthLine } from '../builder/MonthLine';
 import { useScreenHistory, type Focus, type Place, type Screen } from '../builder/useScreenHistory';
-import { CoreList, deltaText, PriceFigure } from '../builder/PackagePanel';
+import { deltaText, PriceFigure } from '../builder/PackagePanel';
 import { FillingPanel, type PanelSection } from './FillingPanel';
+import { PackageDetails, type DetailGroup, type LeftOut } from './PackageDetails';
 
 // Example (Zjak, 2026-12-29): one page per service. The screens keep the names
 // of the current calculator: review = accounting, books = bookkeeping,
@@ -294,6 +295,129 @@ export function ServiceBuilder({
       to: 'support',
     },
   };
+
+  // The table under the finished package. The facts come from the approved
+  // schedule (builtPackageWording.ts, tiers.ts), in shorter words.
+  const REVIEW_WHEN: Record<ReviewFrequency, string> = { yearly: 'Once a year', quarterly: 'Every three months', monthly: 'Every month' };
+  const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+  const payRuns = capital(payDays.join(' and '));
+  const details: DetailGroup[] = [
+    {
+      title: payrollOnly ? 'Support' : 'Your team',
+      rows: [
+        ...(payrollOnly
+          ? []
+          : [{ name: 'Dedicated finance team', detail: 'A team that knows your business, led by your own accountant.', when: 'All year' }]),
+        {
+          name: 'Email support',
+          detail: 'We reply within 2 business days, Monday to Friday, 08:00 to 17:00. Calls are by appointment.',
+          when: 'All year',
+        },
+      ],
+    },
+    ...(payrollOnly
+      ? []
+      : [
+          {
+            title: 'Accounting and tax',
+            rows: [
+              {
+                name: 'Annual financial statements',
+                detail: 'Your year-end statements, for SARS, your bank and anyone else who asks for them.',
+                when: 'Every year',
+              },
+              {
+                name: 'SARS & CIPC submission',
+                detail: 'We prepare these and submit them on time.',
+                when: '',
+                parts: [
+                  { name: 'Income tax return', detail: 'The tax on your business’s profit for the year.', when: 'Every year' },
+                  { name: 'Provisional tax returns', detail: 'Tax paid in advance, on an estimate of the year’s profit.', when: 'Twice a year' },
+                  ...(vat ? [{ name: 'VAT returns (VAT201)', detail: 'The VAT you charged, less the VAT you can claim back.', when: 'Every VAT period' }] : []),
+                  { name: 'CIPC annual return', detail: 'Keeps your company or close corporation registered.', when: 'Every year' },
+                  { name: 'Beneficial ownership filing', detail: 'Tells CIPC who owns or controls the business.', when: 'Every year' },
+                ],
+                note: 'Not included: SARS audits, verifications, objections and disputes, and CIPC or SARS change requests. We quote these separately.',
+              },
+              {
+                name: `${REVIEW_NAME[choices.review]} business review`,
+                detail: 'A report on your key numbers, with a senior accountant’s written view of what’s going well, what needs attention and what to do next. You can ask for a call to talk it through.',
+                when: REVIEW_WHEN[choices.review],
+              },
+              { name: 'Xero accounting software', detail: 'Your Xero subscription is part of the monthly fee.', when: 'All year' },
+              ...(choices.xeroInvoicing
+                ? [{ name: 'Customer invoicing from Xero', detail: 'You create and send your invoices in Xero. We match the payments you receive to them, so you can see who still owes you.', when: 'As you invoice' }]
+                : []),
+            ],
+          },
+          {
+            title: 'Bookkeeping',
+            rows: [
+              {
+                name: 'Recording what moves through your bank',
+                detail: 'Your bank transactions and cash purchases, each in the right place in your books.',
+                when: capital(ADVERB[choices.processing]),
+              },
+              { name: 'Bank reconciliation', detail: 'We check your books against your bank statements, so the two agree.', when: 'After every month-end' },
+              ...(choices.kpiPulse
+                ? [{ name: 'Weekly KPI pulse', detail: 'A short note on the numbers that matter most to your business, agreed with you at the start, and what to act on.', when: 'Every week' }]
+                : []),
+              ...(choices.supplierManagement
+                ? [{ name: 'Supplier bills', detail: 'We record the bills you send us, match them to your payments and check them against the supplier statements you send. You make the payments.', when: capital(ADVERB[choices.processing]) }]
+                : []),
+            ],
+          },
+        ]),
+    ...(hasPayroll
+      ? [
+          {
+            title: 'Payroll',
+            rows: [
+              { name: 'Payroll and payslips', detail: `For ${label('payroll')}. You pay your staff.`, when: payRuns },
+              { name: 'PAYE and UIF return (EMP201)', detail: 'The tax and UIF on your staff’s salaries, and SDL if it applies to you, filed with SARS.', when: 'Every month' },
+              { name: 'UIF employee declaration', detail: 'Tells the UIF who works for you and what they earn.', when: 'Every month' },
+              { name: 'EMP501 reconciliation', detail: 'Checks what you declared against what you paid. Your staff’s IRP5 tax certificates come from it.', when: 'Twice a year' },
+              { name: 'COIDA Return of Earnings', detail: 'The yearly return for cover when someone is injured at work.', when: 'Every year' },
+            ],
+          },
+        ]
+      : []),
+    ...(choices.prioritySupport || choices.personalTaxPeople > 0
+      ? [
+          {
+            title: 'Add-ons',
+            rows: [
+              ...(choices.prioritySupport
+                ? [{ name: 'Priority support', detail: SUPPORT_COPY.priority.body, when: 'All year' }]
+                : []),
+              ...(choices.personalTaxPeople > 0
+                ? [{ name: `Personal tax returns for ${people(choices.personalTaxPeople, 'person', 'people')}`, detail: 'One income tax return (ITR12) for each person.', when: 'Every year' }]
+                : []),
+            ],
+          },
+        ]
+      : []),
+  ];
+  const leftOut: LeftOut[] = [
+    ...(!payrollOnly && !choices.xeroInvoicing
+      ? [{ name: 'Customer invoicing from Xero', detail: DAILY_COPY.invoicing.body, onAdd: () => edit('review') }]
+      : []),
+    ...(!payrollOnly && !choices.kpiPulse
+      ? [{ name: 'Weekly KPI pulse', detail: choices.processing === 'monthly' ? `${SUPPORT_COPY.pulse.body} ${SUPPORT_COPY.pulse.locked}` : SUPPORT_COPY.pulse.body, onAdd: () => edit('books') }]
+      : []),
+    ...(!payrollOnly && !choices.supplierManagement
+      ? [{ name: 'Supplier bills', detail: DAILY_COPY.suppliers.body, onAdd: () => edit('books') }]
+      : []),
+    ...(!hasPayroll
+      ? [{ name: 'Payroll', detail: DAILY_COPY.payrollIntro, onAdd: () => edit('business') }]
+      : []),
+    ...(!choices.prioritySupport
+      ? [{ name: 'Priority support', detail: SUPPORT_COPY.priority.body, onAdd: () => edit('support') }]
+      : []),
+    ...(choices.personalTaxPeople === 0
+      ? [{ name: 'Personal tax returns', detail: SUPPORT_COPY.tax.body, onAdd: () => edit('support') }]
+      : []),
+  ];
 
   const answers = {
     needsAccounting: !payrollOnly,
@@ -637,10 +761,6 @@ export function ServiceBuilder({
                 <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{FINAL_COPY.switching}</p>
               )}
               {sendButton('builder-inline-cta mt-6 w-full')}
-              <div className="mt-6 border-t border-white/10 pt-5">
-                <p className="mb-3 text-sm font-medium text-muted-foreground">{BUILDER_COPY.core}</p>
-                <CoreList payrollOnly={payrollOnly} />
-              </div>
             </div>
             <div className="final-lines">
               <h4 className="text-sm font-medium text-muted-foreground">{FINAL_COPY.breakdown}</h4>
@@ -666,6 +786,7 @@ export function ServiceBuilder({
               </div>
             </div>
           </article>
+          <PackageDetails groups={details} leftOut={leftOut} />
           <Button variant="outline" size="lg" onClick={back}>
             <ArrowLeft aria-hidden /> Back
           </Button>
