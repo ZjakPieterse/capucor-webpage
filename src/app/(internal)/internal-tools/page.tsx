@@ -3,6 +3,7 @@ import { tierDisplayName } from '@/config/tiers';
 import { requireInternalPage } from '@/lib/internal/guard';
 import { logError } from '@/lib/log';
 import { createSupabaseAdminClient } from '@/lib/supabase/admin';
+import { dayMonth } from '@/lib/renewals';
 import { formatZAR } from '@/lib/utils';
 import { PlanActions } from '@/components/internal/PlanActions';
 import { PlanCadence } from '@/components/internal/PlanCadence';
@@ -39,7 +40,7 @@ export default async function PlansInForcePage() {
   const settings = await loadPlanSettings(admin, roots);
   if (settings.error) logError('internal.plan_settings_load_failed', settings.error);
   const now = new Date();
-  // Renewals (PR 5): open, unanswered ("No response — pause from <date>") and
+  // Renewals (PR 5): open, unanswered ("No response: phone") and
   // recently signed, above the plans.
   const renewals = await loadRenewalsOut(admin, now);
   if (renewals.error) logError('internal.renewals_load_failed', renewals.error);
@@ -90,6 +91,9 @@ export default async function PlansInForcePage() {
                     <td className="px-3 py-2 whitespace-nowrap">{tierDisplayName(p.tier_slug)}</td>
                     <td className="px-3 py-2 text-right whitespace-nowrap tabular-nums">
                       {formatZAR(Number(p.monthly_total_zar))}
+                      {p.effective_from && p.effective_from > today && (
+                        <span className="block text-xs text-muted-foreground">starts {dayMonth(p.effective_from)}</span>
+                      )}
                     </td>
                     <td className="px-3 py-2 whitespace-nowrap">{signed ? dateFmt.format(signed) : '—'}</td>
                     <td className="px-3 py-2">

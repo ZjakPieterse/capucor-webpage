@@ -14,8 +14,9 @@ import { ProposalExtras } from '@/components/proposal/ProposalExtras';
 import { ProposalDocument, type DocumentHeaderData } from '@/components/proposal/ProposalDocument';
 import { PACKAGES_COPY } from '@/config/calculatorCopy';
 import { tierDisplayName } from '@/config/tiers';
-import { cumulativeInclusions, type FairUsageLine } from '@/lib/schedule';
-import { fixedAddonTokens, optionLineItems, optionMonthly, type ProposalOption } from '@/lib/proposalOptions';
+import type { FairUsageLine } from '@/lib/schedule';
+import { proposalContent } from '@/lib/proposalContent';
+import { fixedAddonTokens, isBuiltOption, optionLineItems, optionMonthly, type ProposalOption } from '@/lib/proposalOptions';
 import {
   STEP_LABELS,
   STEP_ORDER,
@@ -148,7 +149,15 @@ export function ProposalSteps({
   const lines = optionLineItems(option, chosenAddons);
   const extras = extrasOffered(option, current.locked);
   const fixed = new Set(fixedAddonTokens(option).map((t) => parseAddonToken(t).slug));
-  const inclusions = cumulativeInclusions(services, option.tier_slug, chosenAddons);
+  const content = proposalContent({
+    option,
+    addons: chosenAddons,
+    services,
+    fairUsage: current.fairUsage,
+    outOfScope,
+  });
+  // The party a package built from parts binds, which may differ from the trading name.
+  const legalName = isBuiltOption(option) ? option.built.party.legalName : null;
   const paidExtras = chosenAddons.some((t) => !fixed.has(parseAddonToken(t).slug));
 
   const steps = stepsFor(options, chosen);
@@ -314,6 +323,7 @@ export function ProposalSteps({
                     ticks={nav.ticks}
                     monthly={monthly}
                     onTicks={setTicks}
+                    built={content.built !== null}
                   />
                 </div>
               )}
@@ -323,13 +333,11 @@ export function ProposalSteps({
                   <p className="mb-5 mt-2 text-base text-muted-foreground">This is what you&rsquo;ll sign.</p>
                   <ProposalDocument
                     header={header}
-                    tierSlug={option.tier_slug}
                     tierName={tierName}
                     lines={lines}
                     monthly={monthly}
-                    inclusions={inclusions}
-                    fairUsage={current.fairUsage}
-                    outOfScope={outOfScope}
+                    content={content}
+                    legalName={legalName}
                     firstPayment={firstPayment}
                     renewalStart={renewal?.startDate ?? null}
                   />
@@ -344,13 +352,11 @@ export function ProposalSteps({
                       <ProposalDocument
                         summary
                         header={header}
-                        tierSlug={option.tier_slug}
                         tierName={tierName}
                         lines={lines}
                         monthly={monthly}
-                        inclusions={inclusions}
-                        fairUsage={current.fairUsage}
-                        outOfScope={outOfScope}
+                        content={content}
+                        legalName={legalName}
                         firstPayment={firstPayment}
                         renewalStart={renewal?.startDate ?? null}
                       />
@@ -370,7 +376,7 @@ export function ProposalSteps({
                   <ProposalSignForm
                     token={token}
                     defaultName={defaultName}
-                    businessName={header.businessName}
+                    businessName={legalName ?? header.businessName}
                     tierSlug={selection.tierSlug}
                     addons={selection.addons}
                     tierName={tierName}

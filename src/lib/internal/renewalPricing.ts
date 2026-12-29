@@ -10,6 +10,8 @@ import {
   type BuiltPackageResult,
   type PackageBracket,
 } from '@/lib/packagePricing';
+import { STAFF_PROPOSAL_TTL_DAYS } from '@/lib/proposalOptions';
+import { addDays, saDay } from '@/lib/renewals';
 
 /** undefined = not answered yet. */
 export interface RenewalBusiness {
@@ -119,4 +121,23 @@ export function feeChange(today: number, next: number): { amount: number; percen
   if (!(today > 0)) return null;
   const amount = next - today;
   return { amount, percent: Math.round((amount / today) * 100) };
+}
+
+/**
+ * The dates of a renewal sent now (B6), on the South African calendar: the link
+ * closes at the end of the 21st day, and the new fee starts on a 1st at least
+ * 30 days away (which is always after the link closes).
+ */
+export function renewalDates(now: Date): { closes: string; expiresAt: string; earliestStart: string; latestStart: string } {
+  const today = saDay(now.toISOString());
+  const closes = addDays(today, STAFF_PROPOSAL_TTL_DAYS);
+  const [y, m, d] = addDays(today, 30).split('-').map(Number) as [number, number, number];
+  const first = (months: number) => new Date(Date.UTC(y, m - 1 + (d === 1 ? 0 : 1) + months, 1)).toISOString().slice(0, 10);
+  return {
+    closes,
+    // 23:59:59.999 in South Africa (UTC+2 all year).
+    expiresAt: `${closes}T21:59:59.999Z`,
+    earliestStart: first(0),
+    latestStart: first(14),
+  };
 }

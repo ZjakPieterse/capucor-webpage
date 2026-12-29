@@ -1,9 +1,7 @@
 import { tierDisplayName } from '@/config/tiers';
-import {
-  buildFairUsage,
-  cumulativeInclusions,
-  outOfScopeItems,
-} from '@/lib/schedule';
+import { buildFairUsage, outOfScopeItems } from '@/lib/schedule';
+import { proposalContent } from '@/lib/proposalContent';
+import type { ProposalOption } from '@/lib/proposalOptions';
 import { renderProposalDocumentHtml } from '@/lib/proposal/renderProposalDocumentHtml';
 import type { Bracket, BracketValue, Service } from '@/types';
 
@@ -33,6 +31,8 @@ export interface SignedProposalPdfSource {
   client_registered_address?: string | null;
   signer_authority_confirmed?: boolean | null;
   terms_version?: string | null;
+  /** 'review' marks a renewal. */
+  kind?: string | null;
 }
 
 export interface SignedProposalPdfPayload {
@@ -69,8 +69,25 @@ export function buildSignedProposalPdfPayload(
     lineItems: { name: string; label: string | null; price: number }[];
     totalChargeZAR: number;
   },
+  /** The signed option from the frozen snapshot; null on a row sent before options. */
+  signedOption: ProposalOption | null = null,
 ): SignedProposalPdfPayload {
   const selectedBrackets = row.brackets as Record<string, BracketValue>;
+  const content = proposalContent({
+    option: signedOption ?? {
+      tier_slug: row.tier_slug,
+      base_monthly_zar: 0,
+      vat_rate: 0,
+      line_items: [],
+      addon_prices: {},
+      default_addons: [],
+    },
+    addons: row.addons ?? [],
+    services: row.services,
+    fairUsage: buildFairUsage(row.services, selectedBrackets, catalogue.brackets, row.tier_slug, row.terms_version),
+    outOfScope: outOfScopeItems(row.services, catalogue.services, row.terms_version),
+    termsVersion: row.terms_version ?? null,
+  });
   const html = renderProposalDocumentHtml({
     businessName: row.business_name,
     firstName: row.first_name,
@@ -94,14 +111,11 @@ export function buildSignedProposalPdfPayload(
     signatureMethod: row.signature_method,
     signatureImage: row.signature_image,
     signatureIp: row.signature_ip,
-    inclusions: cumulativeInclusions(row.services, row.tier_slug, row.addons ?? []),
-    fairUsage: buildFairUsage(
-      row.services,
-      selectedBrackets,
-      catalogue.brackets,
-      row.tier_slug,
-    ),
-    outOfScope: outOfScopeItems(row.services, catalogue.services),
+    renewal: row.kind === 'review',
+    content,
+    inclusions: content.inclusions,
+    fairUsage: content.allowances,
+    outOfScope: content.outOfScope,
     lineItems: priced.lineItems,
     totalChargeZAR: priced.totalChargeZAR,
   });

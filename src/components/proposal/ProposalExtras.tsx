@@ -1,9 +1,8 @@
 'use client';
 
 import { Minus, Plus } from 'lucide-react';
-import type { PricingAddon } from '@/config/tiers';
 import type { ProposalOption } from '@/lib/proposalOptions';
-import { extraToken } from '@/lib/proposalThread';
+import { extraToken, type ExtraOffer } from '@/lib/proposalThread';
 import { CountUpZAR } from '@/components/proposal/CountUpZAR';
 import { cn, formatZAR } from '@/lib/utils';
 
@@ -20,15 +19,18 @@ export function ProposalExtras({
   ticks,
   monthly,
   onTicks,
+  built = false,
 }: {
   option: ProposalOption;
-  extras: PricingAddon[];
+  extras: ExtraOffer[];
   /** Add-ons the package includes at no charge. */
   fixedSlugs: Set<string>;
   tierName: string;
   ticks: Record<string, number>;
   monthly: number;
   onTicks: (update: (t: Record<string, number>) => Record<string, number>) => void;
+  /** A package built from parts: its own intro, and the price for one person shown beside the total. */
+  built?: boolean;
 }) {
   // The running total's label (copy approved by Zjak 2026-12-12): the package
   // and how many paid extras are on, "Pro + 1 extra".
@@ -39,7 +41,9 @@ export function ProposalExtras({
   return (
     <div>
       <p className="mb-5 mt-1.5 text-base text-muted-foreground">
-        Tick any you&rsquo;d like. Prices are for the package you&rsquo;ve chosen.
+        {built
+          ? 'Extras already switched on are in your price. Switch any on or off and your total changes. Prices are per month.'
+          : 'Tick any you’d like. Prices are for the package you’ve chosen.'}
       </p>
       <ul className="overflow-hidden rounded-[18px] border border-border bg-card shadow-[var(--card-shadow)]">
         {extras.map((addon) => {
@@ -103,7 +107,11 @@ export function ProposalExtras({
                   included ? 'font-medium text-muted-foreground' : 'font-semibold',
                 )}
               >
-                {included ? `Included in ${tierName}` : formatZAR(price)}
+                {included
+                  ? `Included in ${tierName}`
+                  : built && addon.unit && !on
+                    ? `${formatZAR(price)} a month for each person`
+                    : formatZAR(price)}
               </span>
               <button
                 type="button"

@@ -280,7 +280,7 @@ describe('send: a legacy client keyed in once', () => {
     await send({ ...legacy, effectiveFrom: '2027-03-01' });
     expect(inserted().effective_from).toBe('2027-03-01');
     expect(sent('proposal.created_client')!.message.html).toContain(
-      'Your new fee starts on <strong>1 March 2027</strong>. Your current plan continues until you sign.',
+      'Your new fee starts on <strong>1 March 2027</strong>. Until then, your current plan and fee stay as they are.',
     );
     ops = [];
     expect((await send({ ...legacy, effectiveFrom: '2026-12-01' })).status).toBe(422);
@@ -423,7 +423,7 @@ describe('renewal email: "Your updated plan"', () => {
     expect(html.match(/You pay R 5 800 a month now\./g)).toHaveLength(1);
     expect(html).toContain('From 1 March');
     expect(html).toMatch(/R [\d ]+ (more|less)|Same fee/);
-    expect(html).toContain('Your new fee starts on <strong>1 March 2027</strong>. Your current plan continues until you sign.');
+    expect(html).toContain('Your new fee starts on <strong>1 March 2027</strong>. Until then, your current plan and fee stay as they are.');
     expect(html).toContain('Valid until 22 December 2026.');
     expect(html).not.toContain('Pick your package and sign online.');
     const owner = sent('proposal.created_owner')!.message;

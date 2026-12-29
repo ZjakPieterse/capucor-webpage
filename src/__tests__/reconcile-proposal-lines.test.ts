@@ -130,10 +130,20 @@ describe('a retried proposal email matches the first send', () => {
     expect(retriedClient.html).not.toContain('Not VAT-registered');
 
     // Signed on another package later: the row's single-package columns now
-    // hold the chosen one, but a retried "proposal emailed" still matches the
-    // first send, because it rebuilds from the frozen snapshot.
+    // hold the chosen one, but the owner's copy still matches the first send,
+    // because it rebuilds from the frozen snapshot. The client's is closed (B8).
     const signed = { ...stored, status: 'signed', tier_slug: 'premium', addons: [], total_charge_zar: 1 };
-    expect(await retry(signed, 'proposal.created_client', 'pat@example.com')).toEqual(firstClient);
+    for (const change of [
+      { status: 'signed' },
+      { status: 'expired' },
+      { status: 'superseded' },
+      { status: 'void' },
+      { expires_at: '2026-01-01T00:00:00Z' },
+    ]) {
+      await expect(retry({ ...stored, ...change }, 'proposal.created_client', 'pat@example.com')).rejects.toMatchObject({
+        code: 'proposal_closed',
+      });
+    }
     expect(await retry(signed, 'proposal.created_owner', OWNER)).toEqual(firstOwner);
   });
 
@@ -188,6 +198,7 @@ describe('a retried proposal email matches the first send', () => {
       addons,
       total_charge_zar: priced.data.totalChargeZAR,
       sent_at: '2026-10-01T08:00:00+00:00',
+      status: 'viewed',
     };
 
     const retried = (await retry(stored, 'proposal.created_client', 'pat@example.com')) as { html: string };
@@ -219,6 +230,7 @@ describe('a retried proposal email matches the first send', () => {
       tier_slug: 'pro',
       addons: [],
       total_charge_zar: 950,
+      status: 'sent',
     };
     await expect(retry(stored, 'proposal.created_client', 'pat@example.com')).rejects.toMatchObject({
       code: 'pricing_source_missing',

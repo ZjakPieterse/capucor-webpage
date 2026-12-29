@@ -33,8 +33,16 @@ import { createSupabaseAdminClient } from '@/lib/supabase/admin';
 import { boundPartyName } from '@/lib/proposal/boundPartyName';
 import { addonSlugsFromStored } from '@/lib/portal/proposalJson';
 import { signProposal, type SignRefusal } from '@/lib/portal/signProposal';
-import { TERMS_VERSION } from '@/config/proposalTerms';
-import { normaliseChosenAddons, optionMonthly, parseOptions } from '@/lib/proposalOptions';
+import { EARLIER_TERMS_VERSION } from '@/config/proposalTerms';
+import {
+  builtAddonsToSign,
+  isBuiltOption,
+  normaliseChosenAddons,
+  optionMonthly,
+  optionTermsVersion,
+  readOptions,
+} from '@/lib/proposalOptions';
+import { logError } from '@/lib/log';
 import type { Json } from '@/types/db';
 
 // Signing is the money path and must be the most generous bucket, not the most
@@ -175,7 +183,18 @@ export async function POST(req: NextRequest) {
   //    included add-ons always ride along); sign_proposal prices it from the
   //    snapshot and refuses anything else. A row sent before options, or a page
   //    loaded before PR 3 (no tierSlug), signs the stored package.
-  const options = parseOptions(row.options);
+  const stored = readOptions(row.options, row.tier_slug);
+  if (stored.kind === 'damaged') {
+    logError('proposal_sign.options_damaged', new Error('The stored package could not be read'), { proposalId: row.id });
+    return NextResponse.json(
+      { error: 'Something is wrong with this proposal, so it can’t be signed. Reply to your proposal email and we’ll sort it out.' },
+      { status: 409 },
+    );
+  }
+  const options = stored.kind === 'ok' ? stored.options : null;
+  let clientName = row.business_name;
+  // The terms the proposal was sent with, never the live version (B1).
+  let termsVersion: string = EARLIER_TERMS_VERSION;
   let tierSlug = row.tier_slug;
   let addons = addonSlugsFromStored(row.addons, row.id);
   let expectedTotalZAR = Number(row.total_charge_zar);
@@ -194,7 +213,22 @@ export async function POST(req: NextRequest) {
       );
     }
     tierSlug = option.tier_slug;
-    addons = normaliseChosenAddons(option, input.addons ?? (input.tierSlug ? option.default_addons : addons));
+    termsVersion = optionTermsVersion(option);
+    if (isBuiltOption(option)) {
+      // Built from parts: the page always names the package and its extras.
+      // Anything not on offer is refused, never dropped (test 6).
+      const chosen = input.tierSlug && input.addons ? builtAddonsToSign(option, input.addons) : null;
+      if (!chosen) {
+        return NextResponse.json(
+          { error: REFUSAL_RESPONSES.invalid_choice.error },
+          { status: REFUSAL_RESPONSES.invalid_choice.status },
+        );
+      }
+      addons = chosen;
+      clientName = option.built.party.legalName;
+    } else {
+      addons = normaliseChosenAddons(option, input.addons ?? (input.tierSlug ? option.default_addons : addons));
+    }
     expectedTotalZAR = optionMonthly(option, addons);
   }
 
@@ -224,8 +258,8 @@ export async function POST(req: NextRequest) {
       method: input.method,
       imageDataUrl: input.imageDataUrl,
       ip: ip === 'unknown' ? '' : ip,
-      clientLegalName: boundPartyName(row.business_name, input.signatureName),
-      termsVersion: TERMS_VERSION,
+      clientLegalName: boundPartyName(clientName, input.signatureName),
+      termsVersion,
       expectedTotalZAR,
     },
   );

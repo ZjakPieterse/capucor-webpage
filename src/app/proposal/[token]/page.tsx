@@ -12,7 +12,8 @@ import { ProposalNavbar } from '@/components/proposal/ProposalNavbar';
 import { STEP_LABELS, stepsFor } from '@/lib/proposalThread';
 import { Button } from '@/components/ui/button';
 import { buildFairUsage, outOfScopeItems } from '@/lib/schedule';
-import { parseOptions } from '@/lib/proposalOptions';
+import { isBuiltOption, optionTermsVersion, readOptions } from '@/lib/proposalOptions';
+import { logError } from '@/lib/log';
 import { pricedForChips } from '@/lib/pricedFor';
 import { priceProposalSelection } from '@/lib/proposalPricing';
 import { siteConfig } from '@/config/site';
@@ -115,7 +116,8 @@ async function loadProposal(token: string): Promise<LoadResult> {
     (isPreSigned && !!row.expires_at && new Date(row.expires_at).getTime() < now);
   if (expired) {
     if (isPreSigned) {
-      await admin.from('proposals').update({ status: 'expired' }).eq('id', row.id);
+      // Only while still open: a signature that landed since the read stands (B7).
+      await admin.from('proposals').update({ status: 'expired' }).eq('id', row.id).in('status', ['sent', 'viewed']);
     }
     // A renewal that expired leaves the old plan in force (spec §5, "Expired (review)").
     return { ok: false, reason: isRenewal(row) ? 'expired_renewal' : 'expired', refNumber: row.ref_number };
@@ -194,7 +196,8 @@ export default async function ProposalPage({
   if (SIGNED_STATUSES.has(row.status)) {
     // The navbar stays on the signed page, every step done (proposal steps
     // item 2, Zjak 2026-12-12): the steps this proposal had.
-    const signedOptions = (parseOptions(row.options) ?? []).map((option) => ({ option }));
+    const stored = readOptions(row.options, row.tier_slug);
+    const signedOptions = (stored.kind === 'ok' ? stored.options : []).map((option) => ({ option }));
     const signedChoice = signedOptions.find((o) => o.option.tier_slug === row.tier_slug) ?? null;
     const signedSteps = signedOptions.length
       ? stepsFor(signedOptions, signedChoice)
@@ -214,6 +217,14 @@ export default async function ProposalPage({
       </div>
       </>
     );
+  }
+
+  // Before anything is shown: a package built from parts that does not read
+  // back in full is not shown at all, never as another package (B2).
+  const stored = readOptions(row.options, row.tier_slug);
+  if (stored.kind === 'damaged') {
+    logError('proposal.options_damaged', new Error('The stored package could not be read'), { proposalId: row.id });
+    return <ProposalUnavailable reason="error" />;
   }
 
   // ⚠️ BRACKETS ARE READ WITH THE SERVICE ROLE, NOT `anon`. They give the
@@ -236,11 +247,15 @@ export default async function ProposalPage({
   // stored package and fee, with its lines re-priced as before and its extras
   // fixed (sign_proposal signs the stored package for such a row).
   let chooserOptions: ChooserOption[];
-  const options = parseOptions(row.options);
+  const options = stored.kind === 'ok' ? stored.options : null;
+  const termsVersion = optionTermsVersion(options?.[0]);
+  const built = options && isBuiltOption(options[0]!) ? options[0].built : null;
   if (options) {
     chooserOptions = options.map((option) => ({
       option,
-      fairUsage: buildFairUsage(row.services, selectedBrackets, brackets, option.tier_slug),
+      fairUsage: built
+        ? []
+        : buildFairUsage(row.services, selectedBrackets, brackets, option.tier_slug, option.terms_version),
     }));
   } else {
     const priced = await priceProposalSelection(admin, {
@@ -319,7 +334,7 @@ export default async function ProposalPage({
           version: row.version,
         }}
         services={row.services}
-        outOfScope={outOfScopeItems(row.services, services)}
+        outOfScope={outOfScopeItems(row.services, services, termsVersion)}
         firstPayment={{
           date: firstDebitDate,
           note: fromSigningMonth ? `if you sign in ${signingMonth} (the 1st of the month after you sign)` : null,
@@ -336,6 +351,10 @@ export default async function ProposalPage({
           note: staffIssued && row.personal_note ? row.personal_note : null,
           staffIssued,
           renewal: renewal ? { startDate: renewal.startDate } : null,
+          built:
+            built && row.expires_at
+              ? { signBy: formatDateSast(row.expires_at), payrollOnly: built.accounting === null }
+              : null,
         }}
         validUntil={row.expires_at ? formatDateSast(row.expires_at) : null}
       />

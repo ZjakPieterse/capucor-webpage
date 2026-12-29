@@ -4,7 +4,7 @@ import { createSupabaseAnonClient } from '@/lib/supabase/anon';
 import { priceProposalSelection } from '@/lib/proposalPricing';
 import { buildSignedProposalPdfPayload } from '@/lib/portal/proposalPdfPayload';
 import { addonSlugsFromStored, bracketMapFromStored } from '@/lib/portal/proposalJson';
-import { optionLineItems, optionMonthly, parseOptions } from '@/lib/proposalOptions';
+import { isBuiltOption, optionLineItems, optionMonthly, readOptions } from '@/lib/proposalOptions';
 import { logError } from '@/lib/log';
 import { driveFileUrl } from '@/lib/email/messages.mjs';
 import type { Bracket, Service } from '@/types';
@@ -134,7 +134,7 @@ export async function fetchSignedProposalPdf(
 }
 
 const PDF_COLUMNS =
-  'id, ref_number, version, first_name, last_name, business_name, services, brackets, tier_slug, addons, total_charge_zar, sent_at, expires_at, signed_at, signature_name, signature_method, signature_image, signature_ip, effective_from, client_legal_name, client_registration_number, client_registered_address, signer_authority_confirmed, terms_version, proposal_pdf_drive_id, options';
+  'id, ref_number, version, first_name, last_name, business_name, services, brackets, tier_slug, addons, total_charge_zar, sent_at, expires_at, signed_at, signature_name, signature_method, signature_image, signature_ip, effective_from, client_legal_name, client_registration_number, client_registered_address, signer_authority_confirmed, terms_version, proposal_pdf_drive_id, options, kind';
 
 export async function archiveSignedProposal(
   admin: SupabaseClient<Database>,
@@ -196,7 +196,14 @@ export async function archiveSignedProposal(
     // FROZEN lines and add-on prices, so a price-list change between sending
     // and signing cannot move a line. A row sent before options re-prices its
     // stored selection from the brackets, as it always has.
-    const signedOption = parseOptions(row.options)?.find((o) => o.tier_slug === row.tier_slug) ?? null;
+    const stored = readOptions(row.options, row.tier_slug);
+    if (stored.kind === 'damaged') {
+      // Never printed from today's config instead: the PDF is the agreement (B2).
+      logError('proposal_pdf.options_damaged', new Error('The stored package could not be read'), { proposalId: row.id });
+      return { ok: false, error: 'The stored package could not be read.' };
+    }
+    const signedOption =
+      stored.kind === 'ok' ? (stored.options.find((o) => o.tier_slug === row.tier_slug) ?? null) : null;
     let lineItems: { name: string; label: string | null; price: number }[];
     let linesTotalZAR: number;
     if (signedOption) {
@@ -223,6 +230,10 @@ export async function archiveSignedProposal(
         signedTotalZAR,
         repricedTotalZAR: linesTotalZAR,
       });
+      // A package built from parts is wholly frozen, so its lines must add up (B3).
+      if (signedOption && isBuiltOption(signedOption)) {
+        return { ok: false, error: 'The fee lines do not add up to the signed total.' };
+      }
     }
 
     const { html, filename } = buildSignedProposalPdfPayload(
@@ -232,6 +243,7 @@ export async function archiveSignedProposal(
         lineItems,
         totalChargeZAR: signedTotalZAR,
       },
+      signedOption,
     );
 
     // POST to the Apps Script web app. The shared secret travels in the body —

@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { BuiltRenewalSend, type RenewalAnswers } from '@/components/internal/BuiltRenewalSend';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Field, Section, monthFmt, selectClass, startMonths } from '@/components/internal/formParts';
@@ -143,13 +144,17 @@ export function RenewalPricer({ brackets, earliestStart }: { brackets: Bracket[]
     frequencies: [],
   });
   const [options, setOptions] = useState<RenewalChoices[]>([STARTING_CHOICES, STARTING_CHOICES]);
-  const [recommended, setRecommended] = useState(0);
+  // The one that is previewed and sent.
+  const [used, setUsed] = useState(0);
+  // Asked here, not by the price engine: an unclear VAT answer stops the send (B10).
+  const [vatDuty, setVatDuty] = useState<{ mustRegisterVat?: boolean; submitsVat?: boolean }>({});
 
   // A choice that an answer rules out is cleared for good, so it can't come back unnoticed.
   function answer(over: Partial<RenewalBusiness>) {
     const next = { ...business, ...over };
     setBusiness(next);
     setOptions((all) => all.map((c) => settleChoices(c, next)));
+    if ('vatRegistered' in over) setVatDuty({});
   }
   function choose(option: number, picked: Partial<RenewalChoices>) {
     setOptions((all) => all.map((c, i) => (i === option ? settleChoices({ ...c, ...picked }, business) : c)));
@@ -178,6 +183,29 @@ export function RenewalPricer({ brackets, earliestStart }: { brackets: Bracket[]
     label,
     figures: prices.map((p) => (p?.ok ? (p.lines.find((l) => l.slug === slug)?.price ?? null) : null)),
   })).filter((r) => r.figures.some((f) => f !== null));
+
+  const chosen = options[used]!;
+  const answers: RenewalAnswers = {
+    businessName: name,
+    currentMonthlyZar: fee,
+    effectiveFrom: start,
+    accounting: payrollOnly
+      ? null
+      : {
+          revenueOrdinal: business.revenueOrdinal,
+          transactionsOrdinal: business.transactionsOrdinal,
+          vatRegistered: business.vatRegistered,
+          ...(business.vatRegistered ? { submitsVat: vatDuty.submitsVat } : { mustRegisterVat: vatDuty.mustRegisterVat }),
+          processing: chosen.processing,
+          review: chosen.review,
+          xeroInvoicing: chosen.xeroInvoicing,
+          supplierManagement: chosen.supplierManagement,
+        },
+    payroll: asksStaff ? { employeesOrdinal: business.employeesOrdinal, frequencies: business.frequencies } : null,
+    prioritySupport: chosen.prioritySupport,
+    kpiPulse: chosen.kpiPulse,
+    personalTaxPeople: chosen.personalTaxPeople,
+  };
 
   const yesNoAnswer = (v: string) => (v === '' ? undefined : v === 'yes');
   const yesNoValue = (v: boolean | undefined) => (v === undefined ? '' : yes(v));
@@ -238,6 +266,29 @@ export function RenewalPricer({ brackets, earliestStart }: { brackets: Bracket[]
                   <option value="no">No</option>
                 </select>
               </Field>
+              {business.vatRegistered !== undefined && (
+                <Field
+                  label={business.vatRegistered ? 'Do we submit their VAT returns?' : 'Must they register for VAT?'}
+                  htmlFor="r-vat-duty"
+                >
+                  <select
+                    id="r-vat-duty"
+                    className={selectClass}
+                    value={yesNoValue(business.vatRegistered ? vatDuty.submitsVat : vatDuty.mustRegisterVat)}
+                    onChange={(e) =>
+                      setVatDuty(
+                        business.vatRegistered
+                          ? { submitsVat: yesNoAnswer(e.target.value) }
+                          : { mustRegisterVat: yesNoAnswer(e.target.value) },
+                      )
+                    }
+                  >
+                    <option value="">Choose…</option>
+                    <option value="yes">Yes</option>
+                    <option value="no">No</option>
+                  </select>
+                </Field>
+              )}
               <Field label="Payroll" htmlFor="r-payroll">
                 <select id="r-payroll" className={selectClass} value={yesNoValue(business.hasPayroll)} onChange={(e) => answer({ hasPayroll: yesNoAnswer(e.target.value) })}>
                   <option value="">Choose…</option>
@@ -279,7 +330,7 @@ export function RenewalPricer({ brackets, earliestStart }: { brackets: Bracket[]
             label={label}
             amount={totals[i] ?? null}
             note={totals[i] == null ? 'a month' : changeText(fee, totals[i])}
-            picked={recommended === i}
+            picked={used === i}
           />
         ))}
       </div>
@@ -324,15 +375,15 @@ export function RenewalPricer({ brackets, earliestStart }: { brackets: Bracket[]
               </tr>
             ))}
             <tr className="border-t border-border">
-              <th scope="row" className="py-3 text-left font-normal">Recommend this one</th>
+              <th scope="row" className="py-3 text-left font-normal">Use this option</th>
               {OPTIONS.map((o, i) => (
                 <td key={o} className="py-3 pl-2 sm:pl-4">
                   <input
                     type="radio"
-                    name="r-recommended"
-                    aria-label={`Recommend the ${o.toLowerCase()}`}
-                    checked={recommended === i}
-                    onChange={() => setRecommended(i)}
+                    name="r-used"
+                    aria-label={`Use the ${o.toLowerCase()}`}
+                    checked={used === i}
+                    onChange={() => setUsed(i)}
                   />
                 </td>
               ))}
@@ -375,6 +426,8 @@ export function RenewalPricer({ brackets, earliestStart }: { brackets: Bracket[]
             dormant companies are not priced here.</p>
         </Section>
       )}
+
+      {totals[used] != null && <BuiltRenewalSend answers={answers} optionLabel={OPTIONS[used]!} />}
     </div>
   );
 }

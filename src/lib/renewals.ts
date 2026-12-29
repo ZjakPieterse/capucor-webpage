@@ -3,8 +3,8 @@
 // a review of a plan in force. Every renewal gets the same rule (decision 21,
 // Zjak 2026-12-01 "one rule"): reminders on day 7 and day 14, expiry on day 21
 // (STAFF_PROPOSAL_TTL_DAYS) with the old plan continuing, and Plans in force
-// flags "No response — pause from <date>". Zjak pauses by hand; nothing here
-// pauses anything.
+// flags "No response: phone" (Zjak 2026-12-29: no pause date this round).
+// Nothing here pauses anything.
 //
 // ⚠️ The retry runner (scripts/reconcile-deliveries.mjs) imports this file via
 // messages.mjs under plain Node: no '@/' imports, only erasable TypeScript.
@@ -44,23 +44,9 @@ export function saDay(iso: string): string {
   return new Date(new Date(iso).getTime() + SAST_MS).toISOString().slice(0, 10);
 }
 
-function nextDay(day: string): string {
-  return new Date(Date.parse(`${day}T00:00:00Z`) + DAY_MS).toISOString().slice(0, 10);
-}
-
-/**
- * The date work may be paused from (Zjak, 2026-12-01): the date the new fee
- * starts, or the day after the proposal expires if that is later, so a client
- * is never warned of a pause before their 21 days are up. The 1 March round
- * (sent 29 Jan, expires 19 Feb) gives 1 March.
- */
-export function pauseFromDate(effectiveFrom: string | null, expiresAt: string | null): string | null {
-  const days: string[] = [];
-  if (effectiveFrom) days.push(String(effectiveFrom).slice(0, 10));
-  if (expiresAt) days.push(nextDay(saDay(expiresAt)));
-  if (days.length === 0) return null;
-  days.sort();
-  return days[days.length - 1]!;
+/** A calendar day `days` later: "2027-01-29" + 21 = "2027-02-19". */
+export function addDays(day: string, days: number): string {
+  return new Date(Date.parse(`${day}T00:00:00Z`) + days * DAY_MS).toISOString().slice(0, 10);
 }
 
 /**
@@ -86,6 +72,11 @@ export function feeChangeText(newFee: number, oldFee: number, format: (amount: n
   return `${format(Math.abs(diff))} ${diff > 0 ? 'more' : 'less'}`;
 }
 
+/** An engagement-letter reference is typed by hand each time: capitals and spaces don't count (B5). */
+export function normaliseLegacyRef(ref: string): string {
+  return ref.replace(/\s+/g, '').toLowerCase();
+}
+
 /** "1 March 2027" from a calendar day ("2027-03-01"). */
 export function longDay(day: string): string {
   return new Date(`${String(day).slice(0, 10)}T00:00:00Z`).toLocaleDateString('en-ZA', {
@@ -108,8 +99,7 @@ export function dayMonth(day: string): string {
 /** The client a renewal belongs to: the plan it replaces, else the legacy engagement-letter ref. */
 export function renewalChainKey(r: { id: string; supersedes_id: string | null; replaces_legacy_ref: string | null }): string {
   if (r.supersedes_id) return `plan:${r.supersedes_id}`;
-  // The reference is typed by hand each time: match it case-insensitively.
-  if (r.replaces_legacy_ref) return `legacy:${r.replaces_legacy_ref.trim().toLowerCase()}`;
+  if (r.replaces_legacy_ref) return `legacy:${normaliseLegacyRef(r.replaces_legacy_ref)}`;
   return `self:${r.id}`;
 }
 

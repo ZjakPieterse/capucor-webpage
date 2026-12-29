@@ -10,6 +10,7 @@ import {
   SignProposalSchema,
 } from '@/lib/validations';
 import { CONSENT_VERSION, PRIVACY_POLICY_UPDATED } from '@/lib/consent';
+import { BuiltRenewalSchema } from '@/lib/internal/builtRenewal';
 import { StaffProposalSchema } from '@/lib/internal/staffProposal';
 import { PlanSettingsSchema } from '@/lib/internal/planSettings';
 
@@ -37,9 +38,29 @@ describe('privacy drift guard', () => {
       dataRequest: keys(DataRequestSchema),
       // Staff-only (internal.capucor.com, PR 4): what Zjak keys in after a call.
       staffProposal: keys(StaffProposalSchema),
+      builtRenewal: keys(BuiltRenewalSchema),
       planSettings: keys(PlanSettingsSchema),
     }).toMatchInlineSnapshot(`
       {
+        "builtRenewal": [
+          "accounting",
+          "businessName",
+          "currentMonthlyZar",
+          "effectiveFrom",
+          "email",
+          "engagementRef",
+          "fingerprint",
+          "firstName",
+          "kpiPulse",
+          "lastName",
+          "legalForm",
+          "legalName",
+          "payroll",
+          "personalNote",
+          "personalTaxPeople",
+          "prioritySupport",
+          "withdraw",
+        ],
         "dataRequest": [
           "consent_given",
           "email",
@@ -133,8 +154,8 @@ describe('privacy drift guard', () => {
     expect(page).not.toMatch(/new Date\(/);
     expect(page).toContain('PRIVACY_POLICY_UPDATED');
     expect({ CONSENT_VERSION, PRIVACY_POLICY_UPDATED }).toEqual({
-      CONSENT_VERSION: 'v8',
-      PRIVACY_POLICY_UPDATED: '1 December 2026',
+      CONSENT_VERSION: 'v9',
+      PRIVACY_POLICY_UPDATED: '29 December 2026',
     });
   });
 });
