@@ -3,29 +3,20 @@
 import { useState } from 'react';
 import { ChevronDown, Plus } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { DETAILS_COPY } from '@/config/packageBuilderCopy';
+import type { DetailGroup, DetailScreen, LeftOutItem } from '@/lib/packageDetails';
 
-export interface DetailRow {
-  name: string;
-  detail?: string;
-  /** Empty for a row that only heads its parts. */
-  when: string;
-  parts?: { name: string; detail: string; when: string }[];
-  /** What stays outside this row, in plain words. */
-  note?: string;
-}
-export interface DetailGroup {
-  title: string;
-  rows: DetailRow[];
-}
-export interface LeftOut {
-  name: string;
-  detail: string;
-  onAdd: () => void;
-}
-
-/** The live site's comparison table, for one package: every item, what it means and how often it happens. */
-export function PackageDetails({ groups, leftOut }: { groups: DetailGroup[]; leftOut: LeftOut[] }) {
-  // Open on a desktop, as on the live site. Closed on a phone, where it is several screens long.
+/** Everything in the finished package: each item, what it means and how often it happens. */
+export function PackageDetails({
+  groups,
+  leftOut,
+  onAdd,
+}: {
+  groups: DetailGroup[];
+  leftOut: LeftOutItem[];
+  onAdd: (screen: DetailScreen) => void;
+}) {
+  // Open on a desktop. Closed on a phone, where it is several screens long.
   // The finished package is never rendered on the server, so the window is there.
   const [open, setOpen] = useState(() => window.matchMedia('(min-width: 1024px)').matches);
   return (
@@ -39,9 +30,9 @@ export function PackageDetails({ groups, leftOut }: { groups: DetailGroup[]; lef
           className="tier-compare-toggle flex w-full items-center justify-between gap-3 px-5 py-4 text-left focus:outline-none focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset sm:px-8"
         >
           <span>
-            <span className="block font-semibold">See everything in your package</span>
+            <span className="block font-semibold">{DETAILS_COPY.title}</span>
             <span className="mt-0.5 block text-sm font-normal text-muted-foreground">
-              What each part covers and how often we do it.
+              {DETAILS_COPY.intro}
             </span>
           </span>
           <ChevronDown
@@ -54,8 +45,8 @@ export function PackageDetails({ groups, leftOut }: { groups: DetailGroup[]; lef
         <table className="details-table">
           <thead>
             <tr>
-              <th scope="col">What’s included</th>
-              <th scope="col">How often</th>
+              <th scope="col">{DETAILS_COPY.item}</th>
+              <th scope="col">{DETAILS_COPY.when}</th>
             </tr>
           </thead>
           {groups.map((g) => (
@@ -69,7 +60,7 @@ export function PackageDetails({ groups, leftOut }: { groups: DetailGroup[]; lef
                 <tr key={row.name} className={cn(row.parts && 'has-parts')}>
                   <th scope="row" colSpan={row.when ? 1 : 2}>
                     {row.name}
-                    {row.detail && <span className="details-text">{row.detail}</span>}
+                    <span className="details-text">{row.detail}</span>
                   </th>
                   {row.when && <td>{row.when}</td>}
                 </tr>,
@@ -96,7 +87,7 @@ export function PackageDetails({ groups, leftOut }: { groups: DetailGroup[]; lef
             <tbody>
               <tr className="details-group">
                 <th scope="rowgroup" colSpan={2}>
-                  Not in your package
+                  {DETAILS_COPY.leftOut}
                 </th>
               </tr>
               {leftOut.map((x) => (
@@ -106,8 +97,8 @@ export function PackageDetails({ groups, leftOut }: { groups: DetailGroup[]; lef
                     <span className="details-text">{x.detail}</span>
                   </th>
                   <td>
-                    <button type="button" onClick={x.onAdd} aria-label={`Add ${x.name}`} className="details-add">
-                      <Plus aria-hidden className="h-3.5 w-3.5" /> Add
+                    <button type="button" onClick={() => onAdd(x.screen)} aria-label={`${DETAILS_COPY.add} ${x.name}`} className="details-add">
+                      <Plus aria-hidden className="h-3.5 w-3.5" /> {DETAILS_COPY.add}
                     </button>
                   </td>
                 </tr>

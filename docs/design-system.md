@@ -218,7 +218,10 @@ never narrow the content inside it without narrowing the bar too.
   everything inside it from screen readers. A selectable card keeps one real button whose
   `::after` covers the card.
 - **Calculator (`components/pricing/builder/PackageBuilder.tsx`, new pricing model Build 2):** the
-  service first, then one form about the business, then one question a screen, then the package.
+  service first, then one form about the business, then one page per service (accounting, bookkeeping,
+  payroll, add-ons), then the package. The price block is the progress indicator: each page fills its
+  own section, and the total covers only the pages opened so far. The finished package's table
+  (`PackageDetails.tsx`) says in plain words what the signed schedule says: change both together.
   Facts are dropdowns, choices are cards or switches. ⛔ No price sits on a choice: only the live
   total shows. The browser sends answers, never prices; `/api/proposals` prices and freezes them.
   Dropdown lists render in a portal so they sit above the buttons and the next section. Priority
@@ -232,7 +235,7 @@ never narrow the content inside it without narrowing the bar too.
 - Show the amount and the period (`/month`) on one baseline-aligned row: the period is a
   small `whitespace-nowrap` subtext to the right of the price, never stacked below it and
   never allowed to wrap. Use `AnimatedPrice` for ZAR amounts (handles the animated count-up,
-  the `R` glyph, tabular nums, and reduced-motion). See `PackagePanel.tsx`.
+  the `R` glyph, tabular nums, and reduced-motion). See `FillingPanel.tsx`.
 - Prices read **"R 5 750"**: a space between thousands, no cents (decided 2026-10-13, on
   every surface). Never format a price by hand: use `formatZAR` / `formatZARNumber`
   (`src/lib/utils.ts`), or `formatZAR` in `src/lib/email/messages.mjs` for emails. Both

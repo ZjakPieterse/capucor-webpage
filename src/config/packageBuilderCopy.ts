@@ -7,7 +7,6 @@ import type { PayFrequency, Processing, ReviewFrequency } from './packageParts';
 
 export const BUILDER_COPY = {
   next: 'Continue',
-  seePrice: 'See your price',
   finish: 'See your package',
   backToPackage: 'Back to your package',
   /** The same button in the phone's bar, where the long label does not fit. */
@@ -15,8 +14,11 @@ export const BUILDER_COPY = {
   send: 'Send my proposal',
   recommended: 'Recommended',
   panelTitle: 'Your package',
-  shaped: 'Shaped by you',
-  core: 'Included for every client',
+  fee: 'Your monthly fee',
+  feeSoFar: 'Your monthly fee so far',
+  /** Under the price in the phone's bar, until every page has been opened. */
+  soFar: 'So far',
+  panelEmpty: 'Your price builds up here, one part at a time, as you answer.',
   /** Capucor is not VAT-registered, so the price is final. Change this line if that changes. */
   noVat: 'No VAT is added',
   /** The phone's bar: tap the price to see the package. */
@@ -53,13 +55,11 @@ export const REVIEW_COPY = {
     monthly: { title: 'Every month', body: 'For a business that’s growing or changing quickly.' },
   } satisfies Record<ReviewFrequency, { title: string; body: string }>,
   sampleTitle: 'What a review looks like',
-  sampleBody: 'Your key numbers and what to act on next. This example is for a made-up business.',
-  sampleOpen: 'Open the example',
+  sampleOpen: 'See an example review',
   sampleClose: 'Close the example',
 } as const;
 
 export const DAILY_COPY = {
-  title: 'What else do you need each month?',
   intro: 'Switch on what you need and leave the rest off.',
   payrollTitle: 'How often do you pay your staff?',
   payrollIntro: 'We prepare payslips for every pay run.',
@@ -71,7 +71,7 @@ export const DAILY_COPY = {
     title: 'Keep track of supplier bills',
     body: 'Send us the bills. We record them, match them to your payments and check supplier statements. You make the payments.',
   },
-  pay: { title: 'How often do you pay your staff?', body: 'Choose every one that applies.' },
+  pay: { body: 'Choose every one that applies.' },
   frequencies: {
     monthly: 'Every month',
     fortnightly: 'Every two weeks',
@@ -80,7 +80,6 @@ export const DAILY_COPY = {
 } as const;
 
 export const SUPPORT_COPY = {
-  title: 'Would you like extra support?',
   intro: 'Every client can email us, and we reply within 2 business days. Add more if it would be useful.',
   priority: {
     title: 'Priority support',
@@ -107,17 +106,24 @@ export const FINAL_COPY = {
   switching: 'Moving from another accountant? With your go-ahead, we ask them for your records.',
 } as const;
 
-export const CORE_LINES = {
-  accounting: [
-    { text: 'Dedicated finance team' },
-    { text: 'Annual financial statements' },
-    { text: 'SARS & CIPC submission', detail: 'Income tax, provisional tax and CIPC annual returns' },
-    { text: 'Xero accounting software' },
-  ],
-  payroll: [
-    { text: 'Payslips for every employee' },
-    { text: 'Monthly PAYE and UIF (EMP201)' },
-    { text: 'Twice-yearly EMP501 reconciliation' },
-    { text: 'Annual COIDA return' },
-  ],
-} satisfies Record<string, { text: string; detail?: string }[]>;
+/** The heading of each service's page (Zjak, 2026-12-29: one page per service). */
+export const PAGE_COPY = {
+  accounting: {
+    title: 'Your accounting',
+    intro: 'We take care of your tax and yearly statements. You choose how closely you follow the numbers.',
+    invoicing: 'Will you send your invoices from Xero?',
+  },
+  bookkeeping: { title: 'Your bookkeeping', extras: 'What else would help?' },
+  payroll: { title: 'Your payroll', filing: 'We also file PAYE and UIF with SARS every month.' },
+  support: { title: 'Anything else?' },
+} as const;
+
+/** The table under the finished package; its rows are in lib/packageDetails.ts. */
+export const DETAILS_COPY = {
+  title: 'See everything in your package',
+  intro: 'What each part covers and how often we do it.',
+  item: 'What’s included',
+  when: 'How often',
+  leftOut: 'Not in your package',
+  add: 'Add',
+} as const;

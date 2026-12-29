@@ -2,9 +2,26 @@
 
 import { useId } from 'react';
 import { Check, Layers } from 'lucide-react';
+import { AnimatedPrice } from '@/components/ui/AnimatedPrice';
 import { cn, formatZAR } from '@/lib/utils';
 import { BUILDER_COPY } from '@/config/packageBuilderCopy';
-import { deltaText, PriceFigure } from '../builder/PackagePanel';
+
+export function PriceFigure({ amount, countFrom }: { amount: number; countFrom?: number }) {
+  return (
+    <>
+      <span aria-hidden className="flex items-baseline gap-1.5">
+        <AnimatedPrice amount={amount} size="lg" countFrom={countFrom ?? undefined} />
+        <span className="whitespace-nowrap text-xs text-muted-foreground">/month</span>
+      </span>
+      <span className="sr-only">{`${formatZAR(amount)} a month`}</span>
+    </>
+  );
+}
+
+export function deltaText(delta: number): string {
+  if (delta === 0) return '';
+  return `${formatZAR(Math.abs(delta))} ${delta > 0 ? 'more' : 'less'} than before`;
+}
 
 export interface PanelSection {
   id: string;
@@ -25,6 +42,7 @@ export function FillingPanel({
   sections: PanelSection[];
   soFar: number;
   delta: number;
+  /** Null: show the price at once, without counting up. */
   countFrom?: number | null;
 }) {
   const titleId = useId();
@@ -46,7 +64,7 @@ export function FillingPanel({
       </div>
       {started ? (
         <div className="mt-5">
-          <p className="mb-1 text-sm text-muted-foreground">{complete ? 'Your monthly fee' : 'Your monthly fee so far'}</p>
+          <p className="mb-1 text-sm text-muted-foreground">{complete ? BUILDER_COPY.fee : BUILDER_COPY.feeSoFar}</p>
           <PriceFigure amount={soFar} countFrom={countFrom ?? undefined} />
           <p aria-live="polite" className="mt-2 min-h-5 text-sm text-muted-foreground">
             {delta === 0 ? BUILDER_COPY.noVat : <span key={delta} className="switch-state text-foreground/85">{deltaText(delta)}</span>}
@@ -54,7 +72,7 @@ export function FillingPanel({
         </div>
       ) : (
         <p className="mt-5 text-sm leading-relaxed text-muted-foreground">
-          Your price builds up here, one part at a time, as you answer.
+          {BUILDER_COPY.panelEmpty}
         </p>
       )}
       <ol className="mt-4 border-t border-white/10 pt-5">

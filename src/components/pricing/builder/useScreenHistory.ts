@@ -3,10 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { BusinessField } from '../BusinessStep';
 
-/** What to bring into view on arrival: a business question, or the pay question. */
-export type Focus = BusinessField | 'pay';
-
-export type Screen = 'plan' | 'business' | 'books' | 'review' | 'daily' | 'support' | 'package';
+export type Screen = 'plan' | 'business' | 'accounting' | 'bookkeeping' | 'payroll' | 'support' | 'package';
 
 /** One place in the calculator, as the browser's history remembers it. */
 export interface Place {
@@ -15,7 +12,8 @@ export interface Place {
   depth: number;
   /** Opened from the finished package to change one thing. */
   editing: boolean;
-  field: Focus | null;
+  /** The business question to bring into view on arrival. */
+  field: BusinessField | null;
 }
 
 const KEY = 'capucorCalculator';
@@ -42,7 +40,7 @@ export function useScreenHistory(first: Screen) {
     return () => window.removeEventListener('popstate', onPop);
   }, []);
 
-  function open(screen: Screen, { editing = false, field = null }: { editing?: boolean; field?: Focus | null } = {}) {
+  function open(screen: Screen, { editing = false, field = null }: { editing?: boolean; field?: BusinessField | null } = {}) {
     const to = { screen, depth: place.depth + 1, editing, field };
     window.history.pushState({ ...window.history.state, [KEY]: to }, '');
     setPlace(to);

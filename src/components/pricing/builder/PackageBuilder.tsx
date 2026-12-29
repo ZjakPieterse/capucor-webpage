@@ -24,9 +24,10 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { PageOne, PageTwo } from '@/components/landing/HeroReviewExcerpt';
 import { cn, formatZAR } from '@/lib/utils';
 import { formatBandLabel } from '@/lib/pricing';
-import { jumpToTop, jumpToY } from '@/lib/pageScroll';
+import { jumpToTop } from '@/lib/pageScroll';
 import { focusStepHeading } from '@/lib/stepFocus';
 import type { PackageLineSlug } from '@/lib/packagePricing';
+import { leftOutItems, packageDetails, payRhythm, personalTaxName, REVIEW_NAME } from '@/lib/packageDetails';
 import {
   mayReviewYearly,
   priceRenewal,
@@ -44,12 +45,13 @@ import {
   BUSINESS_HINTS,
   DAILY_COPY,
   FINAL_COPY,
+  PAGE_COPY,
   REVIEW_COPY,
   SUPPORT_COPY,
 } from '@/config/packageBuilderCopy';
 import type { Bracket, BracketValue, CalculatorAnswers, CalculatorPlan, Testimonial } from '@/types';
 import { AnswerRecap } from '../AnswerRecap';
-import { BusinessStep } from '../BusinessStep';
+import { BusinessStep, type BusinessField } from '../BusinessStep';
 import { CalculatorProgress } from '../CalculatorProgress';
 import { PlanChoice } from '../PlanChoice';
 import { ActivateProposalModal, type PackageRequest } from '../ActivateProposalModal';
@@ -57,26 +59,30 @@ import { BottomCTA, TrustBar } from '../PricingFooter';
 import { TestimonialSpotlight } from '../TestimonialSpotlight';
 import { ChoiceTiles, SwitchCard } from './ChoiceTiles';
 import { MonthLine } from './MonthLine';
-import { useScreenHistory, type Focus, type Place, type Screen } from './useScreenHistory';
-import { CoreList, deltaText, PackagePanel, PriceFigure, type PackageLine } from './PackagePanel';
+import { useScreenHistory, type Place, type Screen } from './useScreenHistory';
+import { deltaText, FillingPanel, PriceFigure, type PanelSection } from './FillingPanel';
+import { PackageDetails } from './PackageDetails';
 
-const FULL: Screen[] = ['plan', 'business', 'books', 'review', 'daily', 'support', 'package'];
-const PAYROLL: Screen[] = ['plan', 'business', 'daily', 'support', 'package'];
+// One page per service (Zjak, 2026-12-29), each filling its own section of the
+// price block, which doubles as the progress indicator.
+const SERVICES = [
+  { screen: 'accounting', title: 'Accounting and tax', lines: ['accounting', 'vat', 'xero'] },
+  { screen: 'bookkeeping', title: 'Bookkeeping', lines: ['bookkeeping', 'xero', 'suppliers', 'kpi-pulse'] },
+  { screen: 'payroll', title: 'Payroll', lines: ['payroll'] },
+  { screen: 'support', title: 'Add-ons', lines: ['priority-support', 'personal-tax'] },
+] as const satisfies { screen: Screen; title: string; lines: PackageLineSlug[] }[];
 
 /** Weekly is recommended above 200 transactions a month (Zjak, 2026-12-28): band 8 is "up to 225". */
 const WEEKLY_FROM_BAND = 8;
 const EASE = [0.16, 1, 0.3, 1] as const;
 
 const ADVERB: Record<Processing, string> = { monthly: 'every month', weekly: 'every week', daily: 'every working day' };
-const REVIEW_NAME: Record<ReviewFrequency, string> = { yearly: 'Yearly', quarterly: 'Quarterly', monthly: 'Monthly' };
 const people = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
 /** Takes focus as it arrives, once the screen before it has gone. */
-function StepHeading({ children, quiet = false }: { children: string; quiet?: boolean }) {
+function StepHeading({ children }: { children: string }) {
   const ref = useRef<HTMLHeadingElement>(null);
-  useEffect(() => {
-    if (!quiet) ref.current?.focus({ preventScroll: true });
-  }, [quiet]);
+  useEffect(() => ref.current?.focus({ preventScroll: true }), []);
   return (
     <h2 ref={ref} tabIndex={-1} className="text-2xl font-semibold tracking-tight outline-none sm:text-[1.75rem] sm:leading-tight">
       {children}
@@ -102,6 +108,8 @@ export function PackageBuilder({
   const [frequencies, setFrequencies] = useState<PayFrequency[]>(['monthly']);
   const [picked, setPicked] = useState<RenewalChoices>(STARTING_CHOICES);
   const [delta, setDelta] = useState(0);
+  /** Pages opened so far: their part of the price is showing. */
+  const [visited, setVisited] = useState<Screen[]>([]);
   const [sampleOpen, setSampleOpen] = useState(false);
   const [formOpen, setFormOpen] = useState(false);
   // The phone's look into the package. Tied to the screen it was opened on, so
@@ -130,7 +138,8 @@ export function PackageBuilder({
       ordinal('bookkeeping') !== undefined &&
       (!payroll || ordinal('payroll') !== undefined);
 
-  const screens = payrollOnly ? PAYROLL : FULL;
+  const services = SERVICES.filter((s) => (s.screen === 'payroll' ? hasPayroll : s.screen === 'support' || !payrollOnly));
+  const screens: Screen[] = ['plan', 'business', ...services.map((s) => s.screen), 'package'];
   // The browser's Forward can ask for a screen whose answers have since
   // changed; show the last one that can still be answered.
   const reachable = (s: Screen) => s === 'plan' || (plan !== null && screens.includes(s) && (s === 'business' || businessDone));
@@ -161,20 +170,14 @@ export function PackageBuilder({
     jumpToTop();
     // The later screens' headings focus themselves (StepHeading).
     focusStepHeading(root.current);
-    // From the payroll line of the finished package: straight to the pay
-    // question, which a phone would otherwise leave below the fold.
-    const pay = place.field === 'pay' ? document.getElementById('pay-question') : null;
-    if (!pay) return;
-    const { top, bottom } = pay.getBoundingClientRect();
-    if (bottom > window.innerHeight - 100) jumpToY(window.scrollY + top - 80);
-    pay.querySelector<HTMLElement>('h3')?.focus({ preventScroll: true });
   }, [place]);
 
   function go(to: Screen) {
     setDelta(0);
+    setVisited((v) => [...new Set([...v, screen, to])]);
     open(to);
   }
-  function edit(to: Screen, field: Focus | null = null) {
+  function edit(to: Screen, field: BusinessField | null = null) {
     setDelta(0);
     open(to, { editing: true, field });
   }
@@ -186,15 +189,28 @@ export function PackageBuilder({
   }
   const next = () => (editing ? back() : go(screens[index + 1]!));
 
-  const priceOf = (c: RenewalChoices, f: PayFrequency[]) => {
-    const settled = { ...business, frequencies: f };
-    const result = priceRenewal(settled, settleChoices(c, settled), brackets);
-    return result?.ok ? result.totalMonthlyZAR : total;
+  // The fee for the parts opened so far; all of it once the package has been seen.
+  const showing = (s: Screen) => editing || s === screen || visited.includes(s) || visited.includes('package');
+  // One Xero upgrade covers invoicing and supplier bills: it counts under
+  // accounting when invoicing is on, otherwise under bookkeeping.
+  const amountOf = (result: ReturnType<typeof priceRenewal>, s: (typeof SERVICES)[number], invoicing: boolean) => {
+    const slugs: readonly PackageLineSlug[] = s.lines;
+    const here = (slug: PackageLineSlug) =>
+      slugs.includes(slug) && (slug !== 'xero' || s.screen === (invoicing ? 'accounting' : 'bookkeeping'));
+    return result?.ok ? result.lines.filter((l) => here(l.slug)).reduce((sum, l) => sum + l.price, 0) : 0;
   };
+  const soFarOf = (result: ReturnType<typeof priceRenewal>, invoicing: boolean) =>
+    services.filter((s) => showing(s.screen)).reduce((sum, s) => sum + amountOf(result, s, invoicing), 0);
+  const soFar = soFarOf(priced, choices.xeroInvoicing);
+  const later = (c: RenewalChoices, f: PayFrequency[]) => {
+    const b = { ...business, frequencies: f };
+    return soFarOf(priceRenewal(b, settleChoices(c, b), brackets), c.xeroInvoicing) - soFar;
+  };
+  // What a choice adds to or takes off the price showing.
   function choose(change: Partial<RenewalChoices>) {
     // Settled, so a choice ruled out along the way never comes back by itself.
     const nextChoices = settleChoices({ ...choices, ...change }, business);
-    setDelta(priceOf(nextChoices, frequencies) - total);
+    setDelta(later(nextChoices, frequencies));
     setPicked(nextChoices);
   }
   /** A change to the business settles the choices too: a yearly review it rules out is gone for good. */
@@ -205,7 +221,7 @@ export function PackageBuilder({
     const nextList = frequencies.includes(f) ? frequencies.filter((x) => x !== f) : [...frequencies, f];
     // At least one stays chosen, so there is always a price.
     if (nextList.length === 0) return;
-    setDelta(priceOf(choices, nextList) - total);
+    setDelta(later(choices, nextList));
     setFrequencies(nextList);
   }
 
@@ -214,62 +230,69 @@ export function PackageBuilder({
   const transactions = label('bookkeeping').toLowerCase();
   const suggestWeekly = (business.transactionsOrdinal ?? 0) % 1000 >= WEEKLY_FROM_BAND;
   // Monthly pay goes without saying; any other rhythm is named, as it moves the price.
-  const payDays = PAY_FREQUENCIES.filter((f) => frequencies.includes(f)).map((f) =>
-    DAILY_COPY.frequencies[f].toLowerCase(),
-  );
   const staff =
     `Payroll for ${label('payroll')}` +
-    (payDays.length === 1 && frequencies[0] === 'monthly'
-      ? ''
-      : `, paid ${payDays.slice(0, -1).join(', ')}${payDays.length > 1 ? ' and ' : ''}${payDays.at(-1)}`);
+    (frequencies.length === 1 && frequencies[0] === 'monthly' ? '' : `, paid ${payRhythm(frequencies)}`);
 
-  const lines: PackageLine[] = [
-    ...(payrollOnly
-      ? []
-      : [
-          { id: 'books', text: `Books updated ${ADVERB[choices.processing]}`, current: screen === 'books' },
-          { id: 'review', text: `${REVIEW_NAME[choices.review]} business review`, current: screen === 'review' },
-          ...(vat ? [{ id: 'vat', text: 'VAT returns', current: false }] : []),
-        ]),
-    ...(hasPayroll ? [{ id: 'payroll', text: staff, current: screen === 'daily' }] : []),
-    ...(!payrollOnly && choices.xeroInvoicing
-      ? [{ id: 'invoicing', text: 'Customer invoicing from Xero', current: screen === 'daily' }]
-      : []),
-    ...(!payrollOnly && choices.supplierManagement
-      ? [{ id: 'suppliers', text: 'Supplier bills recorded and checked', current: screen === 'daily' }]
-      : []),
-    ...(choices.prioritySupport ? [{ id: 'priority', text: 'Priority support', current: screen === 'support' }] : []),
-    ...(choices.kpiPulse ? [{ id: 'pulse', text: 'Weekly KPI pulse', current: screen === 'support' }] : []),
-    ...(choices.personalTaxPeople > 0
-      ? [
-          {
-            id: 'tax',
-            text: `Personal tax returns for ${people(choices.personalTaxPeople, 'person', 'people')}`,
-            current: screen === 'support',
-          },
-        ]
-      : []),
-  ];
+  const included: Record<(typeof SERVICES)[number]['screen'], string[]> = {
+    accounting: [
+      'Annual financial statements',
+      'SARS & CIPC submission',
+      ...(vat ? ['VAT returns'] : []),
+      `${REVIEW_NAME[choices.review]} business review`,
+      'Xero accounting software',
+      ...(choices.xeroInvoicing ? ['Customer invoicing from Xero'] : []),
+    ],
+    bookkeeping: [
+      `Books updated ${ADVERB[choices.processing]}`,
+      ...(choices.kpiPulse ? ['Weekly KPI pulse'] : []),
+      ...(choices.supplierManagement ? ['Supplier bills recorded and checked'] : []),
+    ],
+    payroll: [staff, 'Payslips, PAYE, UIF and COIDA'],
+    support: [
+      ...(choices.prioritySupport ? ['Priority support'] : []),
+      ...(choices.personalTaxPeople > 0
+        ? [personalTaxName(choices.personalTaxPeople)]
+        : []),
+    ],
+  };
+  const sections: PanelSection[] = services.map((s) => ({
+    id: s.screen,
+    title: s.title,
+    state: s.screen === screen ? 'current' : showing(s.screen) ? 'done' : 'waiting',
+    amount: amountOf(priced, s, choices.xeroInvoicing),
+    lines: s.screen === 'support' && included.support.length === 0 ? ['Nothing added'] : included[s.screen],
+  }));
 
-  const feeLine: Record<PackageLineSlug, { text: string; to: Screen; field?: Focus }> = {
+  const feeLine: Record<PackageLineSlug, { text: string; to: Screen; field?: BusinessField }> = {
     accounting: {
       text: `Accounting and tax, with a ${REVIEW_NAME[choices.review].toLowerCase()} business review`,
-      to: 'review',
+      to: 'accounting',
     },
-    bookkeeping: { text: `Bookkeeping, updated ${ADVERB[choices.processing]}`, to: 'books' },
+    bookkeeping: { text: `Bookkeeping, updated ${ADVERB[choices.processing]}`, to: 'bookkeeping' },
     vat: { text: 'VAT returns', to: 'business', field: 'vat' },
     xero: {
       text: choices.xeroInvoicing ? 'Customer invoicing from Xero' : 'Xero plan for supplier bills',
-      to: 'daily',
+      to: choices.xeroInvoicing ? 'accounting' : 'bookkeeping',
     },
-    suppliers: { text: 'Supplier bills', to: 'daily' },
-    payroll: { text: staff, to: 'daily', field: 'pay' },
+    suppliers: { text: 'Supplier bills', to: 'bookkeeping' },
+    payroll: { text: staff, to: 'payroll' },
     'priority-support': { text: 'Priority support', to: 'support' },
-    'kpi-pulse': { text: 'Weekly KPI pulse', to: 'support' },
+    'kpi-pulse': { text: 'Weekly KPI pulse', to: 'bookkeeping' },
     'personal-tax': {
-      text: `Personal tax returns for ${people(choices.personalTaxPeople, 'person', 'people')}`,
+      text: personalTaxName(choices.personalTaxPeople),
       to: 'support',
     },
+  };
+
+  const detailsInput = {
+    payrollOnly,
+    hasPayroll,
+    vat,
+    choices,
+    frequencies,
+    employees: label('payroll'),
+    prioritySupportOffered: PRIORITY_SUPPORT_FOR_NEW_CLIENTS,
   };
 
   const answers = {
@@ -320,7 +343,7 @@ export function PackageBuilder({
   function heading(title: string, intro: string) {
     return (
       <div className="mb-6 sm:mb-8">
-        <StepHeading quiet={place.field === 'pay' && screen === 'daily' && !payrollOnly}>{title}</StepHeading>
+        <StepHeading>{title}</StepHeading>
         <p className="mt-2 max-w-xl text-pretty text-base leading-relaxed text-muted-foreground">{intro}</p>
       </div>
     );
@@ -346,12 +369,56 @@ export function PackageBuilder({
     </div>
   );
 
+  /** A question inside a service's page. */
+  const ask = (title: string, body?: string) => (
+    <div className="mb-4">
+      <h3 className="text-h4 font-semibold tracking-tight">{title}</h3>
+      {body && <p className="mt-1 max-w-xl text-sm leading-relaxed text-muted-foreground">{body}</p>}
+    </div>
+  );
+
   function question() {
-    if (screen === 'books') {
+    if (screen === 'accounting') {
+      const icons = { yearly: FileText, quarterly: CalendarRange, monthly: CalendarDays };
+      const values: ReviewFrequency[] = mayReviewYearly(business)
+        ? ['yearly', 'quarterly', 'monthly']
+        : ['quarterly', 'monthly'];
+      return (
+        <>
+          {heading(PAGE_COPY.accounting.title, PAGE_COPY.accounting.intro)}
+          {ask(REVIEW_COPY.title, REVIEW_COPY.intro)}
+          <ChoiceTiles
+            label={REVIEW_COPY.title}
+            value={choices.review}
+            onChoose={(review) => choose({ review })}
+            tiles={values.map((value) => ({
+              value,
+              ...REVIEW_COPY.options[value],
+              Icon: icons[value],
+              recommended: value === 'quarterly',
+            }))}
+          />
+          <Button variant="outline" onClick={() => setSampleOpen(true)} className="mt-4">
+            {REVIEW_COPY.sampleOpen}
+          </Button>
+          <div className="mt-8 border-t border-white/10 pt-7">
+            {ask(PAGE_COPY.accounting.invoicing)}
+            <SwitchCard
+              {...DAILY_COPY.invoicing}
+              Icon={FileText}
+              on={choices.xeroInvoicing}
+              onChange={(xeroInvoicing) => choose({ xeroInvoicing })}
+            />
+          </div>
+        </>
+      );
+    }
+    if (screen === 'bookkeeping') {
       const icons = { monthly: CalendarRange, weekly: CalendarDays, daily: Sun };
       return (
         <>
-          {heading(BOOKS_COPY.title, BOOKS_COPY.intro)}
+          {heading(PAGE_COPY.bookkeeping.title, BOOKS_COPY.intro)}
+          {ask(BOOKS_COPY.title)}
           <ChoiceTiles
             label={BOOKS_COPY.title}
             value={choices.processing}
@@ -369,51 +436,37 @@ export function PackageBuilder({
               : `At ${transactions} a month, every month is a good place to start.`}
           </p>
           <MonthLine processing={choices.processing} />
+          <div className="mt-8 border-t border-white/10 pt-7">
+            {ask(PAGE_COPY.bookkeeping.extras, DAILY_COPY.intro)}
+            <div className="space-y-3.5">
+              <SwitchCard
+                title={SUPPORT_COPY.pulse.title}
+                body={
+                  choices.processing === 'monthly'
+                    ? `${SUPPORT_COPY.pulse.body} ${SUPPORT_COPY.pulse.locked}`
+                    : SUPPORT_COPY.pulse.body
+                }
+                Icon={Gauge}
+                on={choices.kpiPulse}
+                disabled={choices.processing === 'monthly'}
+                onChange={(kpiPulse) => choose({ kpiPulse })}
+              />
+              <SwitchCard
+                {...DAILY_COPY.suppliers}
+                Icon={ReceiptText}
+                on={choices.supplierManagement}
+                onChange={(supplierManagement) => choose({ supplierManagement })}
+              />
+            </div>
+          </div>
         </>
       );
     }
-    if (screen === 'review') {
-      const icons = { yearly: FileText, quarterly: CalendarRange, monthly: CalendarDays };
-      const values: ReviewFrequency[] = mayReviewYearly(business)
-        ? ['yearly', 'quarterly', 'monthly']
-        : ['quarterly', 'monthly'];
+    if (screen === 'payroll') {
       return (
         <>
-          {heading(REVIEW_COPY.title, REVIEW_COPY.intro)}
-          <ChoiceTiles
-            label={REVIEW_COPY.title}
-            value={choices.review}
-            onChoose={(review) => choose({ review })}
-            tiles={values.map((value) => ({
-              value,
-              ...REVIEW_COPY.options[value],
-              Icon: icons[value],
-              recommended: value === 'quarterly',
-            }))}
-          />
-          <section aria-labelledby="sample-title" className="sample-peek premium-glass">
-            <div className="sample-text">
-              <h3 id="sample-title" className="text-h4 font-semibold tracking-tight">
-                {REVIEW_COPY.sampleTitle}
-              </h3>
-              <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">{REVIEW_COPY.sampleBody}</p>
-              <Button variant="outline" onClick={() => setSampleOpen(true)} className="mt-4">
-                {REVIEW_COPY.sampleOpen}
-              </Button>
-            </div>
-            <div aria-hidden inert className="sample-window hero-review">
-              <div className="hero-review-paper">
-                <PageOne />
-              </div>
-            </div>
-          </section>
-        </>
-      );
-    }
-    if (screen === 'daily' && payrollOnly) {
-      return (
-        <>
-          {heading(DAILY_COPY.payrollTitle, `${DAILY_COPY.payrollIntro} ${DAILY_COPY.pay.body}`)}
+          {heading(PAGE_COPY.payroll.title, `${DAILY_COPY.payrollIntro} ${PAGE_COPY.payroll.filing}`)}
+          {ask(DAILY_COPY.payrollTitle, DAILY_COPY.pay.body)}
           <span id="pay-title" className="sr-only">
             {DAILY_COPY.payrollTitle}
           </span>
@@ -421,41 +474,11 @@ export function PackageBuilder({
         </>
       );
     }
-    if (screen === 'daily') {
-      return (
-        <>
-          {heading(DAILY_COPY.title, DAILY_COPY.intro)}
-          <div className="space-y-3.5">
-            <SwitchCard
-              {...DAILY_COPY.invoicing}
-              Icon={FileText}
-              on={choices.xeroInvoicing}
-              onChange={(xeroInvoicing) => choose({ xeroInvoicing })}
-            />
-            <SwitchCard
-              {...DAILY_COPY.suppliers}
-              Icon={ReceiptText}
-              on={choices.supplierManagement}
-              onChange={(supplierManagement) => choose({ supplierManagement })}
-            />
-          </div>
-          {hasPayroll && (
-            <div id="pay-question" className="mt-8 border-t border-white/10 pt-7">
-              <h3 id="pay-title" tabIndex={-1} className="text-h4 outline-none font-semibold tracking-tight">
-                {DAILY_COPY.pay.title}
-              </h3>
-              <p className="mb-4 mt-1 text-sm text-muted-foreground">{DAILY_COPY.pay.body}</p>
-              {payQuestion}
-            </div>
-          )}
-        </>
-      );
-    }
     const counts = Array.from({ length: 11 }, (_, n) => n);
     const countLabel = (n: number) => (n === 0 ? 'None' : people(n, 'person', 'people'));
     return (
       <>
-        {heading(SUPPORT_COPY.title, SUPPORT_COPY.intro)}
+        {heading(PAGE_COPY.support.title, SUPPORT_COPY.intro)}
         <div className="space-y-3.5">
           {PRIORITY_SUPPORT_FOR_NEW_CLIENTS && (
             <SwitchCard
@@ -463,20 +486,6 @@ export function PackageBuilder({
               Icon={MessageCircle}
               on={choices.prioritySupport}
               onChange={(prioritySupport) => choose({ prioritySupport })}
-            />
-          )}
-          {!payrollOnly && (
-            <SwitchCard
-              title={SUPPORT_COPY.pulse.title}
-              body={
-                choices.processing === 'monthly'
-                  ? `${SUPPORT_COPY.pulse.body} ${SUPPORT_COPY.pulse.locked}`
-                  : SUPPORT_COPY.pulse.body
-              }
-              Icon={Gauge}
-              on={choices.kpiPulse}
-              disabled={choices.processing === 'monthly'}
-              onChange={(kpiPulse) => choose({ kpiPulse })}
             />
           )}
           <div className={cn('switch-row option-row is-field', choices.personalTaxPeople > 0 && 'is-on')}>
@@ -535,7 +544,9 @@ export function PackageBuilder({
       ) : (
         <h1 className="sr-only">{PRICING_PAGE_HEADING}</h1>
       )}
-      <CalculatorProgress value={(index + 1) / screens.length} wide={!intro} />
+      <div className={cn(screen !== 'plan' && 'lg:hidden')}>
+        <CalculatorProgress value={(index + 1) / screens.length} wide={!intro} />
+      </div>
       <p role="status" aria-live="polite" className="sr-only">
         {place.depth > 0 ? stepAnnouncement(index + 1, screens.length) : ''}
       </p>
@@ -545,34 +556,40 @@ export function PackageBuilder({
           value={plan}
           onChoose={(p) => {
             setPlan(p);
+            if (p !== plan) setVisited([]);
             go('business');
           }}
         />
       )}
       {screen === 'business' && (
-        <motion.div {...slide}>
-          <BusinessStep
-            brackets={brackets}
-            selectedBrackets={bands}
-            answers={answers}
-            payrollOnly={payrollOnly}
-            canProceed={businessDone}
-            focusField={place.field === 'pay' ? null : place.field}
-            hints={BUSINESS_HINTS}
-            nextLabel={editing ? BUILDER_COPY.backToPackage : BUILDER_COPY.seePrice}
-            onBracket={(slug, value) => {
-              setBands((b) => ({ ...b, [slug]: value }));
-              if (slug === 'accounting') settleFor({ revenueOrdinal: Number(value) });
-            }}
-            onSwitch={(key, value) => {
-              if (key !== 'vatRegistered') return setPayroll(value);
-              setVat(value);
-              settleFor({ vatRegistered: value });
-            }}
-            onBack={back}
-            onNext={next}
-          />
-        </motion.div>
+        <div className="builder-grid text-left">
+          <motion.div {...slide} className="min-w-0">
+            <BusinessStep
+              brackets={brackets}
+              selectedBrackets={bands}
+              answers={answers}
+              payrollOnly={payrollOnly}
+              canProceed={businessDone}
+              focusField={place.field}
+              hints={BUSINESS_HINTS}
+              nextLabel={editing ? BUILDER_COPY.backToPackage : BUILDER_COPY.next}
+              onBracket={(slug, value) => {
+                setBands((b) => ({ ...b, [slug]: value }));
+                if (slug === 'accounting') settleFor({ revenueOrdinal: Number(value) });
+              }}
+              onSwitch={(key, value) => {
+                if (key !== 'vatRegistered') return setPayroll(value);
+                setVat(value);
+                settleFor({ vatRegistered: value });
+              }}
+              onBack={back}
+              onNext={next}
+            />
+          </motion.div>
+          <div className="builder-panel">
+            <FillingPanel sections={sections} soFar={soFar} delta={0} />
+          </div>
+        </div>
       )}
 
       {shaping && (
@@ -592,7 +609,7 @@ export function PackageBuilder({
           </div>
           {/* The one thing that stays still while the questions change. */}
           <div className="builder-panel">
-            <PackagePanel price={total} delta={delta} lines={lines} payrollOnly={payrollOnly} />
+            <FillingPanel sections={sections} soFar={soFar} delta={delta} />
           </div>
         </div>
       )}
@@ -622,10 +639,6 @@ export function PackageBuilder({
                 <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{FINAL_COPY.switching}</p>
               )}
               {sendButton('builder-inline-cta mt-6 w-full')}
-              <div className="mt-6 border-t border-white/10 pt-5">
-                <p className="mb-3 text-sm font-medium text-muted-foreground">{BUILDER_COPY.core}</p>
-                <CoreList payrollOnly={payrollOnly} />
-              </div>
             </div>
             <div className="final-lines">
               <h4 className="text-sm font-medium text-muted-foreground">{FINAL_COPY.breakdown}</h4>
@@ -651,6 +664,11 @@ export function PackageBuilder({
               </div>
             </div>
           </article>
+          <PackageDetails
+            groups={packageDetails(detailsInput)}
+            leftOut={leftOutItems(detailsInput)}
+            onAdd={(to) => edit(to)}
+          />
           <Button variant="outline" size="lg" onClick={back}>
             <ArrowLeft aria-hidden /> Back
           </Button>
@@ -673,9 +691,9 @@ export function PackageBuilder({
             </div>
           ) : (
             <button type="button" aria-haspopup="dialog" onClick={() => setPeekAt(place)} className="bar-price is-button">
-              <PriceFigure amount={total} />
+              <PriceFigure amount={soFar} />
               <span className="mt-1 flex items-center gap-1 whitespace-nowrap text-xs text-foreground/85">
-                {delta === 0 ? BUILDER_COPY.peek : deltaText(delta)}
+                {delta === 0 ? (sections.some((x) => x.state === 'waiting') ? BUILDER_COPY.soFar : BUILDER_COPY.peek) : deltaText(delta)}
                 {delta !== 0 && <span className="sr-only">. {BUILDER_COPY.peek}</span>}
                 <ChevronUp aria-hidden className="h-3.5 w-3.5 text-primary" />
               </span>
@@ -688,7 +706,7 @@ export function PackageBuilder({
       <Sheet open={shaping && peekAt === place} onOpenChange={(o) => setPeekAt(o ? place : null)}>
         <SheetContent side="bottom" data-lenis-prevent className="peek-sheet">
           <SheetTitle className="sr-only">{BUILDER_COPY.panelTitle}</SheetTitle>
-          <PackagePanel price={total} delta={delta} lines={lines} payrollOnly={payrollOnly} countFrom={null} />
+          <FillingPanel sections={sections} soFar={soFar} delta={delta} countFrom={null} />
         </SheetContent>
       </Sheet>
 
