@@ -1,7 +1,8 @@
 // The table under the finished package on /pricing (Zjak, 2026-12-29): every
 // item, what it means in plain words and how often it happens. The facts are
 // those of the approved schedule (builtPackageWording.ts and CORE_SERVICES),
-// which is what a client signs; package-details.test.ts holds the two together.
+// which is what a client signs. Change both together: package-details.test.ts
+// checks the items, not every word.
 
 import { DAILY_COPY, SUPPORT_COPY } from '@/config/packageBuilderCopy';
 import { PAY_FREQUENCIES, type PayFrequency, type Processing, type ReviewFrequency } from '@/config/packageParts';
@@ -96,8 +97,8 @@ function accounting({ vat, choices }: DetailsInput): DetailGroup {
               },
             ]
           : []),
-        { name: 'CIPC annual return', detail: 'Keeps your company or close corporation registered.', when: 'Every year' },
-        { name: 'Beneficial ownership filing', detail: 'Tells CIPC who owns or controls the business.', when: 'Every year' },
+        { name: 'CIPC annual return', detail: 'For a company or close corporation. It keeps the business registered.', when: 'Every year' },
+        { name: 'Beneficial ownership filing', detail: 'For a company or close corporation. It tells CIPC who owns or controls the business.', when: 'Every year' },
       ],
       note: 'Not included: SARS audits, verifications, objections and disputes, and CIPC or SARS change requests. We quote these separately.',
     },
@@ -145,7 +146,8 @@ function bookkeeping({ choices }: DetailsInput): DetailGroup {
       name: 'Supplier bills',
       detail:
         'We record the bills you send us, match them to your payments and check them against the supplier statements you send. You make the payments.',
-      when: BOOKS_WHEN[choices.processing],
+      // The schedule gives bills no frequency of their own; clients send statements monthly.
+      when: 'When we update your books. Statements every month',
     });
   }
   return { title: 'Bookkeeping', rows };
@@ -181,7 +183,11 @@ function payroll({ employees, frequencies }: DetailsInput): DetailGroup {
   };
 }
 
-function addOns({ choices }: DetailsInput): DetailGroup[] {
+/** With accounting, a sole proprietor's own return is already in the package. */
+const withOwnReturn = (detail: string, payrollOnly: boolean) =>
+  payrollOnly ? detail : `${detail} ${SUPPORT_COPY.tax.own}`;
+
+function addOns({ choices, payrollOnly }: DetailsInput): DetailGroup[] {
   const rows: DetailRow[] = [];
   if (choices.prioritySupport) {
     rows.push({ name: SUPPORT_COPY.priority.title, detail: SUPPORT_COPY.priority.body, when: 'All year' });
@@ -189,7 +195,7 @@ function addOns({ choices }: DetailsInput): DetailGroup[] {
   if (choices.personalTaxPeople > 0) {
     rows.push({
       name: personalTaxName(choices.personalTaxPeople),
-      detail: 'One income tax return (ITR12) for each person.',
+      detail: withOwnReturn('One income tax return (ITR12) for each person.', payrollOnly),
       when: 'Every year',
     });
   }
@@ -238,7 +244,7 @@ export function leftOutItems({ payrollOnly, hasPayroll, choices, prioritySupport
     items.push({ name: SUPPORT_COPY.priority.title, detail: SUPPORT_COPY.priority.body, screen: 'support' });
   }
   if (choices.personalTaxPeople === 0) {
-    items.push({ name: SUPPORT_COPY.tax.title, detail: SUPPORT_COPY.tax.body, screen: 'support' });
+    items.push({ name: SUPPORT_COPY.tax.title, detail: withOwnReturn(SUPPORT_COPY.tax.body, payrollOnly), screen: 'support' });
   }
   return items;
 }

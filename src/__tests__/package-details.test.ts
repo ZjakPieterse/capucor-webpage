@@ -66,6 +66,18 @@ describe('the details table', () => {
     expect(leftOutItems(i).map((x) => x.name)).toEqual(['Priority support', 'Personal tax returns']);
   });
 
+  it('says a sole proprietor\'s own return is included, wherever personal tax is named', () => {
+    const own = 'your own return is already in your package';
+    expect(JSON.stringify(leftOutItems(input()))).toContain(own);
+    expect(JSON.stringify(packageDetails(input({}, all)))).toContain(own);
+    expect(JSON.stringify(leftOutItems(input({ payrollOnly: true })))).not.toContain(own);
+  });
+
+  it('promises no weekly or daily check of supplier bills: the schedule names none', () => {
+    const row = packageDetails(input({}, all)).flatMap((g) => g.rows).find((x) => x.name === 'Supplier bills')!;
+    expect(row.when).not.toMatch(/week|day/i);
+  });
+
   it('writes the pay rhythm in one order', () => {
     expect(payRhythm(['weekly', 'monthly', 'fortnightly'])).toBe('every month, every two weeks and every week');
   });

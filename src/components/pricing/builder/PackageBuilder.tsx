@@ -143,7 +143,11 @@ export function PackageBuilder({
   // The browser's Forward can ask for a screen whose answers have since
   // changed; show the last one that can still be answered.
   const reachable = (s: Screen) => s === 'plan' || (plan !== null && screens.includes(s) && (s === 'business' || businessDone));
-  const screen: Screen = reachable(place.screen) ? place.screen : plan === null ? 'plan' : 'business';
+  const allowed: Screen = reachable(place.screen) ? place.screen : plan === null ? 'plan' : 'business';
+  // Payroll added from the finished package: ask how often staff are paid
+  // before showing the package again, whichever way the visitor returns to it.
+  const payUnasked = allowed === 'package' && hasPayroll && !visited.includes('payroll');
+  const screen: Screen = payUnasked ? 'payroll' : allowed;
   const editing = place.editing && screen === place.screen;
   const index = screens.indexOf(screen);
   const shaping = index >= 2 && screen !== 'package';
@@ -187,10 +191,21 @@ export function PackageBuilder({
     if (place.depth > 0) window.history.back();
     else swap(screens[index - 1]!);
   }
-  const next = () => (editing ? back() : go(screens[index + 1]!));
+  function next() {
+    if (payUnasked) {
+      setDelta(0);
+      setVisited((v) => [...v, 'payroll']);
+      jumpToTop();
+      return;
+    }
+    if (editing) back();
+    else go(screens[index + 1]!);
+  }
 
   // The fee for the parts opened so far; all of it once the package has been seen.
-  const showing = (s: Screen) => editing || s === screen || visited.includes(s) || visited.includes('package');
+  // Nothing while an answer about the business is missing: there is no price then.
+  const showing = (s: Screen) =>
+    priced?.ok === true && (editing || s === screen || visited.includes(s) || visited.includes('package'));
   // One Xero upgrade covers invoicing and supplier bills: it counts under
   // accounting when invoicing is on, otherwise under bookkeeping.
   const amountOf = (result: ReturnType<typeof priceRenewal>, s: (typeof SERVICES)[number], invoicing: boolean) => {
@@ -320,9 +335,10 @@ export function PackageBuilder({
         personalTaxPeople: choices.personalTaxPeople,
       }
     : null;
+  const payNext = hasPayroll && !visited.includes('payroll');
   const nextLabel = editing
     ? BUILDER_COPY.backToPackage
-    : screens[index + 1] === 'package'
+    : payUnasked || screens[index + 1] === 'package'
       ? BUILDER_COPY.finish
       : BUILDER_COPY.next;
   const nextButton = (className?: string, text: string = nextLabel) => (
@@ -370,9 +386,9 @@ export function PackageBuilder({
   );
 
   /** A question inside a service's page. */
-  const ask = (title: string, body?: string) => (
+  const ask = (title: string, body?: string, id?: string) => (
     <div className="mb-4">
-      <h3 className="text-h4 font-semibold tracking-tight">{title}</h3>
+      <h3 id={id} className="text-h4 font-semibold tracking-tight">{title}</h3>
       {body && <p className="mt-1 max-w-xl text-sm leading-relaxed text-muted-foreground">{body}</p>}
     </div>
   );
@@ -466,10 +482,7 @@ export function PackageBuilder({
       return (
         <>
           {heading(PAGE_COPY.payroll.title, `${DAILY_COPY.payrollIntro} ${PAGE_COPY.payroll.filing}`)}
-          {ask(DAILY_COPY.payrollTitle, DAILY_COPY.pay.body)}
-          <span id="pay-title" className="sr-only">
-            {DAILY_COPY.payrollTitle}
-          </span>
+          {ask(DAILY_COPY.payrollTitle, DAILY_COPY.pay.body, 'pay-title')}
           {payQuestion}
         </>
       );
@@ -572,7 +585,7 @@ export function PackageBuilder({
               canProceed={businessDone}
               focusField={place.field}
               hints={BUSINESS_HINTS}
-              nextLabel={editing ? BUILDER_COPY.backToPackage : BUILDER_COPY.next}
+              nextLabel={editing && !payNext ? BUILDER_COPY.backToPackage : BUILDER_COPY.next}
               onBracket={(slug, value) => {
                 setBands((b) => ({ ...b, [slug]: value }));
                 if (slug === 'accounting') settleFor({ revenueOrdinal: Number(value) });
@@ -667,7 +680,7 @@ export function PackageBuilder({
           <PackageDetails
             groups={packageDetails(detailsInput)}
             leftOut={leftOutItems(detailsInput)}
-            onAdd={(to) => edit(to)}
+            onAdd={(to) => edit(to, to === 'business' ? 'payroll' : null)}
           />
           <Button variant="outline" size="lg" onClick={back}>
             <ArrowLeft aria-hidden /> Back

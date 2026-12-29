@@ -83,7 +83,12 @@ export function FillingPanel({
             </span>
             <div className="min-w-0 flex-1">
               <p className="flex items-baseline justify-between gap-3 text-sm font-semibold">
-                <span>{s.title}</span>
+                <span>
+                  {s.title}
+                  {s.state !== 'current' && (
+                    <span className="sr-only">{s.state === 'done' ? ' (done)' : ' (still to come)'}</span>
+                  )}
+                </span>
                 {s.state !== 'waiting' && s.amount > 0 && (
                   <span className="whitespace-nowrap font-medium tabular-nums">{formatZAR(s.amount)}</span>
                 )}
