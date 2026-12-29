@@ -1,18 +1,30 @@
 /**
  * The three disciplines, as the homepage services cards and the service pages
- * tell them. One source, so a card's four items are always the same four
- * cards under that page's "What's included" (Zjak, 2026-10-11).
+ * tell them. One source, so every item on a card is explained on that page
+ * (Zjak, 2026-10-11). What sits under which service, what is optional and what
+ * the visitor chooses follow the calculator on /pricing (2026-12-29).
  *
  * Each item says what we do (`description`) and what that means for the owner
- * (`covered`). Item names follow the packages (config/tiers.ts). Keep
- * deadlines conditional on the client's information, and promise no package
- * frequency except where it is stated per package.
+ * (`covered`). Keep deadlines conditional on the client's information.
+ *
+ * ⚠️ PAYROLL's item titles are printed on proposals (lib/schedule.ts): don't
+ * reword them here alone.
  */
+
+import { BOOKS_COPY, DAILY_COPY, PAGE_COPY, REVIEW_COPY, SUPPORT_COPY } from '@/config/packageBuilderCopy';
+import { PAY_FREQUENCIES, PROCESSING } from '@/config/packageParts';
 
 export interface ServiceItem {
   title: string;
   description: string;
   covered: string;
+}
+
+/** The one thing a visitor decides about this service on /pricing. */
+export interface ServiceChoice {
+  title: string;
+  intro: string;
+  options: { title: string; body?: string }[];
 }
 
 export interface ServicePage {
@@ -23,7 +35,13 @@ export interface ServicePage {
   hook: string;
   /** Two sentences on what it means for the owner. */
   body: string;
+  /** In every package that has this service. */
   items: ServiceItem[];
+  choice: ServiceChoice;
+  /** Optional, at an extra fee. */
+  extras: Pick<ServiceItem, 'title' | 'description'>[];
+  /** The homepage card lists the extras too, marked as optional. */
+  extrasOnCard?: true;
 }
 
 export const ACCOUNTING: ServicePage = {
@@ -31,7 +49,7 @@ export const ACCOUNTING: ServicePage = {
   title: 'Accounting',
   href: '/accounting',
   hook: 'Compliance, covered',
-  body: "Your tax and filings are done before anyone asks, so you know what's due before it lands. When the bank wants financials, they're ready.",
+  body: "Your tax and filings are done before anyone asks, so you know what's due before it lands. A senior accountant tells you how the business is doing.",
   items: [
     {
       title: 'Annual financial statements',
@@ -57,6 +75,32 @@ export const ACCOUNTING: ServicePage = {
         "Your CIPC annual return and beneficial ownership declaration lodged together each year, with your company details kept up to date. These filings are what keep your company registered.",
       covered: 'Your company stays registered.',
     },
+    {
+      // A written review; a call only when the client wants one (Zjak, 2026-11-11).
+      title: 'Business review delivered',
+      description:
+        "A report pack on your key numbers, with a senior accountant's written review of what's going well, what needs attention and what to do next. If you'd like to talk it through, you can ask for a call.",
+      covered: 'You know what to do next.',
+    },
+    {
+      title: 'Xero accounting software',
+      description:
+        'Your Xero subscription is part of your fee, set up for your business with your bank feeds connected. Your records stay yours: if you ever leave, we hand over your Xero file.',
+      covered: 'No extra software bill.',
+    },
+  ],
+  choice: {
+    title: REVIEW_COPY.title,
+    intro: REVIEW_COPY.intro,
+    options: (['quarterly', 'monthly', 'yearly'] as const).map((f) => ({
+      title: REVIEW_COPY.options[f].title,
+      // The calculator offers it only where it applies; here the reader must know.
+      body: f === 'yearly' ? 'For businesses turning over up to R2.5m that aren’t VAT-registered.' : REVIEW_COPY.options[f].body,
+    })),
+  },
+  extras: [
+    { title: 'Customer invoicing from Xero', description: DAILY_COPY.invoicing.body },
+    { title: SUPPORT_COPY.tax.title, description: `${SUPPORT_COPY.tax.body} ${SUPPORT_COPY.tax.own}` },
   ],
 };
 
@@ -65,14 +109,8 @@ export const BOOKKEEPING: ServicePage = {
   title: 'Bookkeeping',
   href: '/bookkeeping',
   hook: 'Know your numbers',
-  body: 'You decide from real numbers, not your bank balance. Each report comes with an accountant who tells you what changed and what to do next.',
+  body: 'You decide from real numbers, not your bank balance. We record what moves through your bank, then check it against your statements.',
   items: [
-    {
-      title: 'Xero accounting software',
-      description:
-        'Your Xero subscription is part of your fee, set up for your business with your bank feeds connected. Your records stay yours: if you ever leave, we hand over your Xero file.',
-      covered: 'No extra software bill.',
-    },
     {
       title: 'Transactions processed',
       description:
@@ -82,19 +120,20 @@ export const BOOKKEEPING: ServicePage = {
     {
       title: 'Bank accounts reconciled',
       description:
-        'Your bank accounts and credit cards, vehicle finance and other loan accounts, and point-of-sale (POS) accounts, reconciled regularly to their statements. Every balance stays current, and any differences are found and cleared.',
+        'Your bank accounts and credit cards, vehicle finance and other loan accounts, and point-of-sale (POS) accounts, reconciled to their statements after every month-end. Any differences are found and cleared.',
       covered: 'Numbers you can trust.',
     },
-    {
-      // The package line since the Premium redesign (2026-10-24), renamed
-      // 2026-11-11: a written review, a call only when the client wants one.
-      // "delivered" follows the lines above it (Zjak, 2026-11-11).
-      title: 'Business review delivered',
-      description:
-        "A report pack on your key numbers, with a senior accountant's written review of what's going well, what needs attention and what to do next. If you'd like to talk it through, you can ask for a call. You choose how often you want one.",
-      covered: 'You know what to do next.',
-    },
   ],
+  choice: {
+    title: BOOKS_COPY.title,
+    intro: BOOKS_COPY.intro,
+    options: PROCESSING.map((p) => BOOKS_COPY.options[p]),
+  },
+  extras: [
+    { title: 'Supplier bills', description: DAILY_COPY.suppliers.body },
+    { title: SUPPORT_COPY.pulse.title, description: `${SUPPORT_COPY.pulse.body} ${SUPPORT_COPY.pulse.locked}` },
+  ],
+  extrasOnCard: true,
 };
 
 export const PAYROLL: ServicePage = {
@@ -107,13 +146,13 @@ export const PAYROLL: ServicePage = {
     {
       title: 'Payroll processing and payslips',
       description:
-        "Gross pay, deductions and net pay calculated each month, including overtime, commission, new starters and leavers. Payslips ready for pay day once the month's changes are in.",
+        "Gross pay, deductions and net pay calculated for every pay run, including overtime, commission, new starters and leavers. Payslips ready for pay day once your changes are in.",
       covered: 'Your team, paid correctly.',
     },
     {
       title: 'PAYE and UIF filed every month',
       description:
-        'Your EMP201 prepared and submitted to SARS each month, with PAYE, UIF and SDL where it applies, and the payment reconciled to the declaration.',
+        'Your EMP201 prepared and submitted to SARS each month, with PAYE, UIF and SDL where it applies, and the payment reconciled to the declaration. The UIF employee declaration goes in each month too.',
       covered: 'One less SARS date to remember.',
     },
     {
@@ -129,6 +168,12 @@ export const PAYROLL: ServicePage = {
       covered: 'Your letter of good standing stays valid.',
     },
   ],
+  choice: {
+    title: DAILY_COPY.payrollTitle,
+    intro: `${DAILY_COPY.payrollIntro} ${PAGE_COPY.payroll.filing}`,
+    options: PAY_FREQUENCIES.map((f) => ({ title: DAILY_COPY.frequencies[f] })),
+  },
+  extras: [],
 };
 
 /** Homepage card order (Zjak, 2026-10-11). */

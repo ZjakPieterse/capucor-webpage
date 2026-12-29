@@ -114,7 +114,7 @@ export const PROPOSAL_FORM_COPY = {
 // 2026-10-12).
 export const PRICING_TRUST_ITEMS = [
   'Registered tax practitioner',
-  'Fixed monthly fee',
+  'Predictable monthly fee',
   'Dedicated finance team',
   'No lock-in: 30 days’ notice to cancel',
 ] as const;

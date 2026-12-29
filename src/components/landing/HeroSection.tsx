@@ -101,7 +101,7 @@ export function HeroSection() {
             <p className="mt-4 text-sm text-muted-foreground/80 text-balance">
               {/* Short enough for one line on a 390 px phone; each item stays
                   whole if it ever wraps (design review B1). */}
-              <span className="whitespace-nowrap">Fixed monthly fee</span>{" "}
+              <span className="whitespace-nowrap">Predictable fee</span>{" "}
               <span aria-hidden className="mx-1.5">·</span>{" "}
               <span className="whitespace-nowrap">No lock-in</span>{" "}
               <span aria-hidden className="mx-1.5">·</span>{" "}

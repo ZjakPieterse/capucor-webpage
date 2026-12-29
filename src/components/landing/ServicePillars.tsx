@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, Check } from "lucide-react";
+import { ArrowRight, Check, Plus } from "lucide-react";
 import { SERVICE_ICONS } from "@/components/services/ServiceConnects";
 import { SERVICE_PAGES } from "@/config/servicePages";
 import { Button } from "@/components/ui/button";
@@ -8,7 +8,7 @@ import { SectionHeading } from "@/components/ui/SectionHeading";
 import { SectionDivider } from "@/components/ui/SectionDivider";
 
 // Cards and service pages share one source (config/servicePages.ts), so each
-// card's four items are the four cards under that page's "What's included".
+// card's items are all explained on that page. Optional ones say so.
 //
 // Premium polish (Zjak, 2026-10-12): the live glass card stays; the icon sits
 // beside the title and hook as one lockup and the top edge is lit. "Read more"
@@ -56,6 +56,17 @@ export function ServicePillars() {
                         {item}
                       </li>
                     ))}
+                    {svc.extrasOnCard &&
+                      svc.extras.map(({ title: item }) => (
+                        <li key={item} className="flex items-start gap-2.5 text-sm">
+                          <span className="svc-check" aria-hidden>
+                            <Plus className="h-3 w-3" strokeWidth={3} />
+                          </span>
+                          <span>
+                            {item} <span className="text-muted-foreground">(optional)</span>
+                          </span>
+                        </li>
+                      ))}
                   </ul>
 
                   <div className="mt-6 border-t border-white/10 pt-5">
@@ -79,6 +90,9 @@ export function ServicePillars() {
 
         <ScrollReveal delay={0.3}>
           <div className="mt-12 text-center">
+            <p className="mb-5 text-muted-foreground">
+              Choose what you need and see your monthly fee as you go.
+            </p>
             {/* The same flagship button as the hero and Your first 90 days. */}
             <Button
               nativeButton={false}

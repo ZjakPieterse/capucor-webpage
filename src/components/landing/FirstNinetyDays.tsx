@@ -44,7 +44,7 @@ const PHASES: NinetyDayCard[] = [
   {
     icon: <Settings2 aria-hidden className="n90-title-icon" />,
     title: "Handing over",
-    body: "You sign, we send one short list, and we take over your books and payroll. The 3 months before you signed are included; anything older is quoted upfront and runs alongside.",
+    body: "You sign, we send one short list, and we take over your books and payroll. The 3 months before your plan starts are included; anything older is quoted upfront and runs alongside.",
     yours: "Send the list back and give us access to SARS and your software.",
     listTitle: "Done by day 30",
     items: ["Your details verified", "Payroll running through SimplePay", "Your first month closed"],

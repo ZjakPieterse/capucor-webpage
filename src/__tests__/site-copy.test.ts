@@ -133,7 +133,7 @@ describe('your first 90 days (interview 2026-10-12)', () => {
   });
 
   it('runs catch-up alongside the rhythm, with the 3 included months', () => {
-    expect(roadmap()).toMatch(/The 3 months before you signed are included/);
+    expect(roadmap()).toMatch(/The 3 months before your plan starts are included/);
     expect(roadmap()).toMatch(/alongside/);
   });
 
@@ -178,10 +178,11 @@ describe('fit call goes through /contact first (Zjak, 2026-10-12)', () => {
 
 // Full-site audit (2026-10-13): one name per thing, sentence-case labels.
 describe('one name per thing (full-site audit, 2026-10-13)', () => {
-  it('calls the fee a "fixed monthly fee" everywhere', () => {
-    expect(PRICING_TRUST_ITEMS).toContain('Fixed monthly fee');
+  it('calls the fee predictable, never fixed (Zjak, 2026-12-09)', () => {
+    expect(PRICING_TRUST_ITEMS).toContain('Predictable monthly fee');
+    expect(siteConfig.description).not.toMatch(/fixed/i);
     for (const page of ['accounting', 'bookkeeping', 'payroll']) {
-      expect(src(`app/(site)/${page}/page.tsx`)).not.toMatch(/Flat monthly pricing/);
+      expect(src(`app/(site)/${page}/page.tsx`)).not.toMatch(/Flat monthly pricing|fixed monthly/i);
     }
     expect(src('app/(site)/pricing/page.tsx')).not.toMatch(/Transparent/);
   });
