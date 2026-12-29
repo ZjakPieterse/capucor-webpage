@@ -8,7 +8,7 @@ import { siteConfig } from '@/config/site';
 export const metadata: Metadata = {
   title: 'See your price',
   description:
-    'Build your exact subscription: a few quick questions, then your fixed monthly fee for accounting, bookkeeping and payroll. No sign-up needed.',
+    'Build your own package: a few quick questions, then your monthly fee for accounting, bookkeeping and payroll. No sign-up needed.',
   alternates: { canonical: `${siteConfig.marketingUrl}/pricing` },
   openGraph: {
     type: 'website',
@@ -16,7 +16,7 @@ export const metadata: Metadata = {
     siteName: siteConfig.name,
     url: `${siteConfig.marketingUrl}/pricing`,
     description:
-      'Build your exact subscription: a few quick questions, then your fixed monthly fee for accounting, bookkeeping and payroll. No sign-up needed.',
+      'Build your own package: a few quick questions, then your monthly fee for accounting, bookkeeping and payroll. No sign-up needed.',
     images: [{ url: `${siteConfig.marketingUrl}/api/og?page=pricing`, width: 1200, height: 630 }],
   },
 };

@@ -88,7 +88,7 @@ export default function ComplianceCalendarPage() {
             Want these handled without watching the calendar?
           </p>
           <p className="mt-1 text-sm text-muted-foreground">
-            Capucor runs your accounting, payroll and tax on a fixed monthly subscription, with
+            Capucor runs your accounting, payroll and tax for a predictable monthly fee, with
             every deadline tracked for you.
           </p>
           <div className="mt-4 flex flex-wrap justify-center gap-3">

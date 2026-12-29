@@ -19,10 +19,10 @@ export function GET(req: NextRequest) {
 
   const subtitle =
     page === 'pricing'
-      ? 'A few quick questions, then your fixed monthly fee. No sign-up needed.'
+      ? 'A few quick questions, then your monthly fee. No sign-up needed.'
       : 'We close your books, run payroll and handle SARS submissions every month.';
 
-  const trustLine = 'Fixed monthly fee · No lock-in contracts · Start in any month';
+  const trustLine = 'Predictable monthly fee · No lock-in contracts · Start in any month';
 
   // The credentials shown in the site footer, worded the same.
   const credentials = ['Xero Gold Partner', 'SAICA Member'];

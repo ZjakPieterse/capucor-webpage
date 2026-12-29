@@ -36,7 +36,7 @@ export function FinalCTA() {
           />
           <p className="mt-5 max-w-lg text-base text-[#1f2937] sm:text-lg">
             See your price in a few minutes, or book a call
-            and we&apos;ll help you choose the right level of monthly support.
+            and we&apos;ll help you work out what your business needs.
           </p>
 
           <div className="mt-9 flex flex-col items-stretch gap-3 sm:flex-row sm:items-center sm:gap-4">
