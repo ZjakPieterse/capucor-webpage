@@ -1,5 +1,5 @@
-// A renewal built from parts, sent from "Price a renewal" (new pricing model,
-// Build 1). The browser sends answers, never prices: the preview and the send
+// A package built from parts, sent from "Price a renewal" or, for a new client
+// after a call, from "New proposal" (new pricing model, Builds 1 and 2). The browser sends answers, never prices: the preview and the send
 // both run prepareBuiltRenewal, and the send refuses when the result is not
 // exactly what was previewed (fingerprint, B4).
 import 'server-only';
@@ -7,7 +7,7 @@ import { createHash } from 'node:crypto';
 import { z } from 'zod';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '@/types/db';
-import { PAY_FREQUENCIES, PROCESSING, REVIEW_FREQUENCIES } from '@/config/packageParts';
+import { PAY_FREQUENCIES, PRIORITY_SUPPORT_FOR_NEW_CLIENTS, PROCESSING, REVIEW_FREQUENCIES } from '@/config/packageParts';
 import { buildOption } from '@/lib/builtOption';
 import { LEGAL_FORMS, type BuiltChoices } from '@/lib/builtPackageWording';
 import { stableStringify } from '@/lib/email/messages.mjs';
@@ -20,6 +20,8 @@ const band = z.number().int().positive().max(9999);
 
 export const BuiltRenewalSchema = z
   .object({
+    /** new: a client we do not have yet. It has no letter, fee today or start date. */
+    kind: z.enum(['review', 'new']).default('review'),
     firstName: z.string().trim().min(1, 'First name is required').max(80),
     lastName: z.string().trim().min(1, 'Surname is required').max(80),
     email: z.string().trim().toLowerCase().email('Enter a valid email address').max(254),
@@ -28,9 +30,9 @@ export const BuiltRenewalSchema = z
     legalForm: z.enum(LEGAL_FORMS, { error: 'Choose the legal form.' }),
     /** The contracting party: the registered name, or a sole proprietor's own. */
     legalName: z.string().trim().min(2, 'Add the full legal name').max(160),
-    engagementRef: z.string().trim().min(2, 'Add the engagement-letter reference').max(120),
-    currentMonthlyZar: z.number({ error: 'Add the fee today.' }).positive('Add the fee today.').max(1_000_000),
-    effectiveFrom: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])-01$/, 'The fee starts on the 1st of a month'),
+    engagementRef: z.string().trim().min(2, 'Add the engagement-letter reference').max(120).optional(),
+    currentMonthlyZar: z.number({ error: 'Add the fee today.' }).positive('Add the fee today.').max(1_000_000).optional(),
+    effectiveFrom: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])-01$/, 'The fee starts on the 1st of a month').optional(),
     personalNote: z.string().trim().max(PERSONAL_NOTE_MAX, `Keep the note under ${PERSONAL_NOTE_MAX} characters`).optional(),
     accounting: z
       .object({
@@ -62,6 +64,20 @@ export const BuiltRenewalSchema = z
   })
   .strict()
   .superRefine((v, ctx) => {
+    if (v.kind === 'new') {
+      for (const field of ['engagementRef', 'currentMonthlyZar', 'effectiveFrom', 'withdraw'] as const) {
+        if (v[field] !== undefined) ctx.addIssue({ code: 'custom', path: [field], message: 'A new client has no plan with us yet.' });
+      }
+      return;
+    }
+    const needed = [
+      ['engagementRef', 'Add the engagement-letter reference'],
+      ['currentMonthlyZar', 'Add the fee today.'],
+      ['effectiveFrom', 'Choose when the new fee starts.'],
+    ] as const;
+    for (const [field, message] of needed) {
+      if (v[field] === undefined) ctx.addIssue({ code: 'custom', path: [field], message });
+    }
     const a = v.accounting;
     if (!a) return;
     const stop = (field: string, message: string) => ctx.addIssue({ code: 'custom', path: ['accounting', field], message });
@@ -99,7 +115,10 @@ export async function prepareBuiltRenewal(
   now: Date,
 ): Promise<Result> {
   const dates = renewalDates(now);
-  if (input.effectiveFrom < dates.earliestStart || input.effectiveFrom > dates.latestStart) {
+  const isNew = input.kind === 'new';
+  // The schema requires these three for a renewal.
+  const effectiveFrom = isNew ? null : input.effectiveFrom!;
+  if (effectiveFrom !== null && (effectiveFrom < dates.earliestStart || effectiveFrom > dates.latestStart)) {
     return {
       ok: false,
       error: `The new fee can start on ${dates.earliestStart} at the earliest (30 days' notice) and ${dates.latestStart} at the latest.`,
@@ -107,7 +126,9 @@ export async function prepareBuiltRenewal(
     };
   }
 
-  const { signed, open: openRows } = await renewalsForLetter(admin, input.engagementRef, now);
+  const { signed, open: openRows } = isNew
+    ? { signed: null, open: [] }
+    : await renewalsForLetter(admin, input.engagementRef!, now);
   if (signed) return { ok: false, error: alreadySigned(signed.ref_number), status: 409 };
   if (openRows.length > 1) {
     return { ok: false, error: 'More than one renewal is already open for that engagement letter. Nothing was sent.', status: 409 };
@@ -137,12 +158,13 @@ export async function prepareBuiltRenewal(
     },
     payroll: input.payroll,
     party: { legalForm: input.legalForm, legalName: input.legalName },
+    ...(isNew && !PRIORITY_SUPPORT_FOR_NEW_CLIENTS && { withoutPrioritySupport: true as const }),
   };
   const built = buildOption(
     choices,
     { prioritySupport: input.prioritySupport, kpiPulse: input.kpiPulse, personalTaxPeople: input.personalTaxPeople },
     (rows ?? []).map((b) => ({ ...b, basic_price: Number(b.basic_price) })),
-    input.effectiveFrom,
+    effectiveFrom,
   );
   if (!built.ok) return { ok: false, error: built.error, status: 422 };
   const { option } = built;
@@ -153,7 +175,7 @@ export async function prepareBuiltRenewal(
     ...(input.payroll && { payroll: input.payroll.employeesOrdinal }),
   };
   const row: Prepared['row'] = {
-    kind: 'review',
+    kind: input.kind,
     first_name: input.firstName,
     last_name: input.lastName,
     business_name: input.businessName,
@@ -170,9 +192,9 @@ export async function prepareBuiltRenewal(
     issued_by: issuedBy,
     personal_note: input.personalNote ? input.personalNote : null,
     supersedes_id: null,
-    replaces_legacy_ref: input.engagementRef,
-    previous_monthly_zar: input.currentMonthlyZar,
-    effective_from: input.effectiveFrom,
+    replaces_legacy_ref: input.engagementRef ?? null,
+    previous_monthly_zar: input.currentMonthlyZar ?? null,
+    effective_from: effectiveFrom,
     sent_at: now.toISOString(),
     expires_at: dates.expiresAt,
   };

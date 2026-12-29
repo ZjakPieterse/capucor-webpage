@@ -59,7 +59,7 @@ const ACTIVITIES: Activity[] = [
   {
     title: 'When you ask for a proposal',
     collect:
-      'Your first name, surname, business name and email address, the services, volumes, package and add-ons you chose in the calculator, your VAT answer, and the price we quoted. We also record your IP address and browser type.',
+      'Your first name, surname, business name and email address, the services, volumes, package and add-ons you chose in the calculator (including how often we update your books, how often we review your business and how often you pay staff), your VAT answer, and the price we quoted. We also record your IP address and browser type.',
     why: 'To prepare and send your proposal, and to keep an accurate record of what we offered and to whom. We note when you open the proposal so we know whether to follow up.',
   },
   {

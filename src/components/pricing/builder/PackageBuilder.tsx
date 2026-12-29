@@ -35,7 +35,8 @@ import {
   type RenewalBusiness,
   type RenewalChoices,
 } from '@/lib/internal/renewalPricing';
-import { PAY_FREQUENCIES, type PayFrequency, type Processing, type ReviewFrequency } from '@/config/packageParts';
+import { parsePlan } from '@/lib/calculatorFlow';
+import { PAY_FREQUENCIES, PRIORITY_SUPPORT_FOR_NEW_CLIENTS, type PayFrequency, type Processing, type ReviewFrequency } from '@/config/packageParts';
 import { PRICING_PAGE_HEADING, PRICING_PAGE_INTROS, stepAnnouncement } from '@/config/calculatorCopy';
 import {
   BOOKS_COPY,
@@ -51,7 +52,8 @@ import { AnswerRecap } from '../AnswerRecap';
 import { BusinessStep } from '../BusinessStep';
 import { CalculatorProgress } from '../CalculatorProgress';
 import { PlanChoice } from '../PlanChoice';
-import { BottomCTA, TrustBar } from '../PricingCalculator';
+import { ActivateProposalModal, type PackageRequest } from '../ActivateProposalModal';
+import { BottomCTA, TrustBar } from '../PricingFooter';
 import { TestimonialSpotlight } from '../TestimonialSpotlight';
 import { ChoiceTiles, SwitchCard } from './ChoiceTiles';
 import { MonthLine } from './MonthLine';
@@ -69,11 +71,6 @@ const ADVERB: Record<Processing, string> = { monthly: 'every month', weekly: 'ev
 const REVIEW_NAME: Record<ReviewFrequency, string> = { yearly: 'Yearly', quarterly: 'Quarterly', monthly: 'Monthly' };
 const people = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
-function firstScreen({ plan, bands }: BuilderStart): Screen {
-  if (Object.keys(bands).length === 0) return 'business';
-  return plan === 'payroll' ? 'daily' : 'books';
-}
-
 /** Takes focus as it arrives, once the screen before it has gone. */
 function StepHeading({ children, quiet = false }: { children: string; quiet?: boolean }) {
   const ref = useRef<HTMLHeadingElement>(null);
@@ -87,34 +84,26 @@ function StepHeading({ children, quiet = false }: { children: string; quiet?: bo
   );
 }
 
-/** Answers to start from, to show a later screen straight away (preview only). */
-export interface BuilderStart {
-  plan: CalculatorPlan;
-  bands: Record<string, BracketValue>;
-}
-
 export function PackageBuilder({
   brackets,
   testimonial = null,
-  start,
 }: {
   brackets: Bracket[];
   /** Shown on the finished package; nothing appears until there is a real one. */
   testimonial?: Testimonial | null;
-  start?: BuilderStart;
 }) {
   const reduceMotion = useReducedMotion();
   const root = useRef<HTMLDivElement>(null);
-  const { place, open, swap } = useScreenHistory(start ? firstScreen(start) : 'plan');
-  const [plan, setPlan] = useState<CalculatorPlan | null>(start?.plan ?? null);
-  const [bands, setBands] = useState<Record<string, BracketValue>>(start?.bands ?? {});
+  const { place, open, swap } = useScreenHistory('plan');
+  const [plan, setPlan] = useState<CalculatorPlan | null>(null);
+  const [bands, setBands] = useState<Record<string, BracketValue>>({});
   const [vat, setVat] = useState(true);
   const [payroll, setPayroll] = useState(true);
   const [frequencies, setFrequencies] = useState<PayFrequency[]>(['monthly']);
   const [picked, setPicked] = useState<RenewalChoices>(STARTING_CHOICES);
   const [delta, setDelta] = useState(0);
   const [sampleOpen, setSampleOpen] = useState(false);
-  const [sent, setSent] = useState(false);
+  const [formOpen, setFormOpen] = useState(false);
   // The phone's look into the package. Tied to the screen it was opened on, so
   // the browser's Back closes it with the screen.
   const [peekAt, setPeekAt] = useState<Place | null>(null);
@@ -150,6 +139,20 @@ export function PackageBuilder({
   const index = screens.indexOf(screen);
   const shaping = index >= 2 && screen !== 'package';
 
+  // The site's links /pricing?plan=accounting|payroll open that plan's form.
+  // Read once on mount from the URL, not through useSearchParams, so the page
+  // stays statically rendered (ISR).
+  const planRead = useRef(false);
+  useEffect(() => {
+    if (planRead.current) return;
+    planRead.current = true;
+    const fromUrl = parsePlan(new URLSearchParams(window.location.search).get('plan'));
+    if (!fromUrl) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- the server HTML has no query, so the plan can only be read after mount
+    setPlan(fromUrl);
+    swap('business');
+  }, [swap]);
+
   // Every move, the browser's own Back and Forward included.
   const shown = useRef(place);
   useEffect(() => {
@@ -169,12 +172,10 @@ export function PackageBuilder({
 
   function go(to: Screen) {
     setDelta(0);
-    setSent(false);
     open(to);
   }
   function edit(to: Screen, field: Focus | null = null) {
     setDelta(0);
-    setSent(false);
     open(to, { editing: true, field });
   }
   function back() {
@@ -272,6 +273,26 @@ export function PackageBuilder({
     needsPayroll: hasPayroll,
     vatRegistered: payrollOnly ? null : vat,
   } as CalculatorAnswers;
+  // What the form sends: the answers, never a price. The server prices them.
+  const request: PackageRequest | null = priced?.ok
+    ? {
+        accounting: payrollOnly
+          ? null
+          : {
+              revenueOrdinal: business.revenueOrdinal!,
+              transactionsOrdinal: business.transactionsOrdinal!,
+              vatRegistered: vat,
+              processing: choices.processing,
+              review: choices.review,
+              xeroInvoicing: choices.xeroInvoicing,
+              supplierManagement: choices.supplierManagement,
+            },
+        payroll: hasPayroll ? { employeesOrdinal: business.employeesOrdinal!, frequencies } : null,
+        prioritySupport: choices.prioritySupport,
+        kpiPulse: choices.kpiPulse,
+        personalTaxPeople: choices.personalTaxPeople,
+      }
+    : null;
   const nextLabel = editing
     ? BUILDER_COPY.backToPackage
     : screens[index + 1] === 'package'
@@ -285,7 +306,7 @@ export function PackageBuilder({
     </Button>
   );
   const sendButton = (className?: string) => (
-    <Button size="lg" onClick={() => setSent(true)} className={cn('gradient-cta cta-armed gap-2 px-6', className)}>
+    <Button size="lg" onClick={() => setFormOpen(true)} className={cn('gradient-cta cta-armed gap-2 px-6', className)}>
       <span className="relative z-[2] inline-flex items-center gap-2">
         {BUILDER_COPY.send} <ArrowRight aria-hidden />
       </span>
@@ -432,12 +453,14 @@ export function PackageBuilder({
       <>
         {heading(SUPPORT_COPY.title, SUPPORT_COPY.intro)}
         <div className="space-y-3.5">
-          <SwitchCard
-            {...SUPPORT_COPY.priority}
-            Icon={MessageCircle}
-            on={choices.prioritySupport}
-            onChange={(prioritySupport) => choose({ prioritySupport })}
-          />
+          {PRIORITY_SUPPORT_FOR_NEW_CLIENTS && (
+            <SwitchCard
+              {...SUPPORT_COPY.priority}
+              Icon={MessageCircle}
+              on={choices.prioritySupport}
+              onChange={(prioritySupport) => choose({ prioritySupport })}
+            />
+          )}
           {!payrollOnly && (
             <SwitchCard
               title={SUPPORT_COPY.pulse.title}
@@ -461,7 +484,7 @@ export function PackageBuilder({
                 {SUPPORT_COPY.tax.title}
               </span>
               <span className="mt-1 block text-sm font-normal leading-relaxed text-muted-foreground">
-                {SUPPORT_COPY.tax.body}
+                {payrollOnly ? SUPPORT_COPY.tax.body : `${SUPPORT_COPY.tax.body} ${SUPPORT_COPY.tax.own}`}
               </span>
             </span>
             <Select
@@ -588,10 +611,7 @@ export function PackageBuilder({
                 <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{FINAL_COPY.switching}</p>
               )}
               {sendButton('builder-inline-cta mt-6 w-full')}
-              <p aria-live="polite" className="mt-3 text-sm text-foreground/85">
-                {sent && FINAL_COPY.previewOnly}
-              </p>
-              <div className="mt-3 border-t border-white/10 pt-5">
+              <div className="mt-6 border-t border-white/10 pt-5">
                 <p className="mb-3 text-sm font-medium text-muted-foreground">{BUILDER_COPY.core}</p>
                 <CoreList payrollOnly={payrollOnly} />
               </div>
@@ -635,7 +655,6 @@ export function PackageBuilder({
 
       {(shaping || screen === 'package') && (
         <div className="builder-bar">
-          {sent && screen === 'package' && <p className="w-full text-sm text-foreground/85">{FINAL_COPY.previewOnly}</p>}
           {screen === 'package' ? (
             <div className="bar-price">
               <PriceFigure amount={total} />
@@ -685,6 +704,7 @@ export function PackageBuilder({
       </Dialog>
     </div>
     <BottomCTA />
+    {request && <ActivateProposalModal open={formOpen} onOpenChange={setFormOpen} request={request} />}
     </>
   );
 }

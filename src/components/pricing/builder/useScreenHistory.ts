@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { BusinessField } from '../BusinessStep';
 
 /** What to bring into view on arrival: a business question, or the pay question. */
@@ -49,11 +49,12 @@ export function useScreenHistory(first: Screen) {
   }
 
   /** Swaps the screen without a new step, for a first screen that has nothing behind it. */
-  function swap(screen: Screen) {
-    const to = { screen, depth: place.depth, editing: false, field: null };
+  const swap = useCallback((screen: Screen) => {
+    const depth = placeIn(window.history.state)?.depth ?? 0;
+    const to = { screen, depth, editing: false, field: null };
     window.history.replaceState({ ...window.history.state, [KEY]: to }, '');
     setPlace(to);
-  }
+  }, []);
 
   return { place, open, swap };
 }

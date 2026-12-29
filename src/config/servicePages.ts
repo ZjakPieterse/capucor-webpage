@@ -91,7 +91,7 @@ export const BOOKKEEPING: ServicePage = {
       // "delivered" follows the lines above it (Zjak, 2026-11-11).
       title: 'Business review delivered',
       description:
-        "A report pack on your key numbers, with a senior accountant's written review of what's going well, what needs attention and what to do next. If you'd like to talk it through, you can ask for a call. Quarterly on Basic, monthly on Pro and Premium.",
+        "A report pack on your key numbers, with a senior accountant's written review of what's going well, what needs attention and what to do next. If you'd like to talk it through, you can ask for a call. You choose how often you want one.",
       covered: 'You know what to do next.',
     },
   ],

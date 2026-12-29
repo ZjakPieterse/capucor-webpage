@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { getPricingData } from '@/lib/pricing/getPricingData';
 import { isBuildPrerender } from '@/lib/pricing/isBuildPrerender';
-import { PricingCalculator } from '@/components/pricing/PricingCalculator';
+import { PackageBuilder } from '@/components/pricing/builder/PackageBuilder';
 import { PricingErrorBoundary, PricingUnavailable } from '@/components/pricing/PricingErrorBoundary';
 import { siteConfig } from '@/config/site';
 
@@ -39,9 +39,11 @@ export default async function PricingPage() {
     throw new Error('pricing data unavailable after retries');
   }
 
+  // Dormant (band 0) is not offered (parked, Zjak 2026-12-28).
+  const brackets = data.pricing.brackets.filter((b) => b.ordinal % 1000 !== 0 && b.basic_price > 0);
   return (
     <PricingErrorBoundary>
-      <PricingCalculator data={data.pricing} testimonials={data.testimonials} />
+      <PackageBuilder brackets={brackets} testimonial={data.testimonials[0] ?? null} />
     </PricingErrorBoundary>
   );
 }

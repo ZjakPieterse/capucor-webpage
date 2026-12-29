@@ -10,12 +10,9 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { PrivacyNotice } from '@/components/ui/PrivacyNotice';
 import { z } from 'zod';
-import { ProposalRequestSchema } from '@/lib/validations';
+import { ProposalRequestSchema, type ProposalRequestInput } from '@/lib/validations';
 import { PROPOSAL_FORM_COPY } from '@/config/calculatorCopy';
 import { siteConfig } from '@/config/site';
-import { isPayrollOnly, proposalTier } from '@/lib/calculatorFlow';
-import { tierDisplayName } from '@/config/tiers';
-import type { BracketValue, CalculatorAnswers } from '@/types';
 
 const FormSchema = z.object({
   firstName: z.string().min(1, 'First name is required').max(80),
@@ -33,37 +30,21 @@ type ProposalDelivery = {
   deliveryStatus: 'accepted' | 'pending';
 };
 
+/** The package as the visitor built it: answers, never a price. */
+export type PackageRequest = Pick<
+  ProposalRequestInput,
+  'accounting' | 'payroll' | 'prioritySupport' | 'kpiPulse' | 'personalTaxPeople'
+>;
+
 interface ActivateProposalModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  selectedServices: Set<string>;
-  selectedBrackets: Record<string, BracketValue>;
-  /** The plan and the VAT answer; the VAT answer is stored with the lead. */
-  answers: CalculatorAnswers;
-  /** The package a card's "Choose …" button pre-selects; the proposal still carries all three. */
-  chosenTier?: string;
-  /** Called after a proposal is successfully created — marks the flow complete. */
-  onSuccess: () => void;
+  request: PackageRequest;
 }
 
-export function ActivateProposalModal({
-  open,
-  onOpenChange,
-  selectedServices,
-  selectedBrackets,
-  answers,
-  chosenTier,
-  onSuccess,
-}: ActivateProposalModalProps) {
+export function ActivateProposalModal({ open, onOpenChange, request }: ActivateProposalModalProps) {
   const [serverError, setServerError] = useState<string | null>(null);
   const [delivery, setDelivery] = useState<ProposalDelivery | null>(null);
-
-  const activeServiceSlugs = [...selectedServices];
-  const integerBrackets: Record<string, number> = {};
-  for (const [slug, value] of Object.entries(selectedBrackets)) {
-    // Only the services priced: a headcount remembered with Payroll off is not sent.
-    if (typeof value === 'number' && selectedServices.has(slug)) integerBrackets[slug] = value;
-  }
 
   const defaultContact: FormValues = {
     firstName: '',
@@ -95,16 +76,6 @@ export function ActivateProposalModal({
   // does not cover the form before the visitor has read it.
   const popupRef = useRef<HTMLDivElement>(null);
 
-  // Build-a-plan E4 (Zjak, 2026-12-02): no package is chosen on the site and
-  // no package summary is shown here; the request names the payroll-only
-  // package on that path and none otherwise, and the server freezes Basic,
-  // Pro and Premium with nothing pre-selected. Extras are ticked in the proposal.
-  // A card's "Choose …" button (Zjak, 2026-12-06) names one package: the
-  // server still freezes all three, with that one pre-selected.
-  const payrollOnly = isPayrollOnly(answers);
-  const chosen = payrollOnly ? undefined : chosenTier;
-  const chosenName = chosen ? tierDisplayName(chosen) : null;
-
   // Reset to a clean form whenever the modal closes, so a second visit after a
   // successful send starts fresh rather than showing the old success panel.
   function handleOpenChange(next: boolean) {
@@ -120,18 +91,7 @@ export function ActivateProposalModal({
     setServerError(null);
 
     const payload = {
-      services: activeServiceSlugs,
-      brackets: integerBrackets,
-      tierSlug: chosen ?? proposalTier(answers),
-      addons: [],
-      answers: {
-        // Payroll-only asks no VAT question; an answer left from the package
-        // path is not sent.
-        ...(answers.needsAccounting !== false &&
-          answers.vatRegistered !== null && { vatRegistered: answers.vatRegistered }),
-      },
-      // One path since PR 3 (Zjak, 2026-12-01): the proposal is only emailed.
-      intent: 'send' as const,
+      ...request,
       firstName: values.firstName,
       lastName: values.lastName,
       businessName: values.businessName,
@@ -154,7 +114,6 @@ export function ActivateProposalModal({
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? 'Could not send your proposal. Please try again.');
 
-      onSuccess();
       setDelivery({
         email: values.email,
         validUntil:
@@ -194,11 +153,7 @@ export function ActivateProposalModal({
                   <>
                     We&rsquo;ve sent your proposal to{' '}
                     <span className="font-medium text-foreground">{delivery.email}</span>.{' '}
-                    {payrollOnly
-                      ? 'Review it and sign from that email; it takes about 2 minutes.'
-                      : chosenName
-                        ? `Confirm ${chosenName} and sign from that email; it takes about 2 minutes.`
-                        : 'Choose your package and sign from that email; it takes about 2 minutes.'}
+                    Review it and sign from that email; it takes about 2 minutes.
                     {delivery.validUntil && <> Valid until {delivery.validUntil}.</>}
                   </>
                 ) : (
@@ -232,13 +187,7 @@ export function ActivateProposalModal({
               <DialogTitle className="text-lg">
                 {PROPOSAL_FORM_COPY.title}
               </DialogTitle>
-              <DialogDescription>
-                {payrollOnly
-                  ? PROPOSAL_FORM_COPY.payrollBody
-                  : chosenName
-                    ? PROPOSAL_FORM_COPY.chosenBody(chosenName)
-                    : PROPOSAL_FORM_COPY.body}
-              </DialogDescription>
+              <DialogDescription>{PROPOSAL_FORM_COPY.body}</DialogDescription>
             </DialogHeader>
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">

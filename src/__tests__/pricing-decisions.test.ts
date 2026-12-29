@@ -25,7 +25,7 @@ import {
 } from '@/lib/pricing';
 import { RETIRED_BAND_ERROR, priceProposalOptions, priceProposalSelection, type ProposalSelectionInput } from '@/lib/proposalPricing';
 import * as calculatorFlow from '@/lib/calculatorFlow';
-import { deriveServices, effectiveAddons } from '@/lib/calculatorFlow';
+import { effectiveAddons } from '@/lib/calculatorFlow';
 import * as calculatorCopy from '@/config/calculatorCopy';
 import * as tiersConfig from '@/config/tiers';
 import {
@@ -174,14 +174,6 @@ describe('core service (calculator-v2 package structure 1; review answers 2)', (
 // ── Tier uplift on core only; payroll at the Basic rate ─────────────────────
 
 describe('payroll on and off (package structure 3; pricing figures 2)', () => {
-  it('a payroll No drops a remembered headcount, so it is not priced', () => {
-    const brackets = { ...CORE, payroll: 2005 };
-    const no = [...deriveServices(brackets, { needsAccounting: true, needsPayroll: false })];
-    const yes = [...deriveServices(brackets, { needsAccounting: true, needsPayroll: true })];
-    expect(no).not.toContain('payroll');
-    expect(monthlyTotal(yes, brackets, 'basic', ROWS) - monthlyTotal(no, brackets, 'basic', ROWS)).toBe(770);
-  });
-
   it('with flat payroll rows, the only difference between packages is the core uplift', async () => {
     const withPayroll = { services: ['accounting', 'bookkeeping', 'payroll'], brackets: { ...CORE, payroll: 2005 } };
     for (const tier of TIER_ORDER) {
@@ -546,11 +538,6 @@ describe('payroll-only package (2026-10-18)', () => {
     expect(payrollOnlyError(['accounting', 'bookkeeping', 'payroll'], { ...CORE, payroll: 2005 })).not.toBeNull();
   });
 
-  it('No to accounting drops remembered core bands from the priced services', () => {
-    const remembered = { ...CORE, payroll: 2005 };
-    expect([...deriveServices(remembered, { needsAccounting: false, needsPayroll: true })]).toEqual(['payroll']);
-  });
-
   it('the signed schedule lists the /payroll page items, and only those', () => {
     const items = PAYROLL.items.map((i) => i.title);
     expect(items).toEqual([
@@ -565,11 +552,8 @@ describe('payroll-only package (2026-10-18)', () => {
   // Amended by proposal-journey §1 (Zjak, 2026-11-30): the first question
   // became a choice of two cards, and the "No to both" screen a /contact line.
   it('the calculator opens on two plans: Monthly accounting and Payroll only', () => {
-    expect(calculatorFlow.FIRST_STEP).toBe('plan');
     expect(calculatorCopy.PLAN_CHOICE_COPY.plans.accounting.title).toBe('Monthly accounting');
     expect(calculatorCopy.PLAN_CHOICE_COPY.plans.payroll.title).toBe('Payroll only');
-    // Build-a-plan E4 (Zjak, 2026-12-02): the tiles open one business form.
-    expect(calculatorFlow.nextStep('plan')).toBe('business');
     expect(calculatorFlow.parsePlan('payroll')).toBe('payroll');
   });
 

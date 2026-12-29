@@ -63,14 +63,14 @@ src/
 ├── app/              # Next.js App Router pages and API routes
 ├── components/
 │   ├── landing/      # Homepage sections (Hero, ProblemCards, etc.)
-│   ├── pricing/      # Multi-step pricing calculator
+│   ├── pricing/      # Pricing calculator (builder/: the screens; ActivateProposalModal: the form)
 │   ├── proposal/     # Signing document (sign form, signed moment)
 │   ├── internal/     # internal.capucor.com client pieces (Verify / Void)
 │   ├── ui/           # shadcn + custom UI primitives
 │   ├── layout/       # Navbar, Footer
 │   └── services/     # Service page components
 ├── config/           # siteConfig, tier config, proposal terms, compliance calendar
-├── hooks/            # usePricingState, useCursorGlow, use3DTilt, useSectionScrollProgress
+├── hooks/            # useCursorGlow, use3DTilt, useSectionScrollProgress
 ├── lib/              # utils, pricing logic, Supabase clients, validations
 │   ├── log.ts        # structured one-line-JSON logging into Workers Logs.
 │   │                 #   Use logError/logWarn/logInfo, not console.*; `evt` is a

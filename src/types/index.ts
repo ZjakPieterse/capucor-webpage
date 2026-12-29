@@ -55,10 +55,6 @@ export interface PricingData {
   tiers: Tier[];
 }
 
-// The three /pricing screens (build-a-plan E4, Zjak 2026-12-02); the order
-// is in lib/calculatorFlow.ts.
-export type CalculatorStep = 'plan' | 'business' | 'packages';
-
 // The two calculators /pricing opens on (proposal-journey §1). Stored as
 // answers.needsAccounting (true = accounting), which the server already reads.
 export type CalculatorPlan = 'accounting' | 'payroll';
@@ -71,17 +67,6 @@ export interface CalculatorAnswers {
   needsAccounting: boolean | null;
   vatRegistered: boolean | null;
   needsPayroll: boolean | null;
-}
-
-export interface PricingState {
-  step: CalculatorStep;
-  // Derived: accounting and bookkeeping once their brackets are chosen (core is
-  // mandatory), plus payroll only on a payroll "Yes" with a headcount. Kept in
-  // state so every consumer (tiers step, totals, proposal payload) reads one
-  // shape; the hook maintains it.
-  selectedServices: Set<string>;
-  selectedBrackets: Record<string, BracketValue>;
-  answers: CalculatorAnswers;
 }
 
 // No SubscriptionStatus / SubscriptionSummary here: they described the portal's

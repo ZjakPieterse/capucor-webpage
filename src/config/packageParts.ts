@@ -2,8 +2,8 @@
 // decisions 1-7: one way to build a package, starting at the Basic level). The
 // base fees are the Basic prices in `brackets`; these are the rules on top. The add-on prices (priority support, KPI
 // pulse, personal tax) are in PRICING_ADDONS, tiers.ts.
-// Used by the staff renewal screen only (internal-tools/renewal). The Basic / Pro / Premium config in tiers.ts still
-// prices the live calculator and every proposal already sent.
+// Used by the public calculator and the staff renewal screen. The Basic / Pro /
+// Premium config in tiers.ts still prices every proposal already sent.
 //
 // ⚠️ Runtime imports here and in lib/packagePricing.ts stay relative with a
 // `.ts` extension: the retry runner loads pricing code under plain Node.
@@ -17,6 +17,12 @@ export type PayFrequency = (typeof PAY_FREQUENCIES)[number];
 
 /** The package slug of a proposal built from parts. */
 export const BUILT_PACKAGE_TIER = 'custom';
+
+/**
+ * Priority support promises a WhatsApp channel. Off for new clients until the
+ * WhatsApp Business number works; then set it to true and deploy.
+ */
+export const PRIORITY_SUPPORT_FOR_NEW_CLIENTS: boolean = false;
 
 export const PART_RATES = {
   /** On the accounting fee, before any review change. */

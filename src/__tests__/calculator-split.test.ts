@@ -9,11 +9,10 @@ import { describe, expect, it } from 'vitest';
 const src = (p: string) => readFileSync(join(process.cwd(), 'src', p), 'utf8');
 
 describe('calculator split wiring', () => {
-  const calc = src('components/pricing/PricingCalculator.tsx');
+  const calc = src('components/pricing/builder/PackageBuilder.tsx');
 
   it('opens on the plan tiles, with no escape links (build-a-plan E4, Zjak 2026-12-02)', () => {
-    expect(calc).toMatch(/case 'plan':\s*\n\s*return <PlanChoice/);
-    expect(calc).not.toMatch(/NothingToPrice|NOTHING_TO_PRICE|PLAN_SWITCH/);
+    expect(calc).toMatch(/useScreenHistory\('plan'\)/);
     expect(src('components/pricing/PlanChoice.tsx')).not.toMatch(/href=|<Link/);
   });
 

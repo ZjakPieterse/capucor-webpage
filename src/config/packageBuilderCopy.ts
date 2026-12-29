@@ -1,5 +1,5 @@
 // Wording of the calculator that builds one package from parts (Zjak,
-// 2026-12-28). Draft for his comments. Plain words: a reader with no
+// 2026-12-28). Plain words: a reader with no
 // accounting background must follow every line. No prices on a choice; the
 // effect shows only in the live price.
 
@@ -94,6 +94,8 @@ export const SUPPORT_COPY = {
   tax: {
     title: 'Personal tax returns',
     body: 'For you, your partner or your co-directors. We prepare and submit each yearly return.',
+    /** With accounting only: a sole proprietor's own return is part of the package. */
+    own: 'If you trade in your own name, your own return is already in your package.',
   },
 } as const;
 
@@ -103,7 +105,6 @@ export const FINAL_COPY = {
   breakdown: 'What makes up your monthly fee',
   note: 'We’ll email your proposal. You read and sign it from there. No payment is required to get started.',
   switching: 'Moving from another accountant? With your go-ahead, we ask them for your records.',
-  previewOnly: 'Preview only: nothing was sent.',
 } as const;
 
 export const CORE_LINES = {

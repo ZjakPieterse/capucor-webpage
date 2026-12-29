@@ -1,4 +1,5 @@
-// A renewal built from parts, end to end (new pricing model, Build 1): the staff
+// Packages built from parts, end to end: renewals, and new clients from the
+// calculator (further down). A renewal (new pricing model, Build 1): the staff
 // preview and send, the email, a retry, signing against the real sign_proposal
 // (PGlite), the PDF and the owner's email. Made-up clients only.
 import { readFileSync } from 'node:fs';
@@ -35,6 +36,7 @@ vi.mock('@/lib/signatureFont', () => ({ signatureFont: { className: 'sig', style
 
 import { POST as previewPost } from '@/app/api/internal-tools/renewals/preview/route';
 import { POST as sendPost } from '@/app/api/internal-tools/renewals/send/route';
+import { POST as calculatorPost } from '@/app/api/proposals/route';
 import { POST as signPost } from '@/app/api/proposals/sign/route';
 import { ProposalSteps } from '@/components/proposal/ProposalSteps';
 import { siteConfig } from '@/config/site';
@@ -435,7 +437,7 @@ describe('screen, signing, PDF and signed emails', () => {
     return plain(payload.html);
   }
 
-  function screen(stored: Row, step: string) {
+  function screen(stored: Row, step: string, renewal = true) {
     query = `step=${step}`;
     const option = (stored.options as BuiltOption[])[0]!;
     return plain(
@@ -460,11 +462,11 @@ describe('screen, signing, PDF and signed emails', () => {
             firstName: 'Thandi',
             businessName: String(stored.business_name),
             note: null,
-            staffIssued: true,
-            renewal: { startDate: '1 March 2027' },
+            staffIssued: renewal,
+            renewal: renewal ? { startDate: '1 March 2027' } : null,
             built: { signBy: '19 February 2027', payrollOnly: option.built.accounting === null },
           },
-          renewal: { startDate: '1 March 2027' },
+          renewal: renewal ? { startDate: '1 March 2027' } : null,
           validUntil: '19 February 2027',
         } as never),
       ),
@@ -578,6 +580,172 @@ describe('screen, signing, PDF and signed emails', () => {
     const choice = { tierSlug: 'custom', addons: [] };
     expect((await sign(stored, choice, '2027-02-19T21:59:00Z')).status).toBe(200);
     expect((await sign(stored, choice, '2027-02-19T22:00:00Z')).status).toBeGreaterThanOrEqual(400);
+  });
+
+  describe('a new client from the calculator', () => {
+    const asked = (over: Row = {}) => {
+      const { submitsVat: _s, ...accounting } = contractor.accounting;
+      return {
+        accounting,
+        payroll: contractor.payroll,
+        prioritySupport: false,
+        kpiPulse: false,
+        personalTaxPeople: 2,
+        firstName: 'Thandi',
+        lastName: 'Example',
+        email: 'thandi@example.test',
+        businessName: 'Example Trading',
+        website: '',
+        ...over,
+      };
+    };
+    async function ask(over: Row = {}) {
+      rows = [];
+      sendEmailMock.mockClear();
+      mountAdmin();
+      vi.setSystemTime(NOW);
+      const res = await calculatorPost(makeJsonRequest('http://test/api/proposals', asked(over)));
+      expect(res.status).toBe(200);
+      return { id: NEW_ID, ref_number: REF, kind: 'new', ...inserted()! } as Row;
+    }
+
+    it('the email reads as approved, and a retry builds the same one after a price change', async () => {
+      const stored = await ask();
+      const first = emailed('proposal.created_client');
+      expect(first.subject).toBe(`Your Capucor proposal (${REF}) is ready`);
+      const text = plain(first.html);
+      for (const part of [
+        "Hi Thandi, here's your proposal",
+        "Thanks for building your package for Example Trading . A summary of your Finance Team Subscription is below. Open your proposal to review the full details and sign online. There's no payment to get started.",
+        'Finance Team Subscription A month Accounting and tax, with a monthly business review R 2 400',
+        'Total monthly charge R 7 600',
+        'Your first payment is due on the 1st of the month after you sign: 1 February 2027 if you sign in January.',
+        'Review your proposal and sign online. Valid until 5 February 2027.',
+      ]) {
+        expect(text).toContain(part);
+      }
+      expect(text).not.toMatch(/plan review|You pay|new plan/);
+
+      priceShift = 100;
+      for (const [event_type, recipient] of [
+        ['proposal.created_client', 'thandi@example.test'],
+        ['proposal.created_owner', 'owner@example.test'],
+      ] as const) {
+        const again = await buildDeliveryMessage(
+          { source_type: 'proposal', source_id: NEW_ID, event_type, recipient, created_at: stored.sent_at },
+          { one: async () => stored, request: vi.fn(), deliveryStatusAt: async () => 'accepted' },
+          { marketingUrl: siteConfig.marketingUrl },
+        );
+        expect(again).toEqual(emailed(event_type));
+      }
+    });
+
+    it('the proposal keeps a new client’s fee notes, first payment and "How we work"', async () => {
+      const stored = await ask();
+      expect(screen(stored, 'welcome', false)).toContain('How we work');
+      const review = screen(stored, 'review', false);
+      for (const part of [
+        'First payment due: 1 March 2027',
+        'Billed monthly in advance. Your first close runs in the following new month.',
+        'Work for the 3 months before your plan starts is included, provided it would have been in scope then.',
+        'If you trade in your own name, your own are included.',
+      ]) {
+        expect(review).toContain(part);
+      }
+      expect(review).not.toMatch(/current plan and fee|new fee starts/i);
+      expect(screen(stored, 'sign', false)).toContain('First payment due');
+      const extras = screen(stored, 'extras', false);
+      expect(extras).toContain('If you trade in your own name, your own return is already in your package.');
+      expect(extras).toContain('Weekly KPI pulse');
+      expect(extras).not.toMatch(/WhatsApp|Priority support/);
+    });
+
+    it('signs, prints and confirms with nothing of the old packages', async () => {
+      for (const over of [
+        {},
+        { payroll: null, personalTaxPeople: 0 },
+        { accounting: null, personalTaxPeople: 0 },
+      ]) {
+        const stored = await ask(over);
+        const email = plain(emailed('proposal.created_client').html);
+        const owner = emailed('proposal.created_owner').text;
+        const { status, row } = await sign(stored, { tierSlug: stored.tier_slug, addons: stored.addons }, '2027-02-01T09:00:00Z');
+        expect(status).toBe(200);
+        expect(row).toMatchObject({
+          status: 'signed',
+          kind: 'new',
+          total_charge_zar: stored.total_charge_zar,
+          client_legal_name: 'Example Trading',
+          effective_from: null,
+        });
+        const signed = plain(buildSignedClientMessage(row as never).html);
+        expect(signed).toContain('Book your onboarding call');
+        const document = pdf(row);
+        expect(document).toContain('First payment due: 1 March 2027');
+        expect(document).toContain('subject to our identity checks');
+        const all = [
+          email,
+          owner,
+          signed,
+          document,
+          plain(buildSignedOwnerMessage(row as never, 'o@example.test').html),
+          ...['welcome', 'extras', 'review', 'sign'].map((s) => screen(stored, s, false)),
+        ].join('\n');
+        expect(all).not.toMatch(/\b(Basic|Pro|Premium)\b|\bcustom\b|not-asked|WhatsApp/i);
+        expect(all).not.toMatch(/undefined|NaN|\[object|—/);
+      }
+    });
+
+    it('from staff after a call: the same package, their own opening, no renewal fields', async () => {
+      const { currentMonthlyZar: _f, effectiveFrom: _e, engagementRef: _r, ...client } = contractor;
+      const { submitsVat: _s, ...accounting } = contractor.accounting;
+      const call = { ...client, accounting, kind: 'new', personalNote: 'Good to meet you.' };
+      const { stored } = await issue(call);
+      expect(stored).toMatchObject({
+        kind: 'new',
+        tier_slug: 'custom',
+        monthly_total_zar: 7600,
+        effective_from: null,
+        previous_monthly_zar: null,
+        replaces_legacy_ref: null,
+        issued_by: 'staff@example.test',
+        expires_at: '2027-02-19T21:59:59.999Z',
+      });
+      const email = emailed('proposal.created_client');
+      const text = plain(email.html);
+      expect(text).toContain(
+        "Thanks for speaking with us. Here is your proposal for Example Trading : a summary of your Finance Team Subscription is below. Open your proposal to review the full details and sign online. There's no payment to get started.",
+      );
+      expect(text).toContain('Good to meet you.');
+      const again = await buildDeliveryMessage(
+        { source_type: 'proposal', source_id: NEW_ID, event_type: 'proposal.created_client', recipient: 'thandi@example.test', created_at: stored.sent_at },
+        { one: async () => stored, request: vi.fn(), deliveryStatusAt: async () => 'accepted' },
+        { marketingUrl: siteConfig.marketingUrl },
+      );
+      expect(again).toEqual(email);
+      const { status, row } = await sign(stored, { tierSlug: 'custom', addons: stored.addons }, '2027-02-01T09:00:00Z');
+      expect(status).toBe(200);
+      expect(pdf(row)).toContain('First payment due: 1 March 2027');
+
+      mountAdmin(); // sign() swapped in the database
+      for (const over of [
+        { engagementRef: 'EL 1' },
+        { currentMonthlyZar: 100 },
+        { effectiveFrom: '2027-03-01' },
+        { prioritySupport: true },
+      ]) {
+        expect((await preview({ ...call, ...over })).status, JSON.stringify(over)).toBe(422);
+      }
+      // A renewal still needs all three.
+      expect((await preview({ ...call, kind: 'review' })).status).toBe(422);
+    });
+
+    it('priority support cannot be added while signing', async () => {
+      const stored = await ask();
+      const { status, row } = await sign(stored, { tierSlug: 'custom', addons: ['priority-support'] }, '2027-02-01T09:00:00Z');
+      expect(status).toBe(409);
+      expect(row.signed_at).toBeNull();
+    });
   });
 
   it('no built screen, email or PDF names Basic, Pro, Premium or "custom"', async () => {

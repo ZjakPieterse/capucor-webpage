@@ -190,7 +190,7 @@ never narrow the content inside it without narrowing the bar too.
 - Rows of peer cards align their internal rows via CSS subgrid, not hand-tuned heights. The
   grid declares `grid-template-rows: auto auto … 1fr` and each card uses
   `grid-template-rows: subgrid` (see `.pricing-grid-container` / `.pricing-card-item` in
-  `globals.css`, consumed by `PackagesStep.tsx`).
+  `globals.css`).
 - **The package cards sit three across from 1024 px only** (stacked below): at 640 px three
   181 px cards spilled their content, and at 768 px a five-figure price still touched the edge
   (design review 2026-10-25). Check a large price (e.g. R 46 900) when changing the breakpoint.
@@ -198,9 +198,7 @@ never narrow the content inside it without narrowing the bar too.
   neutral at rest and on hover, cyan only on the recommended and the chosen card (D4).
 - **Always reserve a row even when a card has no content for it** — render an invisible
   placeholder (`h-0 w-0 opacity-0 aria-hidden`) so the subgrid row still exists and the
-  cards line up. Content that only some cards carry, such as Pro and Premium's
-  "Everything in …, plus:" chip, goes inside a shared row instead (top of the features row in
-  `PackagesStep.tsx`), so every list still starts on the same line.
+  cards line up. Content that only some cards carry goes inside a shared row instead, so every list still starts on the same line.
 
 ### Tailwind layering gotcha
 
@@ -212,19 +210,19 @@ never narrow the content inside it without narrowing the bar too.
 ### Repeated component treatments
 
 - When a visual element appears on some cards in a set, give it to **all** peers for rhythm;
-  vary only the icon and copy, keep the styling byte-identical. Example: the package cards
-  (`components/pricing/PackagesStep.tsx`) each carry the same `.svc-icon` lockup, differing
-  only in icon and name. The one deliberate exception: the featured package (Pro) gets the
-  lit border and the "Recommended" badge.
+  vary only the icon and copy, keep the styling byte-identical. Example: the calculator's choice cards
+  (`components/pricing/builder/`) each carry the same `.svc-icon` lockup, differing
+  only in icon and name. The one deliberate exception: the "Recommended" badge.
 - **A card with content is an `article`, never a `<button>` wrapping content** (design
   review D2, 2026-10-25): a `<button>` may hold phrasing content only, and its name hides
   everything inside it from screen readers. A selectable card keeps one real button whose
-  `::after` covers the card. Since build-a-plan E4 (2026-12-02) the
-  `/pricing` package cards choose nothing: no button, the package is chosen in the proposal.
-- **Calculator (E4, 2026-12-02):** title-only plan tiles (`.plan-tile`), one form of
-  dropdowns and switches (`.switch-row`) with no prices, then the packages. Dropdown lists
-  render in a portal so they sit above the buttons and the next section; on phones the one
-  gradient button moves into a bottom bar (`.packages-mobile-cta`).
+  `::after` covers the card.
+- **Calculator (`components/pricing/builder/PackageBuilder.tsx`, new pricing model Build 2):** the
+  service first, then one form about the business, then one question a screen, then the package.
+  Facts are dropdowns, choices are cards or switches. ⛔ No price sits on a choice: only the live
+  total shows. The browser sends answers, never prices; `/api/proposals` prices and freezes them.
+  Dropdown lists render in a portal so they sit above the buttons and the next section. Priority
+  support is off for new clients until `PRIORITY_SUPPORT_FOR_NEW_CLIENTS` (`packageParts.ts`) is on.
 - **Package cards borrow the service cards' language** (`ServicePillars.tsx`, Zjak
   2026-10-13): glass surface, icon-and-title lockup, a lit top edge, `.svc-check` ticks, and
   hairline-divided sections ending in a footer action row.
@@ -234,7 +232,7 @@ never narrow the content inside it without narrowing the bar too.
 - Show the amount and the period (`/month`) on one baseline-aligned row: the period is a
   small `whitespace-nowrap` subtext to the right of the price, never stacked below it and
   never allowed to wrap. Use `AnimatedPrice` for ZAR amounts (handles the animated count-up,
-  the `R` glyph, tabular nums, and reduced-motion). See the price block in `PackagesStep.tsx`.
+  the `R` glyph, tabular nums, and reduced-motion). See `PackagePanel.tsx`.
 - Prices read **"R 5 750"**: a space between thousands, no cents (decided 2026-10-13, on
   every surface). Never format a price by hand: use `formatZAR` / `formatZARNumber`
   (`src/lib/utils.ts`), or `formatZAR` in `src/lib/email/messages.mjs` for emails. Both

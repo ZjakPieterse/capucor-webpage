@@ -16,7 +16,7 @@ export async function POST(req: NextRequest) {
   const gate = await guardInternalApi(req);
   if (gate instanceof Response) return gate;
   if (!BUILT_RENEWAL_SENDING) {
-    return Response.json({ error: 'Sending renewals is not switched on yet. Nothing was sent.' }, { status: 403 });
+    return Response.json({ error: 'Sending is switched off. Nothing was sent.' }, { status: 403 });
   }
 
   const read = await readJsonBody(req, MAX_BUILDER_BODY_BYTES);
@@ -48,6 +48,6 @@ export async function POST(req: NextRequest) {
     return Response.json(issued);
   } catch (error) {
     logError('internal.renewal_send_failed', error);
-    return Response.json({ error: 'Could not send the renewal. Check Plans in force before trying again.' }, { status: 500 });
+    return Response.json({ error: 'Could not send it. Check Plans in force before trying again.' }, { status: 500 });
   }
 }

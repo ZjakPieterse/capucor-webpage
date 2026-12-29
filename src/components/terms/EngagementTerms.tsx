@@ -73,8 +73,8 @@ export function EngagementTerms({ version }: { version: TermsEdition }) {
           <p className="mb-6 leading-relaxed text-muted-foreground">
             Your proposal shows the list for your package.{' '}
             {current &&
-              'A package built from parts, such as the Finance Team Subscription, shows the lines for the parts you chose. So does a renewed Payroll package. '}
-            For the Basic, Pro and Premium packages:
+              'A package built from parts, such as the Finance Team Subscription, shows the lines for the parts you chose. So does a new or renewed Payroll package. '}
+            For the earlier Basic, Pro and Premium packages:
           </p>
           <Responsibilities ours={RESPONSIBILITIES_OURS} yours={RESPONSIBILITIES_YOURS} />
           <h3 className="mb-3 mt-8 text-lg font-semibold">For the Payroll package</h3>

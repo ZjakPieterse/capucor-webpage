@@ -1859,17 +1859,6 @@ body:has(> .proposal-light) {
   }
 }
 
-/* "See all packages side by side" toggle (TierComparison.tsx). */
-.tier-compare-toggle {
-  transition: background-color 200ms ease;
-}
-
-@media all {
-  .tier-compare-toggle:hover {
-    background-color: color-mix(in oklch, var(--muted) 30%, transparent);
-  }
-}
-
 /* ─── Animated price first-reveal glow ───────────────────────────────────── */
 @keyframes price-first-reveal {
   0% {
@@ -2017,7 +2006,7 @@ body:has(> .proposal-light) {
   }
 }
 
-/* Package cards in the service cards' language (PackagesStep.tsx, Zjak
+/* Package cards in the service cards' language (PackagePanel.tsx, Zjak
    2026-10-13). The lit top edge is a real element, not ::after, because the
    recommended card's glow already uses .popular-card::after. */
 .tier-card-edge {
