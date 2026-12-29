@@ -65,8 +65,8 @@ import { FillingPanel, type PanelSection } from './FillingPanel';
 // of the current calculator: review = accounting, books = bookkeeping,
 // daily = payroll, support = add-ons.
 const SERVICES = [
-  { screen: 'review', title: 'Accounting and tax', lines: ['accounting', 'vat', 'kpi-pulse'] },
-  { screen: 'books', title: 'Bookkeeping', lines: ['bookkeeping', 'xero', 'suppliers'] },
+  { screen: 'review', title: 'Accounting and tax', lines: ['accounting', 'vat', 'xero'] },
+  { screen: 'books', title: 'Bookkeeping', lines: ['bookkeeping', 'xero', 'suppliers', 'kpi-pulse'] },
   { screen: 'daily', title: 'Payroll', lines: ['payroll'] },
   { screen: 'support', title: 'Add-ons', lines: ['priority-support', 'personal-tax'] },
 ] as const satisfies { screen: Screen; title: string; lines: PackageLineSlug[] }[];
@@ -200,14 +200,20 @@ export function ServiceBuilder({
 
   // The fee for the parts opened so far.
   const showing = (s: Screen) => editing || s === screen || visited.includes(s);
-  const amountOf = (result: ReturnType<typeof priceRenewal>, slugs: readonly PackageLineSlug[]) =>
-    result?.ok ? result.lines.filter((l) => slugs.includes(l.slug)).reduce((sum, l) => sum + l.price, 0) : 0;
-  const soFarOf = (result: ReturnType<typeof priceRenewal>) =>
-    services.filter((s) => showing(s.screen)).reduce((sum, s) => sum + amountOf(result, s.lines), 0);
-  const soFar = soFarOf(priced);
+  // One Xero upgrade covers invoicing and supplier bills: it counts under
+  // accounting when invoicing is on, otherwise under bookkeeping.
+  const amountOf = (result: ReturnType<typeof priceRenewal>, s: (typeof SERVICES)[number], invoicing: boolean) => {
+    const slugs: readonly PackageLineSlug[] = s.lines;
+    const here = (slug: PackageLineSlug) =>
+      slugs.includes(slug) && (slug !== 'xero' || s.screen === (invoicing ? 'review' : 'books'));
+    return result?.ok ? result.lines.filter((l) => here(l.slug)).reduce((sum, l) => sum + l.price, 0) : 0;
+  };
+  const soFarOf = (result: ReturnType<typeof priceRenewal>, invoicing: boolean) =>
+    services.filter((s) => showing(s.screen)).reduce((sum, s) => sum + amountOf(result, s, invoicing), 0);
+  const soFar = soFarOf(priced, choices.xeroInvoicing);
   const later = (c: RenewalChoices, f: PayFrequency[]) => {
     const b = { ...business, frequencies: f };
-    return soFarOf(priceRenewal(b, settleChoices(c, b), brackets)) - soFar;
+    return soFarOf(priceRenewal(b, settleChoices(c, b), brackets), c.xeroInvoicing) - soFar;
   };
   function choose(change: Partial<RenewalChoices>) {
     const nextChoices = settleChoices({ ...choices, ...change }, business);
@@ -244,12 +250,12 @@ export function ServiceBuilder({
       'SARS & CIPC submission',
       ...(vat ? ['VAT returns'] : []),
       `${REVIEW_NAME[choices.review]} business review`,
-      ...(choices.kpiPulse ? ['Weekly KPI pulse'] : []),
+      'Xero accounting software',
+      ...(choices.xeroInvoicing ? ['Customer invoicing from Xero'] : []),
     ],
     books: [
-      'Xero accounting software',
       `Books updated ${ADVERB[choices.processing]}`,
-      ...(choices.xeroInvoicing ? ['Customer invoicing from Xero'] : []),
+      ...(choices.kpiPulse ? ['Weekly KPI pulse'] : []),
       ...(choices.supplierManagement ? ['Supplier bills recorded and checked'] : []),
     ],
     daily: [staff, 'Payslips, PAYE, UIF and COIDA'],
@@ -264,7 +270,7 @@ export function ServiceBuilder({
     id: s.screen,
     title: s.title,
     state: s.screen === screen ? 'current' : showing(s.screen) ? 'done' : 'waiting',
-    amount: amountOf(priced, s.lines),
+    amount: amountOf(priced, s, choices.xeroInvoicing),
     lines: s.screen === 'support' && included.support.length === 0 ? ['Nothing added'] : included[s.screen],
   }));
 
@@ -277,12 +283,12 @@ export function ServiceBuilder({
     vat: { text: 'VAT returns', to: 'business', field: 'vat' },
     xero: {
       text: choices.xeroInvoicing ? 'Customer invoicing from Xero' : 'Xero plan for supplier bills',
-      to: 'books',
+      to: choices.xeroInvoicing ? 'review' : 'books',
     },
     suppliers: { text: 'Supplier bills', to: 'books' },
     payroll: { text: staff, to: 'daily' },
     'priority-support': { text: 'Priority support', to: 'support' },
-    'kpi-pulse': { text: 'Weekly KPI pulse', to: 'review' },
+    'kpi-pulse': { text: 'Weekly KPI pulse', to: 'books' },
     'personal-tax': {
       text: `Personal tax returns for ${people(choices.personalTaxPeople, 'person', 'people')}`,
       to: 'support',
@@ -396,20 +402,12 @@ export function ServiceBuilder({
             See an example review
           </Button>
           <div className="mt-8 border-t border-white/10 pt-7">
-            {ask('Would you like a short update in between?')}
+            {ask('Will you send your invoices from Xero?')}
             <SwitchCard
-              title={SUPPORT_COPY.pulse.title}
-              body={
-                choices.kpiPulse
-                  ? `${SUPPORT_COPY.pulse.body} It needs fresh numbers, so your books are updated ${ADVERB[choices.processing]}.`
-                  : `${SUPPORT_COPY.pulse.body} Your books are then updated at least every week.`
-              }
-              Icon={Gauge}
-              on={choices.kpiPulse}
-              // The pulse needs weekly books, which are only asked on the next page.
-              onChange={(kpiPulse) =>
-                choose({ kpiPulse, ...(kpiPulse && choices.processing === 'monthly' && { processing: 'weekly' as const }) })
-              }
+              {...DAILY_COPY.invoicing}
+              Icon={FileText}
+              on={choices.xeroInvoicing}
+              onChange={(xeroInvoicing) => choose({ xeroInvoicing })}
             />
           </div>
         </>
@@ -433,27 +431,31 @@ export function ServiceBuilder({
             }))}
           />
           <p className="choice-note">
-            {choices.kpiPulse
-              ? 'You chose the weekly KPI pulse, which needs your books updated at least every week. Choosing every month takes it off.'
-              : suggestWeekly
-                ? `At ${transactions} a month, we recommend every week, so questions are cleared up while you still remember the details.`
-                : `At ${transactions} a month, every month is a good place to start.`}
+            {suggestWeekly
+              ? `At ${transactions} a month, we recommend every week, so questions are cleared up while you still remember the details.`
+              : `At ${transactions} a month, every month is a good place to start.`}
           </p>
           <MonthLine processing={choices.processing} />
           <div className="mt-8 border-t border-white/10 pt-7">
-            {ask('What else should we keep track of?', DAILY_COPY.intro)}
+            {ask('What else would help?', DAILY_COPY.intro)}
             <div className="space-y-3.5">
+              <SwitchCard
+                title={SUPPORT_COPY.pulse.title}
+                body={
+                  choices.processing === 'monthly'
+                    ? `${SUPPORT_COPY.pulse.body} ${SUPPORT_COPY.pulse.locked}`
+                    : SUPPORT_COPY.pulse.body
+                }
+                Icon={Gauge}
+                on={choices.kpiPulse}
+                disabled={choices.processing === 'monthly'}
+                onChange={(kpiPulse) => choose({ kpiPulse })}
+              />
               <SwitchCard
                 {...DAILY_COPY.suppliers}
                 Icon={ReceiptText}
                 on={choices.supplierManagement}
                 onChange={(supplierManagement) => choose({ supplierManagement })}
-              />
-              <SwitchCard
-                {...DAILY_COPY.invoicing}
-                Icon={FileText}
-                on={choices.xeroInvoicing}
-                onChange={(xeroInvoicing) => choose({ xeroInvoicing })}
               />
             </div>
           </div>
