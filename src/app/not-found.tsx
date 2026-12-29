@@ -11,8 +11,11 @@ export const metadata: Metadata = { title: 'Page not found' };
 export default function NotFound() {
   return (
     <>
+      <a href="#main-content" className="skip-link no-print">
+        Skip to content
+      </a>
       <Navbar />
-      <main className="flex flex-1 flex-col items-center justify-center py-32 px-6 text-center">
+      <main id="main-content" tabIndex={-1} className="outline-none flex flex-1 flex-col items-center justify-center py-32 px-6 text-center">
         <div className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-3 py-1 mb-6">
           <span className="font-mono text-xs font-semibold text-primary">404</span>
           <span className="text-xs text-muted-foreground">Filed under: not found</span>
@@ -27,7 +30,8 @@ export default function NotFound() {
         </p>
 
         {/* Absolute marketing URLs (siteConfig.marketingUrl), so the links stay
-            right on any host this Worker answers for (capucor.com and www). */}
+            right on any host this Worker answers for. The menu and footer links
+            are relative, so on the staff-only host they lead nowhere; accepted. */}
         <div className="flex flex-col sm:flex-row gap-3">
           <Button
             nativeButton={false}

@@ -648,7 +648,9 @@ export function PackageBuilder({
               </div>
               <p className="mt-2 text-sm text-foreground/85">{BUILDER_COPY.noVat}</p>
               <p className="mt-4 text-sm leading-relaxed text-muted-foreground">{FINAL_COPY.note}</p>
-              <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{FINAL_COPY.catchUp}</p>
+              <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
+                {payrollOnly ? FINAL_COPY.catchUpPayroll : FINAL_COPY.catchUp}
+              </p>
               {!payrollOnly && (
                 <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{FINAL_COPY.switching}</p>
               )}
