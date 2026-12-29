@@ -1,5 +1,6 @@
 import Link from "next/link";
 import Image from "next/image";
+import { CAPUCOR_LEGAL } from "@/config/proposalTerms";
 import { siteConfig } from "@/config/site";
 import { Separator } from "@/components/ui/separator";
 
@@ -183,11 +184,17 @@ export function Footer() {
         <Separator className="my-8" />
 
         <div className="flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-muted-foreground">
-          <p>
-            &copy; {new Date().getFullYear()} Capucor Business Solutions. All
-            rights reserved.
-          </p>
-          <div className="flex gap-4">
+          <div className="space-y-1 text-center sm:text-left">
+            <p>
+              &copy; {new Date().getFullYear()} Capucor Business Solutions,
+              Centurion, Gauteng. All rights reserved.
+            </p>
+            <p>
+              A trading name of {CAPUCOR_LEGAL.name}, registration number{" "}
+              <span className="whitespace-nowrap">{CAPUCOR_LEGAL.registrationNumber}</span>.
+            </p>
+          </div>
+          <div className="flex shrink-0 gap-4">
             <Link
               href="/privacy"
               className="hover:text-foreground transition-colors"

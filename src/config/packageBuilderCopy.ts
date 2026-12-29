@@ -65,11 +65,11 @@ export const DAILY_COPY = {
   payrollIntro: 'We prepare payslips for every pay run.',
   invoicing: {
     title: 'Invoice your customers from Xero',
-    body: 'You create and send your invoices in Xero, your accounting software, and see who still owes you.',
+    body: 'You create and send your invoices in Xero, your accounting software, and see who still owes you. It needs a bigger Xero plan, which your fee then includes.',
   },
   suppliers: {
     title: 'Keep track of supplier bills',
-    body: 'Send us the bills. We record them, match them to your payments and check supplier statements. You make the payments.',
+    body: 'Send us the bills. We record them, match them to your payments and check supplier statements. You make the payments. It needs a bigger Xero plan, which your fee then includes.',
   },
   pay: { body: 'Choose every one that applies.' },
   frequencies: {
@@ -103,6 +103,8 @@ export const FINAL_COPY = {
   intro: 'Built around your answers. Change anything before we send your proposal.',
   breakdown: 'What makes up your monthly fee',
   note: 'We’ll email your proposal. You read and sign it from there. No payment is required to get started.',
+  /** The terms' catch-up rule in one line, where the price is read (2026-12-29). */
+  catchUp: 'Behind on your books? The 3 months before your plan starts are included. We quote anything older first.',
   switching: 'Moving from another accountant? With your go-ahead, we ask them for your records.',
 } as const;
 

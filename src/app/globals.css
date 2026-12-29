@@ -992,6 +992,14 @@ body:has(> .proposal-light) {
     opacity 260ms ease;
 }
 
+/* The buttons' own focus ring is a box-shadow, which the shadow above replaces,
+   and they switch the baseline outline off: keyboard focus was invisible
+   (independent review, 2026-12-29). An outline can't be overwritten that way. */
+.premium-button:focus-visible {
+  outline: 3px solid var(--ring);
+  outline-offset: 2px;
+}
+
 /* A disabled primary reads neutral, not as a dim cyan button that looks broken
    (design review I4). Gradient CTAs only disable while sending, with a spinner. */
 .btn-primary:disabled:not(.gradient-cta) {
@@ -3735,6 +3743,8 @@ body:has(.final-scene) footer > .premium-divider {
 }
 @media (max-width: 1023px) {
   .builder-inline-cta { display: none; }
+  /* The fixed bar covered the footer's last links (2026-12-29). */
+  body:has(.builder-bar) footer { padding-bottom: calc(5.5rem + env(safe-area-inset-bottom)); }
 }
 
 .choice-grid { display: grid; gap: 0.875rem; }

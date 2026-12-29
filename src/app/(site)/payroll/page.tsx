@@ -29,7 +29,7 @@ export default function PayrollPage() {
     <>
       {/* Hero: text only, so the inclusions below carry the page */}
       <ServiceHero service={PAYROLL} title="Pay day without the panic, and every submission on its cycle">
-        It&apos;s the 25th and your team is waiting to be paid. You approve the run and the payslips go out. The EMP201, UIF, the EMP501 with IRP5s and the COIDA Return of Earnings each follow on their own cycle, and the wages land straight in your books, next to your VAT and provisional tax.
+        It&apos;s the 25th and your team is waiting to be paid. You approve the run, the payslips go out and you pay your staff. The EMP201, UIF, the EMP501 with IRP5s and the COIDA Return of Earnings each follow on their own cycle, and the wages land straight in your books, next to your VAT and provisional tax.
       </ServiceHero>
 
       {/* What's included: the items on the homepage card */}

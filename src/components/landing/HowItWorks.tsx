@@ -7,7 +7,9 @@ import { SectionDivider } from "@/components/ui/SectionDivider";
 import { useSectionScrollProgress } from "@/hooks/useSectionScrollProgress";
 
 // One ideal client's month, told to the reader. No package frequency here on
-// purpose: the story is the rhythm, the packages page carries the cadence.
+// purpose: the story is the rhythm, the calculator carries the cadence. The
+// recommended review is quarterly and the call is on request, so neither may
+// read as a monthly promise (independent review, 2026-12-29).
 const STEPS = [
   {
     number: "01",
@@ -22,12 +24,12 @@ const STEPS = [
   {
     number: "03",
     title: "Review",
-    body: "Before anything reaches you, your accountant checks it. Then your business review lands, with our written view on what came in, what went out, and the two things worth a closer look.",
+    body: "Before anything reaches you, your accountant checks it. When your business review is due (you choose how often), it lands with our written view on what came in, what went out, and the two things worth a closer look.",
   },
   {
     number: "04",
     title: "Advise",
-    body: "Now we talk it through. Can you hire before winter? Is provisional tax going to bite? You leave with a plan, and the next month is already under way.",
+    body: "Want to talk it through? Ask for a call. Can you hire before winter? Is provisional tax going to bite? You leave with a plan, and the next month is already under way.",
   },
 ];
 

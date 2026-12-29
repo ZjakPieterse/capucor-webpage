@@ -85,8 +85,8 @@ export const ACCOUNTING: ServicePage = {
     {
       title: 'Xero accounting software',
       description:
-        'Your Xero subscription is part of your fee, set up for your business with your bank feeds connected. Your records stay yours: if you ever leave, we hand over your Xero file.',
-      covered: 'No extra software bill.',
+        'Your Xero subscription is part of your fee, set up for your business with your bank feeds connected. Supplier bills and invoicing need a bigger Xero plan, and your price shows what it adds. Your records stay yours: if you ever leave, we hand over your Xero file.',
+      covered: 'One fee, software included.',
     },
   ],
   choice: {
