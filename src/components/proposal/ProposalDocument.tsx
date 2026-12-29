@@ -8,9 +8,9 @@ import {
   ResponsibilitiesSection,
   TermsBlocks,
 } from '@/components/proposal/ProposalSections';
-import { PROPOSAL_TERMS, INLINE_TERM_IDS, proposalTermsFor, responsibilitiesFor } from '@/config/proposalTerms';
+import { INLINE_TERM_IDS } from '@/config/proposalTerms';
 import type { ProposalLineItem } from '@/lib/pricing';
-import type { FairUsageLine } from '@/lib/schedule';
+import type { ProposalContent } from '@/lib/proposalContent';
 import { formatZAR } from '@/lib/utils';
 
 export interface DocumentHeaderData {
@@ -29,25 +29,23 @@ export interface DocumentHeaderData {
 // folds; liability drawn to the client's attention, CPA s49).
 export function ProposalDocument({
   header,
-  tierSlug,
   tierName,
   lines,
   monthly,
-  inclusions,
-  fairUsage,
-  outOfScope,
+  content,
+  legalName = null,
   firstPayment,
   renewalStart,
   summary = false,
 }: {
   header: DocumentHeaderData;
-  tierSlug: string;
   tierName: string;
   lines: ProposalLineItem[];
   monthly: number;
-  inclusions: string[];
-  fairUsage: FairUsageLine[];
-  outOfScope: string[];
+  /** Every binding word, for this package and these extras. */
+  content: ProposalContent;
+  /** The contracting party of a package built from parts. */
+  legalName?: string | null;
   firstPayment: { date: string; note: string | null };
   /** A renewal: the 1st the new fee starts. */
   renewalStart: string | null;
@@ -58,15 +56,25 @@ export function ProposalDocument({
    */
   summary?: boolean;
 }) {
-  const paymentBlock = PROPOSAL_TERMS.find((b) => b.id === 'payment');
+  const paymentBlock = content.terms.find((b) => b.id === 'payment');
   const inlineIds = INLINE_TERM_IDS as readonly string[];
-  const inlineTerms = proposalTermsFor(tierSlug).filter((b) => inlineIds.includes(b.id));
+  const inlineTerms = content.terms.filter((b) => inlineIds.includes(b.id));
 
   // Numbered in reading order; the summary (Accept and sign) shows only 01.
   const sections = [
-    { title: 'Schedule of services', node: <ScheduleOfServices inclusions={inclusions} fairUsage={fairUsage} outOfScope={outOfScope} /> },
-    { title: 'How your fee stays fair', node: <FeeChangesSection /> },
-    { title: 'What each of us does', node: <ResponsibilitiesSection {...responsibilitiesFor(tierSlug)} /> },
+    {
+      title: 'Schedule of services',
+      node: (
+        <ScheduleOfServices
+          inclusions={content.inclusions}
+          fairUsage={content.allowances}
+          allowanceNote={content.allowanceNote}
+          outOfScope={content.outOfScope}
+        />
+      ),
+    },
+    { title: 'How your fee stays fair', node: <FeeChangesSection text={content.feeStaysFair} /> },
+    { title: 'What each of us does', node: <ResponsibilitiesSection ours={content.ours} yours={content.yours} /> },
     // Fees and payment. Bank details are arranged directly at onboarding,
     // never captured on the site.
     ...(paymentBlock
@@ -92,7 +100,7 @@ export function ProposalDocument({
           <TermsBlocks blocks={inlineTerms} />
           <p className="mt-6 border-t border-border pt-5 text-sm text-muted-foreground">
             These are the key points. Read the{' '}
-            <Link href="/terms/engagement" className="text-primary underline underline-offset-2" target="_blank">
+            <Link href={content.termsHref} className="text-primary underline underline-offset-2" target="_blank">
               full engagement terms
             </Link>
             . Signing accepts them in full.
@@ -104,7 +112,11 @@ export function ProposalDocument({
 
   return (
     <article className="document-paper overflow-hidden rounded-[18px] border border-border bg-card shadow-[0_1px_2px_#0f172a0f,0_24px_60px_-28px_#0f172a40]">
-      <DocumentHeader {...header} tierName={tierName} />
+      <DocumentHeader
+        {...header}
+        tierName={tierName}
+        built={content.built && { ...content.built, legalName: legalName ?? header.businessName }}
+      />
 
       {/* Your fees: dotted lines to the total, then the notes and the first
           payment, all open (decision 1). */}
@@ -132,10 +144,11 @@ export function ProposalDocument({
             {formatZAR(monthly)}
           </span>
         </div>
-        {renewalStart ? (
+        {/* A package built from parts says when its fee starts in the first note. */}
+        {content.built ? null : renewalStart ? (
           <p className="mt-4 text-[13px] text-muted-foreground">
-            Your new fee starts on <span className="font-medium text-foreground">{renewalStart}</span>. Your current plan
-            continues until you sign.
+            Your new fee starts on <span className="font-medium text-foreground">{renewalStart}</span>. Until then,
+            your current plan and fee stay as they are.
           </p>
         ) : (
           <p className="mt-4 text-[13px] text-muted-foreground">
@@ -143,7 +156,7 @@ export function ProposalDocument({
             {firstPayment.note && ` ${firstPayment.note}`}
           </p>
         )}
-        {!summary && <FeesNotes tierSlug={tierSlug} />}
+        {(!summary || content.built) && <FeesNotes notes={summary ? content.feeNotes.slice(0, 1) : content.feeNotes} />}
       </DocSection>
 
       {!summary &&

@@ -35,6 +35,10 @@ function sitePagePaths(dir = SITE_DIR): string[] {
   return out.sort();
 }
 
+// Out of search on purpose: an earlier version of the terms, for the proposals
+// sent under it.
+const UNLISTED = ['/terms/engagement/2026-6'];
+
 describe('sitemap.xml', () => {
   it('lists every public (site) page, and nothing else', () => {
     const base = siteConfig.marketingUrl;
@@ -42,7 +46,7 @@ describe('sitemap.xml', () => {
       .map((e) => e.url.slice(base.length) || '/')
       .map((p) => (p === '/' ? '/' : p.replace(/\/$/, '')))
       .sort();
-    expect(listed).toEqual(sitePagePaths());
+    expect(listed).toEqual(sitePagePaths().filter((p) => !UNLISTED.includes(p)));
   });
 
   it('never lists a per-client proposal page', () => {

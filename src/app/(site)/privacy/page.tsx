@@ -65,7 +65,7 @@ const ACTIVITIES: Activity[] = [
   {
     title: 'When we prepare a proposal for you after a call',
     collect:
-      'Your first name, surname, business name and email address, the answers you give us on the call (your volumes, VAT and payroll), the packages and extras we price for you, and any personal note we add. For an existing client we also note your current fee, the engagement letter the proposal replaces, and how often we review your plan.',
+      'Your first name, surname, business name and email address, the answers you give us on the call (your volumes, VAT and payroll), the packages and extras we price for you, and any personal note we add. For an existing client we also note your current fee, the engagement letter the proposal replaces, how often we review your plan, your business’s legal form and full legal name (your own name if you trade in it), how often you pay staff, and whether you must register for VAT.',
     why: 'To prepare and send the proposal you asked for on the call, and to plan your reviews. We tell you on the call that a proposal is coming.',
   },
   {

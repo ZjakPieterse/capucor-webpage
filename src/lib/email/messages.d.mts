@@ -40,6 +40,12 @@ export const SIGNED_CLIENT_EVENT: 'proposal.signed_client';
 export const SIGNED_OWNER_EVENT: 'proposal.signed_owner';
 export function signedClientIdempotencyKey(proposalId: string): string;
 export function signedOwnerIdempotencyKey(proposalId: string): string;
+export const SIGNED_PDF_MISSING_EVENT: 'proposal.signed_pdf_missing_owner';
+export function signedPdfMissingIdempotencyKey(proposalId: string): string;
+export function buildSignedPdfMissingMessage(
+  p: Pick<SignedProposalSource, 'business_name' | 'ref_number' | 'email'>,
+  ownerEmail: string,
+): { from: string; to: string; subject: string; text: string };
 export function driveFileUrl(fileId: string): string;
 export interface SignedProposalSource {
   id: string;

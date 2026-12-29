@@ -9,9 +9,20 @@
 // under plain Node: runtime imports stay relative with a `.ts` extension and
 // only erasable TypeScript is allowed (see the note at the top of pricing.ts).
 
-import { PRICING_ADDONS, addonIncludedInTier, isAnswerAddon, tierDisplayName } from '../config/tiers.ts';
+import { PAYROLL_ONLY_TIER, PRICING_ADDONS, addonIncludedInTier, isAnswerAddon, tierDisplayName } from '../config/tiers.ts';
 import { addonTotal, addonsForTier, parseAddonToken, resolveAddons, type ProposalLineItem } from './pricing.ts';
 import { isRenewal } from './renewals.ts';
+import { BUILT_PACKAGE_TIER } from '../config/packageParts.ts';
+import { EARLIER_TERMS_VERSION, holdsTerms } from '../config/proposalTerms.ts';
+import {
+  BUILT_MODEL,
+  builtExtraTokens,
+  builtLineSlugs,
+  isBuiltChoices,
+  isBuiltWording,
+  type BuiltChoices,
+  type BuiltWording,
+} from './builtPackageWording.ts';
 
 /** One frozen service line (excl. add-ons): what the PDF and emails list. */
 // Type aliases, not interfaces, so a snapshot is assignable to the generated
@@ -45,7 +56,28 @@ export type ProposalOption = {
   recommended?: boolean;
   /** The client's package today (a review or a legacy client): "Your current package". */
   current?: boolean;
+  /** The engagement terms it was sent with. Absent on everything sent before 2027.1. */
+  terms_version?: string;
+  /**
+   * A package built from parts (2026-12-29): the marker, what the client chose
+   * and the frozen wording. All three or none; anything else is damaged.
+   */
+  model?: typeof BUILT_MODEL;
+  built?: BuiltChoices;
+  wording?: BuiltWording;
 };
+
+/** An option of a package built from parts, with everything it needs. */
+export type BuiltOption = ProposalOption & { model: typeof BUILT_MODEL; built: BuiltChoices; wording: BuiltWording };
+
+export function isBuiltOption(option: ProposalOption): option is BuiltOption {
+  return option.model === BUILT_MODEL;
+}
+
+/** The engagement terms a proposal is shown and signed under: the ones it was sent with. */
+export function optionTermsVersion(option: Pick<ProposalOption, 'terms_version'> | null | undefined): string {
+  return option?.terms_version ?? EARLIER_TERMS_VERSION;
+}
 
 /**
  * Who signs the personal note on a staff-issued proposal. internal.capucor.com
@@ -119,7 +151,8 @@ export function addonPricesFor(tierSlug: string, fixedTokens: string[] = []): Re
 }
 
 /** The tokens a client cannot untick on this package: answer-driven tokens and add-ons it includes. */
-export function fixedAddonTokens(option: Pick<ProposalOption, 'tier_slug' | 'default_addons'>): string[] {
+export function fixedAddonTokens(option: Pick<ProposalOption, 'tier_slug' | 'default_addons' | 'model'>): string[] {
+  if (option.model === BUILT_MODEL) return []; // every extra is the client's own choice
   return option.default_addons.filter((token) => {
     const addon = PRICING_ADDONS.find((a) => a.slug === parseAddonToken(token).slug);
     return !!addon && (isAnswerAddon(addon) || addonIncludedInTier(addon, option.tier_slug));
@@ -133,11 +166,33 @@ export function fixedAddonTokens(option: Pick<ProposalOption, 'tier_slug' | 'def
  * flag or an included add-on.
  */
 export function normaliseChosenAddons(option: ProposalOption, chosen: string[]): string[] {
+  if (isBuiltOption(option)) return builtOrder(option, chosen);
   const fixed = fixedAddonTokens(option);
   const priced = chosen.filter((token) => typeof option.addon_prices[token] === 'number');
   return addonsForTier([...priced, ...fixed], option.tier_slug).filter(
     (token) => typeof option.addon_prices[token] === 'number',
   );
+}
+
+/** A built package's extras in its own order, one entry for each extra. */
+function builtOrder(option: BuiltOption, chosen: string[]): string[] {
+  const seen = new Set<string>();
+  return builtExtraTokens(option.built).filter((token) => {
+    const slug = token.split(':')[0]!;
+    if (!chosen.includes(token) || seen.has(slug)) return false;
+    seen.add(slug);
+    return true;
+  });
+}
+
+/**
+ * The extras to sign on a built package, or null when the request holds
+ * anything the proposal does not offer, or one extra twice. Signing refuses
+ * then: it never drops or corrects what the client asked for.
+ */
+export function builtAddonsToSign(option: BuiltOption, chosen: string[]): string[] | null {
+  const addons = builtOrder(option, chosen);
+  return addons.length === chosen.length && new Set(chosen).size === chosen.length ? addons : null;
 }
 
 /** The monthly fee for a package and its ticked add-ons, from the snapshot (as sign_proposal computes it). */
@@ -163,6 +218,13 @@ export function optionLineItems(option: ProposalOption, addons: string[]): Propo
     label: line.bracket_label,
     price: Number(line.price_zar),
   }));
+  if (isBuiltOption(option)) {
+    for (const token of builtOrder(option, addons)) {
+      const slug = token.split(':')[0]!;
+      lines.push({ slug, name: option.wording.extraLines[token]!.fee, label: null, price: option.addon_prices[token]! });
+    }
+    return lines;
+  }
   for (const { addon, quantity } of resolveAddons(addons)) {
     if (addon.scopeFlag) continue;
     const token = addon.unit ? `${addon.slug}:${quantity}` : addon.slug;
@@ -207,10 +269,98 @@ function isNumber(value: unknown): value is number {
 }
 
 /**
- * proposals.options as read from the database (`Json`), checked. Null for a
- * row sent before options existed, or one whose snapshot is malformed (the
- * RPC then refuses any choice; callers fall back to the stored package).
+ * proposals.options as read from the database, in three answers:
+ * - ok: the frozen packages;
+ * - none: a row sent before options existed (or a malformed one of that time;
+ *   the RPC then refuses any choice), so callers use the stored package;
+ * - damaged: a package built from parts with anything missing or out of step.
+ *   It must not be shown, signed, printed or emailed: falling back to the
+ *   stored package would show it with Basic's schedule (B2).
+ *
+ * Payroll on its own has the same slug in both models, so two more signs count
+ * there: a renewal with no list at all (every renewal stores one), and extras
+ * with a price, which today's Payroll package never has.
  */
+export type StoredOptions =
+  | { kind: 'ok'; options: ProposalOption[] }
+  | { kind: 'none' }
+  | { kind: 'damaged' };
+
+export function readOptions(value: unknown, tierSlug?: string | null, proposalKind?: string | null): StoredOptions {
+  const list: unknown[] = Array.isArray(value) ? value : value ? [value] : [];
+  const builtRow =
+    tierSlug === BUILT_PACKAGE_TIER ||
+    (tierSlug === PAYROLL_ONLY_TIER && proposalKind === 'review' && list.length === 0) ||
+    list.some((o) => {
+      if (!o || typeof o !== 'object') return false;
+      const { tier_slug: slug, addon_prices: prices } = o as Record<string, unknown>;
+      return (
+        'model' in o ||
+        'built' in o ||
+        'wording' in o ||
+        slug === BUILT_PACKAGE_TIER ||
+        (slug === PAYROLL_ONLY_TIER && !!prices && typeof prices === 'object' && Object.keys(prices).length > 0)
+      );
+    });
+  if (builtRow) {
+    const option = Array.isArray(value) && value.length === 1 ? parseBuiltOption(value[0]) : null;
+    if (!option || (tierSlug && tierSlug !== option.tier_slug)) return { kind: 'damaged' };
+    return { kind: 'ok', options: [option] };
+  }
+  const options = parseOptions(value);
+  return options ? { kind: 'ok', options } : { kind: 'none' };
+}
+
+/** One package built from parts, or null unless every field is there and the figures agree. */
+function parseBuiltOption(raw: unknown): BuiltOption | null {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const o = raw as Record<string, unknown>;
+  if (o.model !== BUILT_MODEL || !holdsTerms(o.terms_version) || !isBuiltChoices(o.built)) return null;
+  const built = o.built;
+  const slug = built.accounting ? BUILT_PACKAGE_TIER : PAYROLL_ONLY_TIER;
+  if (o.tier_slug !== slug || !isNumber(o.base_monthly_zar) || o.base_monthly_zar <= 0 || o.vat_rate !== 0) return null;
+
+  // The service lines, exactly the ones the choices call for, adding up to the base.
+  const wanted = builtLineSlugs(built);
+  if (!Array.isArray(o.line_items) || o.line_items.length !== wanted.length) return null;
+  const lines: OptionLineItem[] = [];
+  for (const [i, l] of (o.line_items as Record<string, unknown>[]).entries()) {
+    if (!l || l.slug !== wanted[i] || typeof l.name !== 'string' || !l.name || !isNumber(l.price_zar) || l.price_zar < 0) {
+      return null;
+    }
+    lines.push({ slug: wanted[i]!, name: l.name, bracket_label: null, price_zar: l.price_zar });
+  }
+  const cents = (n: number) => Math.round(n * 100);
+  if (cents(lines.reduce((sum, l) => sum + l.price_zar, 0)) !== cents(o.base_monthly_zar)) return null;
+
+  // A price for every extra on offer, and for nothing else.
+  const tokens = builtExtraTokens(built);
+  const prices = o.addon_prices as Record<string, unknown> | null;
+  if (!prices || typeof prices !== 'object' || Array.isArray(prices)) return null;
+  if (Object.keys(prices).length !== tokens.length) return null;
+  if (!tokens.every((t) => isNumber(prices[t]) && (prices[t] as number) > 0)) return null;
+  if (!isBuiltWording(o.wording, tokens)) return null;
+
+  const option: BuiltOption = {
+    tier_slug: slug,
+    base_monthly_zar: o.base_monthly_zar,
+    vat_rate: 0,
+    line_items: lines,
+    addon_prices: prices as Record<string, number>,
+    default_addons: [],
+    preselected: true,
+    terms_version: o.terms_version,
+    model: BUILT_MODEL,
+    built,
+    wording: o.wording,
+  };
+  const picks = o.default_addons;
+  if (!Array.isArray(picks) || !picks.every((t) => typeof t === 'string')) return null;
+  const ordered = builtAddonsToSign(option, picks);
+  return ordered && { ...option, default_addons: ordered };
+}
+
+/** Today's packages from proposals.options, or null. Built packages: readOptions. */
 export function parseOptions(value: unknown): ProposalOption[] | null {
   if (!Array.isArray(value) || value.length < 1 || value.length > 3) return null;
   const out: ProposalOption[] = [];
@@ -250,6 +400,7 @@ export function parseOptions(value: unknown): ProposalOption[] | null {
       ...(o.preselected === true && { preselected: true }),
       ...(o.recommended === true && { recommended: true }),
       ...(o.current === true && { current: true }),
+      ...(typeof o.terms_version === 'string' && { terms_version: o.terms_version }),
     });
   }
   return out;
@@ -267,6 +418,8 @@ export function createdEmailContent(options: ProposalOption[]): {
   lineItems: ProposalLineItem[];
   totalChargeZAR: number;
   extrasIncluded: boolean;
+  /** A package built from parts: which opening the renewal email uses. */
+  built?: { payrollOnly: boolean };
 } {
   const pre = preselectedOption(options);
   return {
@@ -280,6 +433,7 @@ export function createdEmailContent(options: ProposalOption[]): {
       recommended: o.recommended === true,
       current: o.current === true,
     })),
+    ...(isBuiltOption(pre) && { built: { payrollOnly: pre.built.accounting === null } }),
     lineItems: optionLineItems(pre, pre.default_addons),
     totalChargeZAR: optionMonthly(pre, pre.default_addons),
     // Only extras the visitor chose; the VAT admin fee comes from an answer.

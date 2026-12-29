@@ -20,6 +20,7 @@ import {
   type ProposalLineItem,
 } from '@/lib/pricing';
 import { addonPricesFor, type ProposalOption } from '@/lib/proposalOptions';
+import { TERMS_VERSION } from '@/config/proposalTerms';
 import { PAYROLL_ONLY_TIER, PRICING_ADDONS, isAnswerAddon } from '@/config/tiers';
 import { logError } from '@/lib/log';
 import type { Bracket } from '@/types';
@@ -162,6 +163,7 @@ export async function priceProposalOptions(
       line_items: lines.map((l) => ({ slug: l.slug, name: l.name, bracket_label: l.label, price_zar: l.price })),
       addon_prices: addonPrices,
       default_addons: defaults,
+      terms_version: TERMS_VERSION,
       ...(tierSlug === input.preselectedTier && { preselected: true }),
       ...(tierSlug === input.recommendedTier && { recommended: true }),
       ...(tierSlug === input.currentTier && { current: true }),

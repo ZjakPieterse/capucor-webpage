@@ -8,7 +8,6 @@ vi.mock('@/lib/email/sendEmail', () => ({ sendEmail: sendEmailMock }));
 import {
   feeChangeText,
   isRenewal,
-  pauseFromDate,
   reminderDue,
   reminderIdempotencyKey,
   renewalDay,
@@ -22,23 +21,6 @@ import { RENEWAL_CLOSED_CODE, buildDeliveryMessage } from '../../scripts/reconci
 
 const DAY = 24 * 60 * 60 * 1000;
 const at = (iso: string) => new Date(iso);
-
-describe('pause from: the start date, or the day after expiry if later (Zjak, 1 Dec)', () => {
-  it('the 1 March round: sent 29 Jan, expires 19 Feb → 1 March', () => {
-    expect(pauseFromDate('2027-03-01', '2027-02-19T08:00:00Z')).toBe('2027-03-01');
-  });
-  it('a mid-month review for the 1st of next month: the day after expiry', () => {
-    // Sent 20 Jan, start 1 Feb, expires 10 Feb → 11 Feb.
-    expect(pauseFromDate('2027-02-01', '2027-02-10T08:00:00Z')).toBe('2027-02-11');
-  });
-  it('expiry late in the SA evening counts on the SA calendar', () => {
-    // 23:30 SAST on 28 Feb is 21:30 UTC: the day after is 1 March.
-    expect(pauseFromDate(null, '2027-02-28T21:30:00Z')).toBe('2027-03-01');
-  });
-  it('no dates, no pause date', () => {
-    expect(pauseFromDate(null, null)).toBeNull();
-  });
-});
 
 describe('reminders: day 7 and day 14, once each, a late run catches up', () => {
   const sent = '2027-01-29T08:00:00Z';
@@ -92,29 +74,28 @@ const proposal = {
 const url = `${siteConfig.marketingUrl}/proposal/${proposal.token}`;
 
 describe('reminder emails (wording approved by Zjak 2026-12-01)', () => {
-  it('day 7: waiting, start date, valid until, one button', () => {
+  it('day 7: waiting, the two dates, one button', () => {
     const m = buildRenewalReminderMessage('day7', proposal, url);
     expect(m.subject).toBe('Reminder: your updated Capucor plan (FT-2027010142)');
     expect(m.to).toBe('anna@example.test');
     expect(m.replyTo).toBe('team@capucor.com');
     expect(m.html).toContain('Hi Anna, your updated plan is waiting');
     expect(m.html).toContain('We sent your updated plan for <strong>Fynbos Traders</strong> on 29 January.');
-    expect(m.html).toContain('Your new fee starts on 1 March 2027. Your current plan continues until you sign.');
+    expect(m.html).toContain(
+      'Please sign by <strong>19 February 2027</strong>. Your new plan and fee then start on <strong>1 March 2027</strong>. Until then, your current plan and fee stay as they are.',
+    );
     expect(m.html).toContain('Reviewing and signing takes about 2 minutes.');
     expect(m.html).not.toContain('Choosing');
-    expect(m.html).toContain('Valid until 19 February 2027.');
     expect(m.html.match(/Accept and sign/g)).toHaveLength(1);
     expect(m.html).not.toContain('Choose and sign');
     expect(m.html).not.toContain('pause');
   });
-  it('day 14: the pause date and the reply line', () => {
+  it('day 14: the closing date and the reply line, no pause warning (Zjak 2026-12-29)', () => {
     const m = buildRenewalReminderMessage('day14', proposal, url);
     expect(m.subject).toBe('Second reminder: your updated Capucor plan (FT-2027010142)');
     expect(m.html).toContain('Hi Anna, please review and sign your updated plan');
     expect(m.html).toContain('Your updated plan for <strong>Fynbos Traders</strong> is valid until 19 February 2027.');
-    expect(m.html).toContain(
-      'If we don&rsquo;t hear from you, we may pause all work except your statutory submissions from 1 March 2027.',
-    );
+    expect(m.html).not.toContain('pause');
     expect(m.html).toContain('If something doesn&rsquo;t suit you, reply to this email and we&rsquo;ll talk it through.');
   });
 });
@@ -249,10 +230,10 @@ describe('Renewals list on Plans in force', () => {
     ...over,
   });
 
-  it('an unanswered renewal is flagged "pause from" (the expiry sweep may not have run yet)', () => {
+  it('an unanswered renewal is flagged "phone" (the expiry sweep may not have run yet)', () => {
     const out = buildRenewalsOut([row({})], [], now);
     expect(out).toHaveLength(1);
-    expect(out[0]!.state).toEqual({ kind: 'no_response', pauseFrom: '2027-03-01' });
+    expect(out[0]!.state).toEqual({ kind: 'no_response' });
   });
 
   it('the flag clears when a fresh renewal goes to the same client', () => {

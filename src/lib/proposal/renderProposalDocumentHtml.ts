@@ -10,15 +10,9 @@
  * matches what was shown.
  */
 
-import type { FairUsageLine } from '@/lib/schedule';
-import {
-  CAPUCOR_LEGAL,
-  TERMS_VERSION,
-  feesNotesFor,
-  proposalTermsFor,
-  responsibilitiesFor,
-} from '@/config/proposalTerms';
-import { ALLOWANCE_CHANGE_NOTE } from '@/config/serviceScope';
+import { CAPUCOR_LEGAL, TERMS_VERSION, holdsTerms, termsEdition } from '@/config/proposalTerms';
+import { proposalContent, type AllowanceRow, type ProposalContent } from '@/lib/proposalContent';
+import { longDay } from '@/lib/renewals';
 import { CAPUCOR_LOGO_LIGHT_DATA_URL } from '@/lib/proposal/capucorLogo';
 import { formatZAR, firstPaymentDue } from '@/lib/utils';
 
@@ -50,8 +44,12 @@ export interface ProposalDocumentData {
   signatureImage: string | null; // normalised PNG data URL
   signatureIp: string | null;
   inclusions: string[];
-  fairUsage: FairUsageLine[];
+  fairUsage: AllowanceRow[];
   outOfScope: string[];
+  /** A renewal: the client keeps the plan they have until the start date. */
+  renewal?: boolean;
+  /** The words for this package and terms version; worked out from the package slug when omitted. */
+  content?: ProposalContent;
   lineItems: { name: string; label: string | null; price: number }[];
   totalChargeZAR: number;
 }
@@ -104,6 +102,28 @@ function list(items: string[]): string {
 export function renderProposalDocumentHtml(d: ProposalDocumentData): string {
   const fullName = `${d.firstName} ${d.lastName}`.trim();
   const clientName = d.clientLegalName ?? d.businessName;
+  const c =
+    d.content ??
+    proposalContent({
+      option: {
+        tier_slug: d.tierSlug ?? '',
+        base_monthly_zar: 0,
+        vat_rate: 0,
+        line_items: [],
+        addon_prices: {},
+        default_addons: [],
+      },
+      addons: [],
+      services: [],
+      fairUsage: d.fairUsage,
+      outOfScope: d.outOfScope,
+      termsVersion: d.termsVersion ?? null,
+    });
+  // Since terms 2027.1 a renewal starts on its own date, not on the day it is
+  // signed, and an existing client passes no new identity check.
+  const renewalStart =
+    d.renewal && d.effectiveFrom && termsEdition(d.termsVersion) === TERMS_VERSION ? longDay(d.effectiveFrom) : null;
+  const builtFor = c.built?.builtFor ? `Built for ${escapeHtml(d.businessName)}` : null;
 
   // One anchor (gap row 15): the signing day, through the helper the proposal
   // page uses, so both show the same date for the same day.
@@ -112,13 +132,12 @@ export function renderProposalDocumentHtml(d: ProposalDocumentData): string {
     d.effectiveFrom,
   ).toISOString();
 
-  // The version the client signed, never the live constant. The text below is
-  // rendered from the live terms, so say so if the two ever differ (a re-render
-  // after a terms change).
+  // The version the client signed. We hold the text of 2026.6 and 2027.1; an
+  // older signature prints the 2026.6 text and says so.
   const termsLabel = d.termsVersion ? `Engagement terms (version ${escapeHtml(d.termsVersion)})` : 'Engagement terms';
   const termsMismatch =
-    d.termsVersion && d.termsVersion !== TERMS_VERSION
-      ? `<p style="${PARA}">You signed terms version ${escapeHtml(d.termsVersion)}. The text below is version ${escapeHtml(TERMS_VERSION)}; the version you signed is on our record.</p>`
+    d.termsVersion && !holdsTerms(d.termsVersion)
+      ? `<p style="${PARA}">You signed terms version ${escapeHtml(d.termsVersion)}. The text below is version ${escapeHtml(termsEdition(d.termsVersion))}; the version you signed is on our record.</p>`
       : '';
 
   const legalRows = [
@@ -130,7 +149,9 @@ export function renderProposalDocumentHtml(d: ProposalDocumentData): string {
       ? `<tr><td style="padding:3px 0;color:#6b7280;">Registered address</td><td style="padding:3px 0;">${escapeHtml(d.clientRegisteredAddress)}</td></tr>`
       : '',
     `<tr><td style="padding:3px 0;color:#6b7280;">Service provider</td><td style="padding:3px 0;">${escapeHtml(LEGAL_ENTITY)}, registration number ${escapeHtml(CAPUCOR_LEGAL.registrationNumber)}, ${escapeHtml(CAPUCOR_LEGAL.address)}</td></tr>`,
-    d.signedAt
+    d.signedAt && renewalStart
+      ? `<tr><td style="padding:3px 0;color:#6b7280;">Signed</td><td style="padding:3px 0;">${dateZA(d.signedAt)}</td></tr><tr><td style="padding:3px 0;color:#6b7280;">New services and fee start</td><td style="padding:3px 0;">${renewalStart}</td></tr>`
+      : d.signedAt
       ? `<tr><td style="padding:3px 0;color:#6b7280;">Start date</td><td style="padding:3px 0;">${dateZA(d.signedAt)} (the day you signed)</td></tr>`
       : '',
   ].join('');
@@ -153,12 +174,12 @@ export function renderProposalDocumentHtml(d: ProposalDocumentData): string {
     .map(
       (f) =>
         `<li style="${LI}"><strong style="color:#111827;">${escapeHtml(f.name)}</strong>${
-          f.bracketLabel ? ` — ${escapeHtml(f.bracketLabel)}` : ''
+          f.bracketLabel ? `${c.built ? ': ' : ' — '}${escapeHtml(f.bracketLabel)}` : ''
         }<br/><span style="color:#6b7280;">${escapeHtml(f.allowance)}</span></li>`,
     )
     .join('');
 
-  const termsHtml = proposalTermsFor(d.tierSlug ?? '').map(
+  const termsHtml = c.terms.map(
     (b) =>
       `<div style="margin:0 0 12px;">
         <p style="${SUBHEAD}">${escapeHtml(b.heading)}</p>
@@ -191,7 +212,11 @@ export function renderProposalDocumentHtml(d: ProposalDocumentData): string {
       <table style="width:100%;border-collapse:collapse;font-size:13px;color:#374151;">
         <tr><td style="padding:3px 0;color:#6b7280;width:120px;">Date</td><td style="padding:3px 0;">${dateZA(d.signedAt)}</td></tr>
       </table>
-      <p style="margin:8px 0 0;font-size:12px;line-height:1.5;color:#6b7280;">Accepted when you signed, subject to our identity checks. If those checks are not met, we may decline within 10 business days of your signature and will tell you in writing.</p>
+      <p style="margin:8px 0 0;font-size:12px;line-height:1.5;color:#6b7280;">${
+        renewalStart
+          ? 'Accepted when you signed.'
+          : 'Accepted when you signed, subject to our identity checks. If those checks are not met, we may decline within 10 business days of your signature and will tell you in writing.'
+      }</p>
     </div>`;
 
   return `<!doctype html>
@@ -206,7 +231,7 @@ export function renderProposalDocumentHtml(d: ProposalDocumentData): string {
       <p style="${LABEL}margin-top:12px;">Proposal &amp; engagement for:</p>
       <h1 style="margin:2px 0 4px;font-size:22px;color:#111827;">${escapeHtml(d.businessName)}</h1>
       <p style="margin:0;font-size:13px;color:#6b7280;">Prepared for ${escapeHtml(fullName)}, by ${escapeHtml(LEGAL_ENTITY)} (registration number ${escapeHtml(CAPUCOR_LEGAL.registrationNumber)})</p>
-      <p style="margin:10px 0 0;"><span style="display:inline-block;background:${SIG_BG};border:1px solid ${SIG_BORDER};border-radius:6px;padding:4px 10px;font-size:12px;font-weight:700;color:${BRAND_NAVY};">${escapeHtml(d.tierName)} package</span></p>
+      <p style="margin:10px 0 0;"><span style="display:inline-block;background:${SIG_BG};border:1px solid ${SIG_BORDER};border-radius:6px;padding:4px 10px;font-size:12px;font-weight:700;color:${BRAND_NAVY};">${escapeHtml(d.tierName)}${c.built ? '' : ' package'}</span>${builtFor ? ` <span style="font-size:13px;color:#374151;">${builtFor}</span>` : ''}</p>
       <p style="margin:8px 0 0;font-size:12px;color:#6b7280;">
         ${d.refNumber ? `Reference ${escapeHtml(d.refNumber)}${d.version > 1 ? ` · Revision ${d.version}` : ''} &nbsp;·&nbsp; ` : ''}
         ${d.sentAt ? `Prepared ${dateZA(d.sentAt)}` : ''}${d.signedAt ? ` &nbsp;·&nbsp; Signed ${dateZA(d.signedAt)}` : ''}
@@ -225,13 +250,14 @@ export function renderProposalDocumentHtml(d: ProposalDocumentData): string {
     <p style="${LABEL}">Schedule of services</p>
     <p style="${SUBHEAD}">What&#39;s included</p>
     ${list(d.inclusions)}
-    ${allowanceRows ? `<p style="${SUBHEAD}">Your allowances</p><ul style="margin:0 0 8px;padding-left:18px;">${allowanceRows}</ul><p style="${PARA}">${escapeHtml(ALLOWANCE_CHANGE_NOTE)}</p>` : ''}
+    ${allowanceRows ? `<p style="${SUBHEAD}">Your allowances</p><ul style="margin:0 0 8px;padding-left:18px;">${allowanceRows}</ul><p style="${PARA}">${escapeHtml(c.allowanceNote)}</p>` : ''}
     <p style="${SUBHEAD}">What&#39;s not included</p>
     ${list(d.outOfScope)}
 
     <!-- Fees -->
     <p style="${LABEL}">Your fees</p>
-    <p style="${SUBHEAD}">Package: ${escapeHtml(d.tierName)}</p>
+    <p style="${SUBHEAD}">Package: ${escapeHtml(d.tierName)}</p>${builtFor ? `
+    <p style="${PARA}">${builtFor}</p>` : ''}
     <table style="width:100%;border-collapse:collapse;">
       ${feeRows}
       <tr>
@@ -239,19 +265,23 @@ export function renderProposalDocumentHtml(d: ProposalDocumentData): string {
         <td style="padding:8px 0;font-size:14px;font-weight:700;color:#111827;text-align:right;white-space:nowrap;">${formatZAR(d.totalChargeZAR)}</td>
       </tr>
     </table>
-    <ul style="margin:8px 0 0;padding-left:18px;">${feesNotesFor(d.tierSlug ?? '').map((n) => `<li style="${LI}color:#6b7280;">${escapeHtml(n)}</li>`).join('')}</ul>
-    <p style="${PARA}margin-top:8px;"><strong style="color:#111827;">First payment due:</strong> ${dateZA(firstPayment, 'UTC')}</p>
+    <ul style="margin:8px 0 0;padding-left:18px;">${c.feeNotes.map((n) => `<li style="${LI}color:#6b7280;">${escapeHtml(n)}</li>`).join('')}</ul>
+    <p style="${PARA}margin-top:8px;">${
+      renewalStart
+        ? `Your new fee starts on <strong style="color:#111827;">${renewalStart}</strong>`
+        : `<strong style="color:#111827;">First payment due:</strong> ${dateZA(firstPayment, 'UTC')}`
+    }</p>
 
     <!-- Fee fairness -->
     <p style="${LABEL}">How your fee stays fair</p>
-    <p style="${PARA}">We review your engagement at least once a year, and quarterly where we agree it, against your rolling average over the last 3 to 12 months. One busy month won&#39;t move your price and a quiet one won&#39;t count against you. Any change applies from the next billing cycle and is never back-dated.</p>
+    <p style="${PARA}">${escapeHtml(c.feeStaysFair)}</p>
 
     <!-- Responsibilities -->
     <p style="${LABEL}">What each of us does</p>
     <p style="${SUBHEAD}">We&#39;ll</p>
-    ${list(responsibilitiesFor(d.tierSlug ?? '').ours)}
+    ${list(c.ours)}
     <p style="${SUBHEAD}">You&#39;ll</p>
-    ${list(responsibilitiesFor(d.tierSlug ?? '').yours)}
+    ${list(c.yours)}
 
     <!-- Full terms -->
     <p style="${LABEL}">${termsLabel}</p>

@@ -23,6 +23,8 @@ export interface ServiceFairUsage {
   unit: string;
   /** How the included allowance is framed against the client's bracket label. */
   allowance: string;
+  /** The wording under terms 2027.1; `allowance` stays for proposals sent before. */
+  allowance2027?: string;
   /** Package-specific allowance wording, keyed by tier slug; falls back to `allowance`. */
   allowanceByTier?: Record<string, string>;
 }
@@ -32,6 +34,10 @@ export interface ServiceFairUsage {
 // proposal page, signed PDF) the one neutral ALLOWANCE_CHANGE_NOTE stands in.
 export const ALLOWANCE_CHANGE_NOTE =
   "If your business grows beyond your band, we'll agree any change in fees with you at your review before it applies.";
+
+/** What counts as a transaction (decision 11, Zjak 2026-12-28; terms 2027.1). */
+export const TRANSACTION_MEANS =
+  'A transaction is a line on your business bank or card statement, or a purchase you pay for in cash that never goes through the bank.';
 
 // Keyed by service slug (services.slug in Supabase: accounting / bookkeeping / payroll).
 export const FAIR_USAGE: Record<string, ServiceFairUsage> = {
@@ -48,6 +54,8 @@ export const FAIR_USAGE: Record<string, ServiceFairUsage> = {
     // process in a month counts, whatever the package includes.
     allowance:
       'Your processing allowance is the transaction count in your selected bracket, measured per month: every bank line, invoice, supplier bill and journal we process.',
+    // Decision 11 (Zjak, 2026-12-28): bank and card lines and cash purchases only.
+    allowance2027: `${TRANSACTION_MEANS} Invoices, supplier bills and journals don't count.`,
   },
   payroll: {
     name: 'Payroll',

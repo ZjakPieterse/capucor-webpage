@@ -6,10 +6,13 @@ import { sendEmail, type DeliveryStatus } from '@/lib/email/sendEmail';
 import {
   SIGNED_CLIENT_EVENT,
   SIGNED_OWNER_EVENT,
+  SIGNED_PDF_MISSING_EVENT,
   buildSignedClientMessage,
   buildSignedOwnerMessage,
+  buildSignedPdfMissingMessage,
   signedClientIdempotencyKey,
   signedOwnerIdempotencyKey,
+  signedPdfMissingIdempotencyKey,
 } from '@/lib/email/messages.mjs';
 import {
   archiveSignedProposal,
@@ -264,6 +267,17 @@ export async function processProposalFulfilment(
           errorMessage: clientDelivery.errorMessage,
         });
         if (clientDelivery.deliveryStatus !== 'accepted') break;
+        if (!pdf.ok && process.env.OWNER_NOTIFICATION_EMAIL) {
+          // Zjak sends the copy by hand (B9). sendEmail records its own failures.
+          await sendEmail({
+            sourceType: 'proposal',
+            sourceId: proposal.id,
+            eventType: SIGNED_PDF_MISSING_EVENT,
+            idempotencyKey: signedPdfMissingIdempotencyKey(proposal.id),
+            adminClient: admin,
+            message: buildSignedPdfMissingMessage(proposal, process.env.OWNER_NOTIFICATION_EMAIL),
+          });
+        }
 
         const { error: sentAtError } = await admin
           .from('proposals')

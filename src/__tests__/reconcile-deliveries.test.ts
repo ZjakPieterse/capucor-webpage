@@ -347,11 +347,17 @@ describe('email retries', () => {
         : new Response(JSON.stringify({ id: 'email_1' }), { status: 200 }),
     );
     const log = vi.spyOn(console, 'log').mockImplementation(() => {});
-    const outcome = await reconcileOne(fakeDb(), due, config, new Date().toISOString());
+    const db = fakeDb();
+    const outcome = await reconcileOne(db, due, config, new Date().toISOString());
 
     expect(outcome).toBe('accepted');
     const sent = JSON.parse(fetchMock.mock.calls[1][1].body);
     expect(sent).not.toHaveProperty('attachments');
+    // One note asks Zjak to send the copy by hand (B9).
+    const queued = db.calls.filter((c) => c.args[0] === 'email_deliveries').map((c) => (c.args[1] as { body?: Row }).body);
+    expect(queued).toEqual([
+      expect.objectContaining({ event_type: 'proposal.signed_pdf_missing_owner', recipient: 'zjak@capucor.com', status: 'pending' }),
+    ]);
     expect(log.mock.calls.flat().join(' | ')).toBe(
       `proposal=${PROPOSAL_ID} pdf_attachment=missing code=pdf_fetch_timeout`,
     );

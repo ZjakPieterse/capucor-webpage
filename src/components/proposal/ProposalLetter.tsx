@@ -20,9 +20,23 @@ export interface LetterData {
   staffIssued: boolean;
   /** A renewal: the 1st the new fee starts ("1 March 2027"), or null when not known. */
   renewal: { startDate: string | null } | null;
+  /** A renewal built from parts (2026-12-29): the last day to sign, and whether it is payroll on its own. */
+  built?: { signBy: string; payrollOnly: boolean } | null;
 }
 
-export function letterParagraphs({ businessName, note, staffIssued, renewal }: LetterData): string[] {
+export function letterParagraphs({ businessName, note, staffIssued, renewal, built }: LetterData): string[] {
+  if (renewal && built) {
+    return [
+      `Thank you for being with us. This is your updated plan. If you sign by ${built.signBy}, it starts on ${renewal.startDate}. Until then, your current plan and fee stay as they are.`,
+      ...(built.payrollOnly
+        ? []
+        : [
+            `We now build each package from the parts a business uses, so you can see what you pay for. This one is built for ${businessName}.`,
+          ]),
+      'Want to change something? Reply to your proposal email and we’ll update it before you sign.',
+      'It takes about two minutes, and there’s nothing to pay today.',
+    ];
+  }
   if (renewal) {
     return [
       `Thank you for being with us. This is your updated plan${
@@ -71,6 +85,9 @@ export function ProposalLetter(props: LetterData) {
         <p className="mt-5 font-semibold sm:mt-[22px]">Zjak</p>
       </article>
 
+      {/* An existing client knows how we work (Zjak, 2026-12-29). */}
+      {props.renewal ? null : (
+      <>
       <h2 className="mb-3 mt-7 text-[13px] font-semibold text-muted-foreground">How we work</h2>
       <ul className="grid gap-3 sm:grid-cols-2">
         {HOWS.map((how, i) => {
@@ -88,6 +105,8 @@ export function ProposalLetter(props: LetterData) {
           );
         })}
       </ul>
+      </>
+      )}
     </>
   );
 }

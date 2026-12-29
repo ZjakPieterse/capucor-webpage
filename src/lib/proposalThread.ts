@@ -1,6 +1,6 @@
-import { PRICING_ADDONS } from '@/config/tiers';
+import { PRICING_ADDONS, type PricingAddon } from '@/config/tiers';
 import { parseAddonToken } from '@/lib/pricing';
-import { fixedAddonTokens, normaliseChosenAddons, type ProposalOption } from '@/lib/proposalOptions';
+import { fixedAddonTokens, isBuiltOption, normaliseChosenAddons, type ProposalOption } from '@/lib/proposalOptions';
 
 // The proposal steps (separate screens, Zjak 2026-12-12; the 2 Dec redesign's
 // thread before it): which screens a proposal has, where a link opens and what
@@ -30,9 +30,20 @@ export function extraToken(slug: string, quantity: number): string {
   return addon?.unit ? `${slug}:${quantity}` : slug;
 }
 
-/** The extras on offer for a package; none for a row sent before options. */
-export function extrasOffered(option: ProposalOption, locked = false) {
+/** An extra as the Extras screen shows it. */
+export type ExtraOffer = Pick<PricingAddon, 'slug' | 'name' | 'description' | 'unit'>;
+
+/** The extras on offer for a package; none for a row sent before options. A built package has its own list. */
+export function extrasOffered(option: ProposalOption, locked = false): ExtraOffer[] {
   if (locked) return [];
+  if (isBuiltOption(option)) {
+    return option.wording.extras.map(({ slug, name, description, max }) => ({
+      slug,
+      name,
+      description,
+      ...(max !== undefined && { unit: { singular: 'person', plural: 'people', max } }),
+    }));
+  }
   return CHOOSER_EXTRAS.filter((a) => typeof option.addon_prices[extraToken(a.slug, 1)] === 'number');
 }
 
@@ -104,12 +115,12 @@ export interface StepState {
 }
 
 /** The ticks in a ?x= list ("personal-tax:3,category-tracking"): offered extras only, counts in range. */
-export function ticksFromParam(param: string): Record<string, number> {
+export function ticksFromParam(param: string, extras: readonly ExtraOffer[] = CHOOSER_EXTRAS): Record<string, number> {
   const out: Record<string, number> = {};
   for (const token of param.split(',')) {
     if (!token) continue;
     const { slug, quantity } = parseAddonToken(token);
-    const addon = CHOOSER_EXTRAS.find((a) => a.slug === slug);
+    const addon = extras.find((a) => a.slug === slug);
     if (!addon) continue;
     const max = addon.unit?.max ?? 1;
     const n = Number.isFinite(quantity) ? Math.floor(quantity) : 1;
@@ -132,7 +143,9 @@ export function readStepState<T extends { option: ProposalOption; locked?: boole
   const fromUrl = params.get('pkg');
   const chosen = options.find((o) => o.option.tier_slug === fromUrl) ?? initialChoice(options);
   const x = params.get('x');
-  const ticks = x === null ? initialTicks(chosen?.option ?? null) : ticksFromParam(x);
+  // A built package offers its own extras (T3), so a reload keeps them and the total.
+  const offered = chosen && isBuiltOption(chosen.option) ? extrasOffered(chosen.option) : CHOOSER_EXTRAS;
+  const ticks = x === null ? initialTicks(chosen?.option ?? null) : ticksFromParam(x, offered);
   const steps = stepsFor(options, chosen);
   const asked = params.get('step') as ProposalStep | null;
   let step: ProposalStep = asked && steps.includes(asked) ? asked : 'welcome';

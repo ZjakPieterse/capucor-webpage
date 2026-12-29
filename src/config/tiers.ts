@@ -170,6 +170,8 @@ export const TIER_DISPLAY_NAMES: Record<string, string> = {
   pro: 'Pro',
   premium: 'Premium',
   'payroll-only': 'Payroll',
+  // Built from parts (packageParts.ts, BUILT_PACKAGE_TIER); Zjak, 2026-12-29.
+  custom: 'Finance Team Subscription',
 };
 
 // Payroll on its own, without monthly accounting (Zjak, 2026-10-18). Stored as

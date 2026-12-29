@@ -8,10 +8,12 @@ import {
   PAYROLL_ONLY_RESPONSIBILITIES_OURS,
   PAYROLL_ONLY_RESPONSIBILITIES_YOURS,
   PAYROLL_ONLY_TERMS,
-  PROPOSAL_TERMS,
+  // The 2026.6 text is what every proposal sent before 2027.1 signs, so it
+  // is locked here for good; 2027.1 is locked in terms-2027.test.ts.
+  TERMS_2026_6 as PROPOSAL_TERMS,
   RESPONSIBILITIES_OURS,
   RESPONSIBILITIES_YOURS,
-  TERMS_VERSION,
+  EARLIER_TERMS_VERSION as TERMS_VERSION,
 } from '@/config/proposalTerms';
 import { CORE_SERVICES } from '@/config/tiers';
 import { siteConfig } from '@/config/site';

@@ -19,13 +19,15 @@
 //   builder, PR 4): the call answers, any personal note, an existing client's
 //   current fee and engagement-letter reference, the review cadence, and the
 //   21-day validity.
+//   v9 (2026-12-29): renewals built from parts: the client's legal form and full
+//   legal name, how often staff are paid, and whether they must register for VAT.
 // The e-signature consent on /proposal/<token> is separate and unchanged.
 //
 // Add a new language code here when localised copy ships.
 
-export const CONSENT_VERSION = 'v8';
+export const CONSENT_VERSION = 'v9';
 // Shown as "Last updated" on /privacy. A fixed date, never new Date().
-export const PRIVACY_POLICY_UPDATED = '1 December 2026';
+export const PRIVACY_POLICY_UPDATED = '29 December 2026';
 export const CONSENT_LANGUAGE = 'en-ZA';
 
 // POPIA P4: maximum number of days within which we will respond to a verified

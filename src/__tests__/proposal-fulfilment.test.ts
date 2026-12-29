@@ -259,6 +259,12 @@ describe('processProposalFulfilment', () => {
     expect(client.message.html).toContain('/resources/onboarding-checklist');
     expect(admin.finishes[1]).toMatchObject({ p_stage: 'client_email', p_outcome: 'success' });
     expect(JSON.stringify(warn.mock.calls)).toContain('client_pdf_missing');
+    // Zjak is asked to send the copy by hand (B9).
+    expect(vi.mocked(sendEmail).mock.calls.map((c) => c[0].eventType)).toEqual([
+      'proposal.signed_client',
+      'proposal.signed_pdf_missing_owner',
+    ]);
+    expect(vi.mocked(sendEmail).mock.calls[1]![0].message.to).toBe('owner@capucor.com');
     warn.mockRestore();
   });
 
