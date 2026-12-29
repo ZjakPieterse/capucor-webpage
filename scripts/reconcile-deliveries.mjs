@@ -47,12 +47,15 @@ import {
   buildLeadOwnerEmail,
   signedClientIdempotencyKey,
   signedOwnerIdempotencyKey,
+  SIGNED_PDF_MISSING_EVENT,
+  buildSignedPdfMissingMessage,
+  signedPdfMissingIdempotencyKey,
 } from '../src/lib/email/messages.mjs';
 // Plain Node strips the types (Node 22.18+ and 24); still no `npm ci`. Both
 // files keep to relative imports and erasable TypeScript (see pricing.ts).
 import { addonsForTier, buildProposalLineItems } from '../src/lib/pricing.ts';
 import { tierDisplayName } from '../src/config/tiers.ts';
-import { createdEmailContent, createdEmailRowFields, parseOptions } from '../src/lib/proposalOptions.ts';
+import { createdEmailContent, createdEmailRowFields, readOptions } from '../src/lib/proposalOptions.ts';
 import { answeredBySibling, reminderStageForEvent } from '../src/lib/renewals.ts';
 
 export const MAX_ATTEMPTS = 6;
@@ -100,7 +103,10 @@ export const VOIDED_SOURCE_CODE = 'source_voided';
 // or voided while it was still retrying: closed without sending. A reminder
 // must never chase a client who has already answered.
 export const RENEWAL_CLOSED_CODE = 'renewal_closed';
-const CLOSED_CODES = new Set([RETIRED_EVENT_CODE, VOIDED_SOURCE_CODE, RENEWAL_CLOSED_CODE]);
+// The first "here's your proposal" email for a proposal that was signed,
+// expired, replaced or voided while it was still retrying (B8, 2026-12-29).
+export const PROPOSAL_CLOSED_CODE = 'proposal_closed';
+const CLOSED_CODES = new Set([RETIRED_EVENT_CODE, VOIDED_SOURCE_CODE, RENEWAL_CLOSED_CODE, PROPOSAL_CLOSED_CODE]);
 export const RETIRED_EVENTS = new Set(['proposal.sign_confirmation_client']);
 
 const AMBIGUOUS_CODES = new Set([
@@ -501,6 +507,35 @@ async function ensureFulfilmentDelivery(db, proposal, stage, ownerEmail) {
   );
 }
 
+/**
+ * The signed client email went out without its PDF: queue the note that asks
+ * Zjak to send the copy by hand (B9). The next run sends it. Never fails the
+ * client's email, which is already accepted.
+ */
+async function queuePdfMissingNote(db, proposalId, ownerEmail, log) {
+  if (!ownerEmail) return;
+  try {
+    await db.request('email_deliveries', {
+      method: 'POST',
+      params: { on_conflict: 'idempotency_key' },
+      body: {
+        id: crypto.randomUUID(),
+        source_type: 'proposal',
+        source_id: proposalId,
+        event_type: SIGNED_PDF_MISSING_EVENT,
+        recipient: String(ownerEmail).trim().toLowerCase(),
+        idempotency_key: signedPdfMissingIdempotencyKey(proposalId),
+        status: 'pending',
+        attempt_count: 0,
+        next_attempt_at: new Date().toISOString(),
+      },
+      prefer: 'resolution=ignore-duplicates,return=representation',
+    });
+  } catch (error) {
+    log(`::warning::proposal=${proposalId} signed email went without its PDF and the note to the owner was not queued: ${truncate(error instanceof Error ? error.message : 'unknown error')}`);
+  }
+}
+
 async function claimFulfilmentStage(db, proposalId) {
   const leaseToken = crypto.randomUUID();
   const rows = await db.rpc('claim_proposal_fulfilment_stage', {
@@ -850,10 +885,30 @@ async function buildProposalMessage(row, db, marketingUrl, options = {}) {
     row.event_type === 'proposal.created_client' ||
     row.event_type === 'proposal.created_owner'
   ) {
+    if (
+      row.event_type === 'proposal.created_client' &&
+      !(
+        (proposal.status === 'sent' || proposal.status === 'viewed') &&
+        (!proposal.expires_at || new Date(proposal.expires_at).getTime() > Date.now())
+      )
+    ) {
+      throw new PermanentDeliveryError(
+        PROPOSAL_CLOSED_CODE,
+        'The proposal is no longer open; the first email is not sent.',
+      );
+    }
     // An options proposal (PR 3) rebuilds from its frozen snapshot, exactly as
-    // the Worker's first send did, even after the row is signed; an older row
-    // re-prices its stored selection as before.
-    const snapshot = parseOptions(proposal.options);
+    // the Worker's first send did; an older row re-prices its stored selection
+    // as before. A package built from parts that does not read back in full is
+    // never re-priced as another package (B2).
+    const stored = readOptions(proposal.options, proposal.tier_slug, proposal.kind);
+    if (stored.kind === 'damaged') {
+      throw new PermanentDeliveryError(
+        'options_damaged',
+        'The stored package could not be read; the email is not sent.',
+      );
+    }
+    const snapshot = stored.kind === 'ok' ? stored.options : null;
     // Staff-issued wording, note and start date (PR 4) come from the row.
     const rowFields = createdEmailRowFields(proposal);
     const common = snapshot
@@ -941,6 +996,10 @@ async function buildProposalMessage(row, db, marketingUrl, options = {}) {
       );
     }
     return buildRenewalReminderMessage(reminderStage, proposal, proposalUrl);
+  }
+
+  if (row.event_type === SIGNED_PDF_MISSING_EVENT) {
+    return buildSignedPdfMissingMessage(proposal, row.recipient);
   }
 
   if (
@@ -1196,6 +1255,7 @@ export async function reconcileOne(db, row, config, dueAt) {
     return CLOSED_CODES.has(code) ? 'retired' : 'permanently_failed';
   }
 
+  let sentWithoutPdf = claimed.row.event_type === SIGNED_CLIENT_EVENT && !message.attachments;
   let provider = await sendToResend(
     config.resendApiKey,
     message,
@@ -1220,6 +1280,7 @@ export async function reconcileOne(db, row, config, dueAt) {
           claimed.row.idempotency_key,
         )
       : { ...provider, retryable: true };
+    if (message.attachments && provider.ok) sentWithoutPdf = true;
   }
   if (provider.ok) {
     const acceptedAt = new Date().toISOString();
@@ -1246,6 +1307,9 @@ export async function reconcileOne(db, row, config, dueAt) {
         },
         body: { signed_email_sent_at: acceptedAt },
       });
+      if (sentWithoutPdf) {
+        await queuePdfMissingNote(db, claimed.row.source_id, config.ownerEmail, config.log ?? console.log);
+      }
     }
     await syncFulfilment(db, claimed.row);
     return 'accepted';

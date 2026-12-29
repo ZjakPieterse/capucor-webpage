@@ -40,11 +40,15 @@ import { PAYROLL } from '@/config/servicePages';
 import { cumulativeInclusions } from '@/lib/schedule';
 import { CATCHUP_FREE_MONTHS } from '@/config/serviceScope';
 import {
+  EARLIER_TERMS_VERSION,
   FEES_NOTES,
   PAYROLL_ONLY_TERMS,
   feesNotesFor,
   proposalTermsFor,
+  PAYROLL_TERMS,
   PROPOSAL_TERMS,
+  TERMS_2026_6,
+  TERMS_VERSION,
   RESPONSIBILITIES_OURS,
   RESPONSIBILITIES_YOURS,
   responsibilitiesFor,
@@ -485,10 +489,15 @@ describe('all-in prices and display (pricing model: not VAT-registered; review a
 
 describe('catch-up (pricing figures 4)', () => {
   it('the proposal terms promise the same number of free months as the config', () => {
+    // 2026.6 counts back from acceptance, 2027.1 from the start of the plan.
     const phrase = `${CATCHUP_FREE_MONTHS} months before you accept`;
     expect(CATCHUP_FREE_MONTHS).toBe(3);
     expect(FEES_NOTES.some((n) => n.includes(phrase))).toBe(true);
-    expect(JSON.stringify(PROPOSAL_TERMS)).toContain(phrase);
+    expect(JSON.stringify(TERMS_2026_6)).toContain(phrase);
+    const now = `${CATCHUP_FREE_MONTHS} months before your plan starts`;
+    expect(JSON.stringify(PROPOSAL_TERMS)).toContain(now);
+    expect(JSON.stringify(PROPOSAL_TERMS)).not.toContain(phrase);
+    expect(feesNotesFor('pro', TERMS_VERSION).some((n) => n.includes(now))).toBe(true);
   });
 });
 
@@ -591,18 +600,19 @@ describe('payroll-only package (2026-10-18)', () => {
 describe('payroll-only fee note and terms (#163 follow-up)', () => {
   it('payroll-only drops the "first close" note; the accounting packages keep it unchanged', () => {
     for (const slug of ['basic', 'pro', 'premium']) {
-      expect(feesNotesFor(slug)).toBe(FEES_NOTES);
+      expect(feesNotesFor(slug, EARLIER_TERMS_VERSION)).toBe(FEES_NOTES);
     }
     expect(FEES_NOTES[0]).toBe('Billed monthly in advance. Your first close runs in the following new month.');
-    const payroll = feesNotesFor(PAYROLL_ONLY_TIER);
+    const payroll = feesNotesFor(PAYROLL_ONLY_TIER, EARLIER_TERMS_VERSION);
     expect(payroll.join(' ')).not.toMatch(/close/);
     expect(payroll[0]).toMatch(/^Billed monthly in advance\./);
     expect(payroll.slice(1)).toEqual(FEES_NOTES.slice(1));
   });
 
-  it('only payroll-only terms carry the payroll block; the accounting terms are unchanged', () => {
-    expect(proposalTermsFor('pro')).toBe(PROPOSAL_TERMS);
-    expect(proposalTermsFor(PAYROLL_ONLY_TIER)).toEqual([PAYROLL_ONLY_TERMS, ...PROPOSAL_TERMS]);
+  it('2026.6: only payroll-only terms carry the payroll block', () => {
+    const version = EARLIER_TERMS_VERSION;
+    expect(proposalTermsFor({ tierSlug: 'pro', hasPayroll: true, version })).toBe(TERMS_2026_6);
+    expect(proposalTermsFor({ tierSlug: PAYROLL_ONLY_TIER, hasPayroll: true, version })).toEqual([PAYROLL_ONLY_TERMS, ...TERMS_2026_6]);
     // The firm-wide terms name SimplePay among the systems we access (2026-10-26),
     // but the payroll block itself stays out of them.
     expect(PROPOSAL_TERMS.map((b) => b.id)).not.toContain(PAYROLL_ONLY_TERMS.id);
@@ -636,15 +646,18 @@ describe('firm-wide shared terms (2026-10-26)', () => {
   const block = (id: string) => PROPOSAL_TERMS.find((b) => b.id === id)!.paragraphs.join(' ');
 
   it('every package signs the same shared blocks', () => {
-    expect(proposalTermsFor(PAYROLL_ONLY_TIER).slice(1)).toEqual(PROPOSAL_TERMS);
-    for (const slug of ['basic', 'pro', 'premium']) {
-      expect(proposalTermsFor(slug)).toBe(PROPOSAL_TERMS);
+    // 2027.1: the payroll block joins them for every client with payroll.
+    for (const tierSlug of ['basic', 'pro', 'premium', PAYROLL_ONLY_TIER]) {
+      expect(proposalTermsFor({ tierSlug, hasPayroll: false, version: TERMS_VERSION })).toBe(PROPOSAL_TERMS);
+      const withPayroll = proposalTermsFor({ tierSlug, hasPayroll: true, version: TERMS_VERSION });
+      expect(withPayroll.filter((b) => b !== PAYROLL_TERMS)).toEqual(PROPOSAL_TERMS);
+      expect(withPayroll).toContain(PAYROLL_TERMS);
     }
   });
 
   it('fair usage, records and scope cover payroll as well as accounting', () => {
     expect(block('fair-usage')).toContain(
-      'Each service in your schedule has an allowance tied to the bracket you chose for it, such as your annual turnover, the transactions we process each month or the number of employees on your payroll. Work within those allowances is covered by your monthly fee.',
+      'Each service in your schedule has an allowance, such as your annual turnover, your monthly transactions or the number of employees on your payroll. Work within those allowances is covered by your monthly fee.',
     );
     expect(block('ownership')).toContain(
       'What we produce for you, such as financial statements, returns, payslips and reports, is yours to use in your business.',

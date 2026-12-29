@@ -30,7 +30,7 @@ vi.mock('@/lib/email/sendEmail', () => ({
 
 import { checkRateLimit } from '@/lib/rate-limit';
 import { createSupabaseAdminClient } from '@/lib/supabase/admin';
-import { TERMS_VERSION } from '@/config/proposalTerms';
+import { EARLIER_TERMS_VERSION } from '@/config/proposalTerms';
 import { POST } from '@/app/api/proposals/sign/route';
 import { boundPartyName } from '@/lib/proposal/boundPartyName';
 
@@ -147,11 +147,11 @@ describe('POST /api/proposals/sign (one step)', () => {
     expect(rpcArgs()).toMatchObject({ p_tier_slug: 'pro', p_addons: ['dext'] });
   });
 
-  it('binds the business named in the proposal and records the terms version', async () => {
+  it('binds the business named in the proposal and records the terms it was sent with', async () => {
     await sign();
     expect(rpcArgs()).toMatchObject({
       p_client_legal_name: 'Pat Trading Co',
-      p_terms_version: TERMS_VERSION,
+      p_terms_version: EARLIER_TERMS_VERSION,
     });
   });
 

@@ -14,7 +14,10 @@ import {
 } from '@/config/tiers';
 import { PAYROLL } from '@/config/servicePages';
 import { formatBandLabel, notVatRegistered } from '@/lib/pricing';
+import { EARLIER_TERMS_VERSION, termsEdition } from '@/config/proposalTerms';
+import { PLAN_REVIEW_ALLOWANCE_NOTE } from '@/lib/builtPackageWording';
 import {
+  ALLOWANCE_CHANGE_NOTE,
   FAIR_USAGE,
   ALWAYS_OUT_OF_SCOPE,
   SERVICE_OUT_OF_SCOPE,
@@ -102,7 +105,11 @@ export function cumulativeInclusions(
  * service-specific exclusions for what they did pick, then the always-excluded
  * master list. Order goes from most selection-specific to most general.
  */
-export function outOfScopeItems(selectedServices: string[], allServices: Service[]): string[] {
+export function outOfScopeItems(
+  selectedServices: string[],
+  allServices: Service[],
+  termsVersion?: string | null,
+): string[] {
   const sel = new Set(selectedServices);
   const items: string[] = [];
 
@@ -112,9 +119,19 @@ export function outOfScopeItems(selectedServices: string[], allServices: Service
   for (const slug of selectedServices) {
     for (const x of SERVICE_OUT_OF_SCOPE[slug] ?? []) items.push(x);
   }
-  items.push(...ALWAYS_OUT_OF_SCOPE);
+  // Since 2027.1 the free months count back from the start of the plan.
+  items.push(
+    ...(termsEdition(termsVersion) === EARLIER_TERMS_VERSION
+      ? ALWAYS_OUT_OF_SCOPE
+      : ALWAYS_OUT_OF_SCOPE.map((x) => x.replace('before you accept the proposal', 'before your plan starts'))),
+  );
 
   return [...new Set(items)];
+}
+
+/** The note under the allowances, in the wording of the terms the proposal was sent with. */
+export function allowanceNoteFor(termsVersion?: string | null): string {
+  return termsEdition(termsVersion) === EARLIER_TERMS_VERSION ? ALLOWANCE_CHANGE_NOTE : PLAN_REVIEW_ALLOWANCE_NOTE;
 }
 
 export interface FairUsageLine extends ServiceFairUsage {
@@ -134,7 +151,9 @@ export function buildFairUsage(
   selectedBrackets: Record<string, BracketValue>,
   brackets: Pick<Bracket, 'service_slug' | 'ordinal' | 'label'>[],
   tierSlug?: string,
+  termsVersion?: string | null,
 ): FairUsageLine[] {
+  const earlier = termsEdition(termsVersion) === EARLIER_TERMS_VERSION;
   const lines: FairUsageLine[] = [];
   for (const slug of selectedServices) {
     const fu = FAIR_USAGE[slug];
@@ -147,7 +166,7 @@ export function buildFairUsage(
         brackets.find((b) => b.service_slug === slug && b.ordinal === sel)?.label ?? null,
       );
     }
-    const allowance = (tierSlug && fu.allowanceByTier?.[tierSlug]) || fu.allowance;
+    const allowance = (!earlier && fu.allowance2027) || (tierSlug && fu.allowanceByTier?.[tierSlug]) || fu.allowance;
     lines.push({ slug, bracketLabel, ...fu, allowance });
   }
   return lines;

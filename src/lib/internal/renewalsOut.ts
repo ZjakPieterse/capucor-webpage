@@ -3,7 +3,7 @@
 // renewal proposals (kind 'review') and their reminder email records.
 //
 // Shown: renewals still open; expired renewals nobody has replaced ("No
-// response — pause from <date>", Zjak pauses by hand); renewals signed in the
+// response: phone", Zjak 2026-12-29: no pause date this round); renewals signed in the
 // last 30 days. The flag clears on its own when a fresh renewal goes to the
 // same client (legacy: the same engagement-letter reference; a signed plan:
 // the same plan it replaces) or the client signs. A withdrawn renewal
@@ -18,7 +18,6 @@ import {
   REMINDER_DAYS,
   REMINDER_EVENTS,
   answeredBySibling,
-  pauseFromDate,
   renewalChainKey, reminderStageForEvent, renewalDay, type ReminderStage } from '@/lib/renewals';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -45,7 +44,7 @@ export type ReminderRecord = { source_id: string; event_type: string; status: st
 
 export type RenewalState =
   | { kind: 'open'; opened: boolean; day: number }
-  | { kind: 'no_response'; pauseFrom: string | null }
+  | { kind: 'no_response' }
   | { kind: 'signed'; signedAt: string };
 
 export type RenewalOut = {
@@ -96,7 +95,7 @@ export function buildRenewalsOut(rows: RenewalRow[], records: ReminderRecord[], 
     } else if (isExpired(r)) {
       const replaced = (latestLive.get(chainKey(r)) ?? 0) > new Date(r.sent_at).getTime();
       const recent = !r.expires_at || t - new Date(r.expires_at).getTime() <= NO_RESPONSE_SHOWN_DAYS * DAY_MS;
-      if (!replaced && recent) state = { kind: 'no_response', pauseFrom: pauseFromDate(r.effective_from, r.expires_at) };
+      if (!replaced && recent) state = { kind: 'no_response' };
     }
     if (!state) continue;
     const reminders = (byProposal.get(r.id) ?? []).sort((a, b) => REMINDER_DAYS[a.stage] - REMINDER_DAYS[b.stage]);

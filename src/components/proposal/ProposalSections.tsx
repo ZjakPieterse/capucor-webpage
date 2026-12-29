@@ -1,8 +1,7 @@
 import { Check, X } from 'lucide-react';
 import { ProposalLogo } from '@/components/proposal/ProposalLogo';
-import type { FairUsageLine } from '@/lib/schedule';
-import { feesNotesFor, type TermsBlock } from '@/config/proposalTerms';
-import { ALLOWANCE_CHANGE_NOTE } from '@/config/serviceScope';
+import type { AllowanceRow } from '@/lib/proposalContent';
+import type { TermsBlock } from '@/config/proposalTerms';
 import { cn } from '@/lib/utils';
 
 // Building blocks for the proposal document: plain components with no state,
@@ -66,6 +65,7 @@ export function DocumentHeader({
   sentAt,
   expiresAt,
   version,
+  built = null,
 }: {
   businessName: string;
   firstName: string;
@@ -75,9 +75,17 @@ export function DocumentHeader({
   sentAt: string | null;
   expiresAt: string | null;
   version: number;
+  /** A package built from parts leads with its name, "Built for" and what it was priced on. */
+  built?: { chips: string[]; builtFor: boolean; legalName: string } | null;
 }) {
   const facts = [
-    tierName ? { label: 'Package', value: tierName } : null,
+    built
+      ? !built.builtFor || built.legalName !== businessName
+        ? { label: 'Client', value: built.legalName }
+        : null
+      : tierName
+        ? { label: 'Package', value: tierName }
+        : null,
     sentAt ? { label: 'Prepared', value: dateZA(sentAt) } : null,
     expiresAt ? { label: 'Valid until', value: dateZA(expiresAt) } : null,
   ].filter((f): f is { label: string; value: string } => f !== null);
@@ -98,9 +106,21 @@ export function DocumentHeader({
 
       <p className="mt-9 text-[13px] font-medium text-muted-foreground sm:mt-11">Proposal &amp; engagement for</p>
       <p className="mt-1.5 text-[26px] font-semibold leading-tight tracking-tight text-[#00175f] sm:text-[32px]">
-        {businessName}
+        {built ? tierName : businessName}
       </p>
-      <p className="mt-2 text-sm text-muted-foreground">
+      {built && (
+        <>
+          {built.builtFor && <p className="mt-1.5 text-base font-medium text-foreground">Built for {businessName}</p>}
+          <ul className="mt-4 flex flex-wrap gap-2">
+            {built.chips.map((chip) => (
+              <li key={chip} className="rounded-full border border-border bg-card px-3 py-1 text-[13px] text-muted-foreground">
+                {chip}
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      <p className={cn('text-sm text-muted-foreground', built ? 'mt-4' : 'mt-2')}>
         Prepared for {firstName} {lastName}, by Capucor Business Solutions
       </p>
 
@@ -121,10 +141,12 @@ export function DocumentHeader({
 export function ScheduleOfServices({
   inclusions,
   fairUsage,
+  allowanceNote,
   outOfScope,
 }: {
   inclusions: string[];
-  fairUsage: FairUsageLine[];
+  fairUsage: AllowanceRow[];
+  allowanceNote: string;
   outOfScope: string[];
 }) {
   return (
@@ -157,7 +179,7 @@ export function ScheduleOfServices({
               </li>
             ))}
           </ul>
-          <p className="mt-3 text-[13px] leading-relaxed text-muted-foreground">{ALLOWANCE_CHANGE_NOTE}</p>
+          <p className="mt-3 text-[13px] leading-relaxed text-muted-foreground">{allowanceNote}</p>
         </>
       )}
 
@@ -180,24 +202,18 @@ export function ScheduleOfServices({
   );
 }
 
-export function FeesNotes({ tierSlug }: { tierSlug: string }) {
+export function FeesNotes({ notes }: { notes: string[] }) {
   return (
     <ul className="doc-notes">
-      {feesNotesFor(tierSlug).map((n) => (
+      {notes.map((n) => (
         <li key={n}>{n}</li>
       ))}
     </ul>
   );
 }
 
-export function FeeChangesSection() {
-  return (
-    <p className="doc-body">
-      We review your engagement at least once a year, and quarterly where we agree it, against your
-      rolling average over the last 3 to 12 months. One busy month won&apos;t move your price and a quiet one won&apos;t count against you.
-      Any change applies from the next billing cycle and is never back-dated.
-    </p>
-  );
+export function FeeChangesSection({ text }: { text: string }) {
+  return <p className="doc-body">{text}</p>;
 }
 
 export function ResponsibilitiesSection({ ours, yours }: { ours: string[]; yours: string[] }) {

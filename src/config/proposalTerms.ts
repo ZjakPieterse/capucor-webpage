@@ -9,7 +9,8 @@
  * docs/voice-and-copy.md.
  */
 
-import { PAYROLL_ONLY_TIER } from '@/config/tiers';
+// ⚠️ Relative import with `.ts`: the retry runner reaches this file under plain Node.
+import { PAYROLL_ONLY_TIER } from './tiers.ts';
 
 /**
  * Version label of the engagement terms. Bump it on any change to the clause
@@ -22,7 +23,35 @@ import { PAYROLL_ONLY_TIER } from '@/config/tiers';
 // decision items 19 and 21, PR 5).
 // 2026.6 (Zjak, 2026-12-03): fair usage names "the transactions we process each
 // month", in step with the calculator's processing wording.
-export const TERMS_VERSION = '2026.6';
+// 2027.1 (Zjak, 2026-12-29): packages built from parts. The plan review can
+// lower a fee, a transaction is a bank or card line or a cash purchase, the
+// yearly review's limits, catch-up work in its own block, payment before
+// once-off work, and how payroll works for every client with payroll.
+export const TERMS_VERSION = '2027.1';
+
+/**
+ * The terms of a proposal that carries no version of its own: everything sent
+ * before 2027.1. A proposal is signed, shown and printed under the terms it
+ * was sent with (ProposalOption.terms_version), so this text stays.
+ */
+export const EARLIER_TERMS_VERSION = '2026.6';
+
+/** The texts we still hold. A version before 2026.6 reads the 2026.6 text, with a note on the PDF. */
+export type TermsEdition = typeof TERMS_VERSION | typeof EARLIER_TERMS_VERSION;
+
+/** True for a version whose text this code still holds. */
+export function holdsTerms(version: unknown): version is TermsEdition {
+  return version === TERMS_VERSION || version === EARLIER_TERMS_VERSION;
+}
+
+export function termsEdition(version: string | null | undefined): TermsEdition {
+  return version === TERMS_VERSION ? TERMS_VERSION : EARLIER_TERMS_VERSION;
+}
+
+/** Where a client reads a version in full. */
+export function termsPath(version: string | null | undefined): string {
+  return termsEdition(version) === TERMS_VERSION ? '/terms/engagement' : '/terms/engagement/2026-6';
+}
 
 /** The contracting entity, named on the terms page and the signed PDF (Zjak, 2026-10-26). */
 export const CAPUCOR_LEGAL = {
@@ -41,7 +70,7 @@ export interface TermsBlock {
 }
 
 // The service lines every package shares, accounting or payroll only.
-const SERVICE_STANDARD_LINES: string[] = [
+export const SERVICE_STANDARD_LINES: string[] = [
   // team@ is the client-facing address everywhere (Zjak, 2026-10-26).
   'Reply to your emails to team@capucor.com within 2 business days (we work Monday to Friday, 08:00 to 17:00), and set up a call by appointment when a question needs one.',
   // Zjak, 2026-10-18: the 2-business-day and Premium same-day reply times are
@@ -50,7 +79,7 @@ const SERVICE_STANDARD_LINES: string[] = [
   'Act with reasonable care and skill, in line with the SAICA code we work under.',
 ];
 
-const ACCURATE_INFORMATION = 'Make sure the information you give us is complete and accurate, and tell us when things change.';
+export const ACCURATE_INFORMATION = 'Make sure the information you give us is complete and accurate, and tell us when things change.';
 
 /** What Capucor does. */
 export const RESPONSIBILITIES_OURS: string[] = [
@@ -111,7 +140,7 @@ export function responsibilitiesFor(tierSlug: string): { ours: string[]; yours: 
  * 2026-10-26), so these blocks carry the parties, payment, mandate, AFS,
  * POPIA, records, disputes and notices. One firm-wide text for every client.
  */
-export const PROPOSAL_TERMS: TermsBlock[] = [
+export const TERMS_2026_6: TermsBlock[] = [
   {
     id: 'parties',
     heading: 'Who this agreement is between',
@@ -281,11 +310,114 @@ export const PROPOSAL_TERMS: TermsBlock[] = [
   },
 ];
 
+/** The plan review wording of 2027.1, also shown as "How your fee stays fair". */
+const PLAN_REVIEW_2027_1 =
+  'We review your plan at least once a year, and quarterly where we agree it. This plan review looks at your fee. It is separate from the business review in your package, which looks at your numbers. We compare your fee and allowances with your rolling average over the last 3 to 12 months, so one busy month does not move your price and a quiet one is not held against you. Your fee can go down as well as up. Any change applies from the next billing cycle and is never back-dated.';
+
+const HOW_YOUR_FEE_STAYS_FAIR: Record<TermsEdition, string> = {
+  '2026.6':
+    "We review your engagement at least once a year, and quarterly where we agree it, against your rolling average over the last 3 to 12 months. One busy month won't move your price and a quiet one won't count against you. Any change applies from the next billing cycle and is never back-dated.",
+  '2027.1': PLAN_REVIEW_2027_1,
+};
+
+export function feeStaysFairText(version: string | null | undefined): string {
+  return HOW_YOUR_FEE_STAYS_FAIR[termsEdition(version)];
+}
+
+const earlier = (id: string): string[] => TERMS_2026_6.find((b) => b.id === id)!.paragraphs;
+
+/** What 2027.1 changes, by block id (approved by Zjak, 2026-12-29). Every other block is the 2026.6 text. */
+const CHANGED_2027_1: Record<string, TermsBlock[]> = {
+  parties: [
+    {
+      id: 'parties',
+      heading: 'Who this agreement is between',
+      paragraphs: [
+        ...earlier('parties').slice(0, 2),
+        `${earlier('parties')[2]} If you are already our client, this check does not apply and we accept when you sign.`,
+      ],
+    },
+  ],
+  'period-review': [
+    {
+      id: 'period-review',
+      heading: 'Period of engagement and plan review',
+      paragraphs: [
+        earlier('period-review')[0]!,
+        'If this proposal updates a plan you already have with us, its services and fee start on the date shown in the proposal. Until then your current plan continues.',
+        PLAN_REVIEW_2027_1,
+        earlier('period-review')[2]!,
+      ],
+    },
+  ],
+  'fair-usage': [
+    {
+      id: 'fair-usage',
+      heading: 'Fair usage and what falls outside it',
+      paragraphs: [
+        'Each service in your schedule has an allowance, such as your annual turnover, your monthly transactions or the number of employees on your payroll. Work within those allowances is covered by your monthly fee.',
+        'A transaction is a line on your business bank or card statement, or a purchase you pay for in cash that never goes through the bank. Invoices, supplier bills and journals do not count as transactions.',
+        "If you go beyond an allowance, we don't charge you for a single busy month. We look at it at your plan review and agree any change with you. The limits for a yearly business review, below, work differently.",
+        'A yearly business review is for businesses with annual turnover up to R2.5 million that are not registered for VAT and do not have to be. You must register once your taxable sales pass the legal limit in any 12 months (R2.3 million at the date of these terms), or once a signed contract means they will. Tell us straight away if your annual turnover passes R2.5 million, or if you pass the VAT limit, expect to, or register. We then send you an updated proposal with a quarterly review, and VAT returns if you are registered or have to be. The new fee applies once you accept it.',
+      ],
+    },
+    {
+      id: 'catch-up',
+      heading: 'Catch-up work',
+      paragraphs: [
+        'Work for the 3 months before your plan starts is included free of charge, provided it would have been in scope for those months.',
+        'Anything older is out of scope and treated as catch-up work. Each older month of bookkeeping costs 75% of our normal fee for books updated every month, for the number of transactions in that month. We tell you how many months there are and what they cost, and start once you accept in writing. We quote any other older work, such as payroll, tax returns and annual financial statements, separately.',
+        'If you are a new client, you pay half before we start and half when the catch-up is done. If you are already a client, you pay for it before we start.',
+        'If you end this agreement before you have paid for the catch-up in full, we keep what you have paid for it and write off the rest. If you have already paid for it in full, we finish the work and there is no refund, as long as you give us what we need for it. If you signed as an individual and cancel within 7 days, you get a full refund instead.',
+      ],
+    },
+  ],
+  changes: [
+    {
+      id: 'changes',
+      heading: 'Changes to your services',
+      paragraphs: [
+        earlier('changes')[0]!,
+        'Work that is not in your schedule, such as once-off requests, is out of scope. We quote it first, and start once you have accepted the quote in writing and paid for it. If a SARS deadline is too close for that, we agree with you in writing how to go ahead. Catch-up work has its own payment rule, set out under Catch-up work.',
+      ],
+    },
+  ],
+};
+
+/** The current terms (2027.1), without the payroll block. */
+export const PROPOSAL_TERMS: TermsBlock[] = TERMS_2026_6.flatMap((b) => CHANGED_2027_1[b.id] ?? [b]);
+
+/** How payroll works, for every client with payroll (2027.1). */
+export const PAYROLL_TERMS: TermsBlock = {
+  id: 'payroll',
+  heading: 'How your payroll works',
+  paragraphs: [
+    'We run your payroll in SimplePay for every pay day in your schedule: every month, every two weeks, every week or a mix. We give you payslips for every pay run, file your PAYE and UIF, and SDL if it applies to you, on the EMP201 every month, submit your monthly UIF employee declaration, do your EMP501 reconciliations and IRP5 certificates, and look after your COIDA annual compliance.',
+    "Monthly pay. Send us your changes by 17:00, two business days before pay day. If we don't hear from you by then, we run payroll on last month's information. Changes that reach us later normally go into the next month's run.",
+    'Weekly and fortnightly pay. We agree the cut-off for your hours with you separately.',
+    'Before pay day we send you the payslips and the payrun report. You pay your employees, and your PAYE and UIF (and SDL if it applies to you) to SARS, yourself. We make no payments for you and hold no access to your bank account for salaries.',
+    'The EMP201 for a month covers every pay run with a pay date in that month.',
+    'We act for you, the employer. If one of your employees contacts us about their pay, we refer them to you.',
+    'Employer registrations, employment contracts and CCMA or labour disputes are not part of payroll.',
+  ],
+};
+
 /** Blocks shown in full on the proposal itself; the rest sit behind the link. */
 // 'payroll-only' is only in the payroll-only package's terms (proposalTermsFor).
 // 'payment' has its own box on the proposal page. 'liability' must stay inline
 // so the limit is drawn to the client's attention before signing (CPA s49).
-export const INLINE_TERM_IDS = ['parties', 'payroll-only', 'period-review', 'changes', 'scope-limits', 'liability'] as const;
+// 'catch-up' and 'payroll' (2027.1): the client reads what happens to money paid
+// for catch-up work, and how payroll works, before signing.
+export const INLINE_TERM_IDS = [
+  'parties',
+  'payroll-only',
+  'period-review',
+  'catch-up',
+  'changes',
+  'payroll',
+  'scope-limits',
+  'liability',
+] as const;
 
 // Payroll-only fee footnotes: there is no month-end close, and the first run
 // depends on when SimplePay is set up. The other notes are shared.
@@ -294,15 +426,16 @@ export const PAYROLL_ONLY_FEES_NOTES: string[] = [
   ...FEES_NOTES.slice(1),
 ];
 
-/** Fee footnotes for a proposal's package. */
-export function feesNotesFor(tierSlug: string): string[] {
-  return tierSlug === PAYROLL_ONLY_TIER ? PAYROLL_ONLY_FEES_NOTES : FEES_NOTES;
+/** Fee footnotes for one of today's packages. */
+export function feesNotesFor(tierSlug: string, version: string | null | undefined): string[] {
+  const notes = tierSlug === PAYROLL_ONLY_TIER ? PAYROLL_ONLY_FEES_NOTES : FEES_NOTES;
+  if (termsEdition(version) === EARLIER_TERMS_VERSION) return notes;
+  return notes.map((n) => n.replace('before you accept this proposal', 'before your plan starts'));
 }
 
 /**
- * How payroll on its own works, from the monthly salaries playbook. Shown on
- * /terms/engagement and in the payroll-only proposal document only, so the
- * accounting packages' terms are unchanged.
+ * How payroll on its own works, in terms 2026.6 and before: shown to
+ * payroll-only clients only. 2027.1 has PAYROLL_TERMS for everyone with payroll.
  */
 export const PAYROLL_ONLY_TERMS: TermsBlock = {
   id: 'payroll-only',
@@ -316,7 +449,15 @@ export const PAYROLL_ONLY_TERMS: TermsBlock = {
   ],
 };
 
-/** Full terms for a proposal's package: payroll-only adds how payroll works. */
-export function proposalTermsFor(tierSlug: string): TermsBlock[] {
-  return tierSlug === PAYROLL_ONLY_TIER ? [PAYROLL_ONLY_TERMS, ...PROPOSAL_TERMS] : PROPOSAL_TERMS;
+/** The full terms of a proposal, in the version it was sent with. */
+export function proposalTermsFor(p: {
+  tierSlug: string;
+  hasPayroll: boolean;
+  version: string | null | undefined;
+}): TermsBlock[] {
+  if (termsEdition(p.version) === EARLIER_TERMS_VERSION) {
+    return p.tierSlug === PAYROLL_ONLY_TIER ? [PAYROLL_ONLY_TERMS, ...TERMS_2026_6] : TERMS_2026_6;
+  }
+  if (!p.hasPayroll) return PROPOSAL_TERMS;
+  return PROPOSAL_TERMS.flatMap((b) => (b.id === 'changes' ? [b, PAYROLL_TERMS] : [b]));
 }

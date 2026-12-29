@@ -1,14 +1,10 @@
 import { tierDisplayName } from '@/config/tiers';
-import { longDay } from '@/lib/renewals';
+import { dayMonth } from '@/lib/renewals';
 import { formatZAR } from '@/lib/utils';
 import type { RenewalOut } from '@/lib/internal/renewalsOut';
 
 // en-GB: "5 Feb" (en-ZA pads the day: "05 Feb").
 const shortDate = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', timeZone: 'Africa/Johannesburg' });
-const shortDay = (day: string) =>
-  new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }).format(
-    new Date(`${day.slice(0, 10)}T00:00:00Z`),
-  );
 
 const STAGE_LABEL = { day7: 'Day 7', day14: 'Day 14' } as const;
 
@@ -73,18 +69,18 @@ export function RenewalsTable({ renewals, error }: { renewals: RenewalOut[]; err
                   </td>
                   <td className="px-3 py-2">
                     {state.kind === 'no_response' ? (
-                      <span
-                        className="rounded-full border border-amber-500/40 bg-amber-500/10 px-2 py-0.5 text-xs font-medium whitespace-nowrap text-amber-800 dark:text-amber-300"
-                        title={state.pauseFrom ? `Work may be paused from ${longDay(state.pauseFrom)}` : undefined}
-                      >
-                        No response — pause from {state.pauseFrom ? shortDay(state.pauseFrom) : '—'}
+                      <span className="rounded-full border border-amber-500/40 bg-amber-500/10 px-2 py-0.5 text-xs font-medium whitespace-nowrap text-amber-800 dark:text-amber-300">
+                        No response: phone
                       </span>
                     ) : state.kind === 'open' ? (
                       <span className="whitespace-nowrap">
                         {state.opened ? 'Opened' : 'Not opened yet'}, day {state.day}
                       </span>
                     ) : (
-                      <span className="whitespace-nowrap">Signed {shortDate.format(new Date(state.signedAt))}</span>
+                      <span className="whitespace-nowrap">
+                        Signed {shortDate.format(new Date(state.signedAt))}
+                        {row.effective_from && `, starts ${dayMonth(row.effective_from)}`}
+                      </span>
                     )}
                   </td>
                 </tr>

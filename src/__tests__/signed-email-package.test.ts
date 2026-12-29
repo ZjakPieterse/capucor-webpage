@@ -65,13 +65,13 @@ describe('signed renewal emails', () => {
     const m = buildSignedClientMessage(renewal);
     expect(m.subject).toBe('Your updated Capucor plan is signed (FT-2026-12-0001)');
     expect(m.html).toContain('Your new fee of R 4 025 a month starts on 1 March 2027. Until then your current plan continues.');
-    expect(m.html).toContain('From then we invoice the new fee, payable by EFT.');
+    expect(m.html).toContain('From then we invoice you every month, payable by EFT. Any discount we’ve agreed with you in writing still applies.');
     expect(m.html).not.toMatch(/onboarding|Start gathering/);
   });
   it('owner: renewal subject, steps and the fee change', () => {
     const m = buildSignedOwnerMessage(renewal, 'o@x');
     expect(m.subject).toBe('Renewal signed: Pat Trading Co (FT-2026-12-0001), update billing');
-    expect(m.html).toContain('Update the recurring invoice in Xero from R 2 500 to R 4 025 a month, from 1 March 2027.');
+    expect(m.html).toContain('Update the recurring invoice in Xero from R 2 500 to R 4 025 a month, less any discount you&rsquo;ve agreed in writing, from 1 March 2027.');
     expect(m.html).toMatch(/Was<\/td><td[^>]*>R 2 500<\/td>/);
     expect(m.html).toMatch(/New fee from<\/td><td[^>]*>1 March 2027<\/td>/);
     expect(m.html).not.toMatch(/Create the Xero contact|first invoice|mark the plan verified/);

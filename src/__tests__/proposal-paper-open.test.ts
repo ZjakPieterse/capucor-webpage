@@ -115,7 +115,7 @@ describe.each(cases)('the proposal before signing: %s', (_name, option, services
   });
 
   it('the fee notes, word for word', () => {
-    for (const note of feesNotesFor(option.tier_slug)) expect(beforeSign).toContain(decode(note));
+    for (const note of feesNotesFor(option.tier_slug, null)) expect(beforeSign).toContain(decode(note));
     expect(beforeSign).toContain('Billed monthly in advance · cancel any time with 30 days\' notice');
   });
 
@@ -126,7 +126,7 @@ describe.each(cases)('the proposal before signing: %s', (_name, option, services
   });
 
   it('every inline term, liability included, word for word', () => {
-    const blocks = proposalTermsFor(option.tier_slug).filter((b) => (INLINE_TERM_IDS as readonly string[]).includes(b.id));
+    const blocks = proposalTermsFor({ tierSlug: option.tier_slug, hasPayroll: false, version: null }).filter((b) => (INLINE_TERM_IDS as readonly string[]).includes(b.id));
     expect(blocks.map((b) => b.id)).toContain('liability');
     for (const b of blocks) {
       expect(beforeSign).toContain(b.heading);

@@ -47,11 +47,13 @@ let planInForce: Record<string, unknown> | null;
 let openReview: { id: string; status: string } | null;
 let settingsPlan: { id: string } | null;
 let withdrawRows: { id: string }[];
+let sameLetter: Record<string, unknown>[] = [];
 
 function respond(st: Op) {
   if (st.table === 'brackets') return { data: BRACKETS, error: null };
   if (st.table === 'proposals' && st.op === 'select') {
     if (st.cols?.includes('monthly_total_zar')) return { data: planInForce, error: null };
+    if (st.cols?.includes('replaces_legacy_ref')) return { data: sameLetter, error: null };
     if (st.cols === 'id, status') return { data: openReview, error: null };
     if (st.cols === 'ref_number') return { data: openReview ? { ref_number: 'FT-2026110007' } : null, error: null };
     if (st.cols === 'id') return { data: settingsPlan, error: null };
@@ -67,6 +69,7 @@ function chain(st: Op) {
     eq: (...a: unknown[]) => (st.filters.push(['eq', ...a]), c),
     in: (...a: unknown[]) => (st.filters.push(['in', ...a]), c),
     is: (...a: unknown[]) => (st.filters.push(['is', ...a]), c),
+    not: (...a: unknown[]) => (st.filters.push(['not', ...a]), c),
     limit: () => c,
     order: () => c,
     maybeSingle: async () => respond(st),
@@ -276,11 +279,21 @@ describe('send: a legacy client keyed in once', () => {
     expect(sent('proposal.created_client')!.message.html).toContain('(your current package)');
   });
 
+  it('refuses a second renewal for the same letter, open or signed (B5)', async () => {
+    const row = { id: 'x', ref_number: 'FT-1', expires_at: null, replaces_legacy_ref: legacy.legacy.engagementRef.toLowerCase() };
+    for (const other of [{ ...row, status: 'viewed', signed_at: null }, { ...row, status: 'signed', signed_at: '2026-11-01' }]) {
+      sameLetter = [other];
+      expect((await send(legacy)).status).toBe(409);
+    }
+    sameLetter = [];
+    expect(inserted()).toBeUndefined();
+  });
+
   it('a later start month is stated in the email; an earlier one is refused', async () => {
     await send({ ...legacy, effectiveFrom: '2027-03-01' });
     expect(inserted().effective_from).toBe('2027-03-01');
     expect(sent('proposal.created_client')!.message.html).toContain(
-      'Your new fee starts on <strong>1 March 2027</strong>. Your current plan continues until you sign.',
+      'Your new fee starts on <strong>1 March 2027</strong>. Until then, your current plan and fee stay as they are.',
     );
     ops = [];
     expect((await send({ ...legacy, effectiveFrom: '2026-12-01' })).status).toBe(422);
@@ -423,7 +436,7 @@ describe('renewal email: "Your updated plan"', () => {
     expect(html.match(/You pay R 5 800 a month now\./g)).toHaveLength(1);
     expect(html).toContain('From 1 March');
     expect(html).toMatch(/R [\d ]+ (more|less)|Same fee/);
-    expect(html).toContain('Your new fee starts on <strong>1 March 2027</strong>. Your current plan continues until you sign.');
+    expect(html).toContain('Your new fee starts on <strong>1 March 2027</strong>. Until then, your current plan and fee stay as they are.');
     expect(html).toContain('Valid until 22 December 2026.');
     expect(html).not.toContain('Pick your package and sign online.');
     const owner = sent('proposal.created_owner')!.message;
