@@ -12,7 +12,7 @@ import { buildOption } from '@/lib/builtOption';
 import { LEGAL_FORMS, type BuiltChoices } from '@/lib/builtPackageWording';
 import { stableStringify } from '@/lib/email/messages.mjs';
 import { PERSONAL_NOTE_MAX, type PrepareResult, type Prepared } from '@/lib/internal/staffProposal';
-import { alreadySigned, renewalsForLetter } from '@/lib/internal/sameLetter';
+import { alreadySigned, openNewProposal, renewalsForLetter } from '@/lib/internal/sameLetter';
 import { renewalDates } from '@/lib/internal/renewalPricing';
 import { createdEmailContent, createdEmailRowFields, optionMonthly, type BuiltOption } from '@/lib/proposalOptions';
 
@@ -57,7 +57,7 @@ export const BuiltRenewalSchema = z
     prioritySupport: z.boolean(),
     kpiPulse: z.boolean(),
     personalTaxPeople: z.number().int().min(0).max(10),
-    /** The open renewal to this client that this one replaces. */
+    /** The open renewal or proposal to this client that this one replaces. */
     withdraw: z.string().uuid().optional(),
     /** Send only: what the preview returned. */
     fingerprint: z.string().max(64).optional(),
@@ -65,7 +65,7 @@ export const BuiltRenewalSchema = z
   .strict()
   .superRefine((v, ctx) => {
     if (v.kind === 'new') {
-      for (const field of ['engagementRef', 'currentMonthlyZar', 'effectiveFrom', 'withdraw'] as const) {
+      for (const field of ['engagementRef', 'currentMonthlyZar', 'effectiveFrom'] as const) {
         if (v[field] !== undefined) ctx.addIssue({ code: 'custom', path: [field], message: 'A new client has no plan with us yet.' });
       }
       return;
@@ -101,7 +101,7 @@ export const BuiltRenewalSchema = z
 
 export type BuiltRenewalInput = z.infer<typeof BuiltRenewalSchema>;
 
-/** A renewal already out to the same client, by engagement-letter reference. */
+/** One already out to the same client: a renewal by engagement-letter reference, a new client's by email. */
 export type OpenRenewal = { id: string; status: 'sent' | 'viewed'; refNumber: string | null };
 
 type Result =
@@ -127,7 +127,7 @@ export async function prepareBuiltRenewal(
   }
 
   const { signed, open: openRows } = isNew
-    ? { signed: null, open: [] }
+    ? { signed: null, open: await openNewProposal(admin, input.email, now) }
     : await renewalsForLetter(admin, input.engagementRef!, now);
   if (signed) return { ok: false, error: alreadySigned(signed.ref_number), status: 409 };
   if (openRows.length > 1) {

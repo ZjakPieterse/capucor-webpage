@@ -33,7 +33,8 @@ These are hard-won and load-bearing — ignoring them has taken production down:
   and debit-order mandates.
 - **NEVER run `npm run deploy:cf` from the Windows dev box.** OpenNext's Windows build produces
   a runtime-broken worker (`ChunkLoadError` on every server route). If a bad deploy ships,
-  recover with **`wrangler rollback`**.
+  recover with **`wrangler rollback`**. ⚠️ Not to a version from before the calculator built from parts
+  (web release of Build 2): older code reads its new-client proposals as damaged and blocks signing. Fix forward.
 - **The build is pinned to webpack** (`next build --webpack`), not Turbopack — OpenNext-for-
   Cloudflare cannot bundle a Turbopack build into a working worker.
 - **The coupled runtime is pinned exact:** Next.js / `eslint-config-next` **16.4.1**,

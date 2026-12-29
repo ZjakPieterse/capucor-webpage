@@ -736,6 +736,13 @@ describe('screen, signing, PDF and signed emails', () => {
       ]) {
         expect((await preview({ ...call, ...over })).status, JSON.stringify(over)).toBe(422);
       }
+      // One already out to the same address must be withdrawn by name, so a
+      // send that looked failed can't go out twice.
+      others = [{ id: OPEN_ID, status: 'sent', ref_number: 'FT-2027010001', expires_at: '2027-02-19T21:59:59.999Z', sent_at: '2027-01-29T08:00:00Z' }];
+      const p = await (await preview(call)).json();
+      expect(p.open).toEqual({ id: OPEN_ID, refNumber: 'FT-2027010001' });
+      expect((await send({ ...call, fingerprint: p.fingerprint })).status).toBe(409);
+      expect((await send({ ...call, fingerprint: p.fingerprint, withdraw: OPEN_ID })).status).toBe(200);
       // A renewal still needs all three.
       expect((await preview({ ...call, kind: 'review' })).status).toBe(422);
     });

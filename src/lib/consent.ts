@@ -21,15 +21,16 @@
 //   21-day validity.
 //   v9 (2026-12-29): renewals built from parts: the client's legal form and full
 //   legal name, how often staff are paid, and whether they must register for VAT.
-//   v10 (2026-12-30): the calculator builds one package from parts: how often
-//   the books are updated, reviews written and staff paid, and the extras chosen.
+//   v10 (2026-12-29): the calculator builds one package from parts: how often
+//   the books are updated, reviews written and staff paid, and the extras chosen. A proposal to a new client after a call
+//   also records legal form and full legal name.
 // The e-signature consent on /proposal/<token> is separate and unchanged.
 //
 // Add a new language code here when localised copy ships.
 
 export const CONSENT_VERSION = 'v10';
 // Shown as "Last updated" on /privacy. A fixed date, never new Date().
-export const PRIVACY_POLICY_UPDATED = '30 December 2026';
+export const PRIVACY_POLICY_UPDATED = '29 December 2026';
 export const CONSENT_LANGUAGE = 'en-ZA';
 
 // POPIA P4: maximum number of days within which we will respond to a verified

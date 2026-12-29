@@ -93,7 +93,7 @@ export const SUPPORT_COPY = {
   },
   tax: {
     title: 'Personal tax returns',
-    body: 'For you, your partner or your co-directors. We prepare and submit each yearly return.',
+    body: 'For you, your partner or your co-directors. We prepare and submit one income tax return for each person, every year.',
     /** With accounting only: a sole proprietor's own return is part of the package. */
     own: 'If you trade in your own name, your own return is already in your package.',
   },

@@ -7,6 +7,7 @@ import { currentBandOrdinal, parseAddonToken } from '@/lib/pricing';
 import { addonSlugsFromStored, bracketMapFromStored } from '@/lib/portal/proposalJson';
 import { createSupabaseAdminClient } from '@/lib/supabase/admin';
 import { createSupabaseAnonClient } from '@/lib/supabase/anon';
+import { BUILT_PACKAGE_TIER } from '@/config/packageParts';
 import { PRICING_ADDONS, addonIncludedInTier } from '@/config/tiers';
 import { RenewalPricer } from '@/components/internal/RenewalPricer';
 import { ProposalBuilder, type BuilderInitial } from '@/components/internal/ProposalBuilder';
@@ -41,10 +42,14 @@ export default async function NewProposalPage({
 
   let initial: BuilderInitial = { mode: 'new' };
   let reviewMissing = false;
+  let builtPlan = false;
   if (review) {
     const plan = UUID.test(review) ? await loadPlanInForce(createSupabaseAdminClient(), review).catch(() => null) : null;
     if (!plan) {
       reviewMissing = true;
+    } else if (plan.tier_slug === BUILT_PACKAGE_TIER) {
+      // The review form only knows Basic, Pro and Premium.
+      builtPlan = true;
     } else {
       const services = plan.services ?? [];
       const stored = bracketMapFromStored(plan.brackets, plan.id);
@@ -89,7 +94,15 @@ export default async function NewProposalPage({
             : 'For a new client, after a call. Preview first: nothing is saved or sent until you press Send.'}
         </p>
       </div>
-      {reviewMissing ? (
+      {builtPlan ? (
+        <p className="rounded-lg border border-border p-4 text-sm">
+          This client is on a package built from parts. Use{' '}
+          <Link href="/internal-tools/renewal" className="text-primary underline underline-offset-2">
+            Price a renewal
+          </Link>{' '}
+          instead.
+        </p>
+      ) : reviewMissing ? (
         <p className="rounded-lg border border-border p-4 text-sm">
           That plan is no longer in force.{' '}
           <Link href="/internal-tools" className="text-primary underline underline-offset-2">

@@ -118,7 +118,7 @@ export function BuiltRenewalSend({ answers, optionLabel }: { answers: RenewalAns
         <p className="text-sm">
           {sent.refNumber ?? (isNew ? 'The proposal' : 'The renewal')} went to {sent.to}. It can be signed until {dayFmt.format(new Date(sent.expiresAt))}.
           {sent.deliveryStatus === 'pending' && ' The email provider did not confirm it yet; it is retried within the hour.'}
-          {sent.withdrawn && ' The renewal that was already open has been withdrawn.'}
+          {sent.withdrawn && ' The one that was already open has been withdrawn.'}
         </p>
         <Link href="/internal-tools" className="text-sm text-primary underline underline-offset-2">
           Plans in force
@@ -306,7 +306,7 @@ function PreviewPanel({
         <label className="flex items-start gap-2 rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-sm">
           <Checkbox checked={withdraw} onCheckedChange={(v) => onWithdraw(v === true)} />
           <span>
-            A renewal is already open for this client ({preview.open.refNumber ?? 'no reference'}). Withdraw it and send this one
+            A {start ? 'renewal' : 'proposal'} is already open for this client ({preview.open.refNumber ?? 'no reference'}). Withdraw it and send this one
             instead.
           </span>
         </label>

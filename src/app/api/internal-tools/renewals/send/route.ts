@@ -39,7 +39,7 @@ export async function POST(req: NextRequest) {
     }
     if (result.open && parsed.data.withdraw !== result.open.id) {
       return Response.json(
-        { error: `A renewal is already open for this client (${result.open.refNumber ?? 'no reference'}). Nothing was sent.` },
+        { error: `A ${parsed.data.kind === 'new' ? 'proposal' : 'renewal'} is already open for this client (${result.open.refNumber ?? 'no reference'}). Nothing was sent.` },
         { status: 409 },
       );
     }
@@ -48,6 +48,6 @@ export async function POST(req: NextRequest) {
     return Response.json(issued);
   } catch (error) {
     logError('internal.renewal_send_failed', error);
-    return Response.json({ error: 'Could not send it. Check Plans in force before trying again.' }, { status: 500 });
+    return Response.json({ error: 'Something went wrong while sending. Preview it again: if it did go out, the preview says one is already open.' }, { status: 500 });
   }
 }

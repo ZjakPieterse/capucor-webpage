@@ -197,6 +197,10 @@ export function PackageBuilder({
     setDelta(priceOf(nextChoices, frequencies) - total);
     setPicked(nextChoices);
   }
+  /** A change to the business settles the choices too: a yearly review it rules out is gone for good. */
+  function settleFor(change: Partial<typeof business>) {
+    setPicked(settleChoices(choices, { ...business, ...change }));
+  }
   function togglePay(f: PayFrequency) {
     const nextList = frequencies.includes(f) ? frequencies.filter((x) => x !== f) : [...frequencies, f];
     // At least one stays chosen, so there is always a price.
@@ -556,8 +560,15 @@ export function PackageBuilder({
             focusField={place.field === 'pay' ? null : place.field}
             hints={BUSINESS_HINTS}
             nextLabel={editing ? BUILDER_COPY.backToPackage : BUILDER_COPY.seePrice}
-            onBracket={(slug, value) => setBands((b) => ({ ...b, [slug]: value }))}
-            onSwitch={(key, value) => (key === 'vatRegistered' ? setVat(value) : setPayroll(value))}
+            onBracket={(slug, value) => {
+              setBands((b) => ({ ...b, [slug]: value }));
+              if (slug === 'accounting') settleFor({ revenueOrdinal: Number(value) });
+            }}
+            onSwitch={(key, value) => {
+              if (key !== 'vatRegistered') return setPayroll(value);
+              setVat(value);
+              settleFor({ vatRegistered: value });
+            }}
             onBack={back}
             onNext={next}
           />
