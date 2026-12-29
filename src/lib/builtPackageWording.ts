@@ -8,6 +8,7 @@
 // imports with a `.ts` extension and erasable TypeScript only (see pricing.ts).
 
 import {
+  BUILT_PACKAGE_TIER,
   PAY_FREQUENCIES,
   PROCESSING,
   REVIEW_FREQUENCIES,
@@ -16,14 +17,16 @@ import {
   type ReviewFrequency,
 } from '../config/packageParts.ts';
 import { ALWAYS_OUT_OF_SCOPE, SERVICE_OUT_OF_SCOPE, TRANSACTION_MEANS } from '../config/serviceScope.ts';
-import { CORE_SERVICES, PRICING_ADDONS } from '../config/tiers.ts';
+import { CORE_SERVICES, PAYROLL_ONLY_TIER, PRICING_ADDONS } from '../config/tiers.ts';
 import {
   ACCURATE_INFORMATION,
+  feesNotesFor,
   PAYROLL_ONLY_RESPONSIBILITIES_OURS,
   PAYROLL_ONLY_RESPONSIBILITIES_YOURS,
   RESPONSIBILITIES_OURS,
   RESPONSIBILITIES_YOURS,
   SERVICE_STANDARD_LINES,
+  TERMS_VERSION,
 } from '../config/proposalTerms.ts';
 import { longDay } from './renewals.ts';
 
@@ -32,6 +35,8 @@ export const BUILT_MODEL = 'built-1';
 
 export const LEGAL_FORMS = ['company', 'close-corporation', 'trust', 'partnership', 'sole-proprietor', 'other'] as const;
 export type LegalForm = (typeof LEGAL_FORMS)[number];
+/** The website doesn't ask a new client's legal form; onboarding checks it. The wording then covers both cases. */
+export const LEGAL_FORM_NOT_ASKED = 'not-asked';
 
 /** What the client chose, as stored beside the price. */
 export type BuiltChoices = {
@@ -47,7 +52,9 @@ export type BuiltChoices = {
   };
   payroll: null | { employeesOrdinal: number; frequencies: PayFrequency[] };
   /** The contracting party, which may differ from the trading name. */
-  party: { legalForm: LegalForm; legalName: string };
+  party: { legalForm: LegalForm | typeof LEGAL_FORM_NOT_ASKED; legalName: string };
+  /** Set when Priority support was not on offer (PRIORITY_SUPPORT_FOR_NEW_CLIENTS). */
+  withoutPrioritySupport?: true;
 };
 
 /** One extra on the Extras screen. Prices are in the option's addon_prices. */
@@ -84,9 +91,9 @@ export type BandLabels = { revenue?: string; transactions?: string; employees?: 
 const PERSONAL_TAX_MAX = PRICING_ADDONS.find((a) => a.slug === 'personal-tax')!.unit!.max;
 
 /** The extras a built package may carry (T3-T6: never today's add-on list). */
-export function builtExtraTokens(built: Pick<BuiltChoices, 'accounting'>): string[] {
+export function builtExtraTokens(built: Pick<BuiltChoices, 'accounting' | 'withoutPrioritySupport'>): string[] {
   return [
-    'priority-support',
+    ...(built.withoutPrioritySupport ? [] : ['priority-support']),
     ...(built.accounting && built.accounting.processing !== 'monthly' ? ['kpi-pulse'] : []),
     ...Array.from({ length: PERSONAL_TAX_MAX }, (_, i) => `personal-tax:${i + 1}`),
   ];
@@ -212,7 +219,11 @@ function exclusions(built: BuiltChoices): string[] {
     'Paying your suppliers, your staff or SARS. You make every payment',
     'Budgets, cash-flow forecasts and tax strategy, which we quote on request',
     `Provisional tax returns for directors, partners or family members in their own names, which we quote on request${
-      a && built.party.legalForm === 'sole-proprietor' ? '. Your own are included.' : ''
+      a && built.party.legalForm === 'sole-proprietor'
+        ? '. Your own are included.'
+        : a && built.party.legalForm === LEGAL_FORM_NOT_ASKED
+          ? '. If you trade in your own name, your own are included.'
+          : ''
     }`,
     ...liveList,
   ];
@@ -330,7 +341,11 @@ function extras(built: BuiltChoices): BuiltExtra[] {
         ownReturnIncluded
           ? 'For your partner or family members. Your own return is already in your package.'
           : 'For you, your partner or your co-directors.'
-      } We prepare and submit one income tax return for each person, every year.`,
+      } We prepare and submit one income tax return for each person, every year.${
+        built.accounting && built.party.legalForm === LEGAL_FORM_NOT_ASKED
+          ? ' If you trade in your own name, your own return is already in your package.'
+          : ''
+      }`,
       max: PERSONAL_TAX_MAX,
       ours: ["Prepare and submit each person's income tax return."],
       yours: ["Send us each person's tax documents when we ask for them."],
@@ -364,8 +379,11 @@ function extraLine(token: string): { fee: string; schedule: string } {
   }
 }
 
-/** Everything the client reads about a renewal built from parts. `startDay` is the 1st the new plan starts. */
-export function builtWording(built: BuiltChoices, bands: BandLabels, startDay: string): BuiltWording {
+/**
+ * Everything the client reads about a package built from parts. `startDay` is
+ * the 1st a renewal starts, or null for a new client.
+ */
+export function builtWording(built: BuiltChoices, bands: BandLabels, startDay: string | null): BuiltWording {
   const a = built.accounting;
   if ((a && !(bands.revenue && bands.transactions)) || (built.payroll && !bands.employees)) {
     throw new Error('A band label is missing');
@@ -379,7 +397,7 @@ export function builtWording(built: BuiltChoices, bands: BandLabels, startDay: s
     exclusions: exclusions(built),
     allowances: allowances(built, bands),
     allowanceNote: PLAN_REVIEW_ALLOWANCE_NOTE,
-    feeNotes: [
+    feeNotes: startDay === null ? feesNotesFor(a ? BUILT_PACKAGE_TIER : PAYROLL_ONLY_TIER, TERMS_VERSION) : [
       `Billed monthly in advance, from ${longDay(startDay)}. Until then, your current plan and fee stay as they are.`,
       'This is the full monthly price. No VAT is added.',
       'Work for the 3 months before your plan starts is included, provided it would have been in scope then. Older periods are catch-up work, which we quote before we begin.',
@@ -433,7 +451,8 @@ export function isBuiltChoices(v: unknown): v is BuiltChoices {
   ) {
     return false;
   }
-  return isRecord(party) && oneOf(LEGAL_FORMS, party.legalForm) && text(party.legalName);
+  if (v.withoutPrioritySupport !== undefined && v.withoutPrioritySupport !== true) return false;
+  return isRecord(party) && oneOf([...LEGAL_FORMS, LEGAL_FORM_NOT_ASKED], party.legalForm) && text(party.legalName);
 }
 
 /** The frozen wording, complete for the extras on offer. */

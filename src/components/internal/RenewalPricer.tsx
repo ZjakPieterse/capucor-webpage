@@ -5,7 +5,7 @@ import { BuiltRenewalSend, type RenewalAnswers } from '@/components/internal/Bui
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Field, Section, monthFmt, selectClass, startMonths } from '@/components/internal/formParts';
-import { PAY_FREQUENCIES, type PayFrequency } from '@/config/packageParts';
+import { PAY_FREQUENCIES, PRIORITY_SUPPORT_FOR_NEW_CLIENTS, type PayFrequency } from '@/config/packageParts';
 import { PRICING_ADDONS } from '@/config/tiers';
 import {
   STARTING_CHOICES,
@@ -127,9 +127,20 @@ function changeText(today: number, next: number): string {
   return `${formatZAR(Math.abs(change.amount))} ${up ? 'more' : 'less'} (${up ? '+' : '−'}${Math.abs(change.percent)}%)`;
 }
 
-// The staff renewal screen (layout approved by Zjak as a sketch, 2026-12-28).
+// The staff renewal screen (layout approved by Zjak as a sketch, 2026-12-28),
+// and "New proposal" after a call (newClient): the same questions without
+// today's fee, a start date or an engagement letter.
 // Prices come from the shared engine; this component only collects answers.
-export function RenewalPricer({ brackets, earliestStart }: { brackets: Bracket[]; earliestStart: string }) {
+export function RenewalPricer({
+  brackets,
+  earliestStart,
+  newClient = false,
+}: {
+  brackets: Bracket[];
+  earliestStart: string;
+  newClient?: boolean;
+}) {
+  const choiceRows = ROWS.filter((row) => !newClient || PRIORITY_SUPPORT_FOR_NEW_CLIENTS || row.key !== 'support');
   const months = startMonths(earliestStart);
   const [name, setName] = useState('');
   const [today, setToday] = useState('');
@@ -186,9 +197,9 @@ export function RenewalPricer({ brackets, earliestStart }: { brackets: Bracket[]
 
   const chosen = options[used]!;
   const answers: RenewalAnswers = {
+    kind: newClient ? 'new' : 'review',
     businessName: name,
-    currentMonthlyZar: fee,
-    effectiveFrom: start,
+    ...(!newClient && { currentMonthlyZar: fee, effectiveFrom: start }),
     accounting: payrollOnly
       ? null
       : {
@@ -219,6 +230,7 @@ export function RenewalPricer({ brackets, earliestStart }: { brackets: Bracket[]
               <Input id="r-name" value={name} onChange={(e) => setName(e.target.value)} maxLength={120} autoComplete="off" />
             </Field>
           </div>
+          {!newClient && (<>
           <Field label="Fee today, a month (R)" htmlFor="r-today">
             <Input
               id="r-today"
@@ -239,6 +251,7 @@ export function RenewalPricer({ brackets, earliestStart }: { brackets: Bracket[]
               ))}
             </select>
           </Field>
+          </>)}
         </div>
       </Section>
 
@@ -266,7 +279,7 @@ export function RenewalPricer({ brackets, earliestStart }: { brackets: Bracket[]
                   <option value="no">No</option>
                 </select>
               </Field>
-              {business.vatRegistered !== undefined && (
+              {!newClient && business.vatRegistered !== undefined && (
                 <Field
                   label={business.vatRegistered ? 'Do we submit their VAT returns?' : 'Must they register for VAT?'}
                   htmlFor="r-vat-duty"
@@ -322,8 +335,8 @@ export function RenewalPricer({ brackets, earliestStart }: { brackets: Bracket[]
         </div>
       </Section>
 
-      <div className="sticky top-0 z-10 grid grid-cols-3 gap-2 bg-background py-3 sm:gap-4" aria-live="polite">
-        <Tile label="Today" amount={fee > 0 ? fee : null} note="a month" />
+      <div className="sticky top-0 z-10 grid grid-flow-col auto-cols-fr gap-2 bg-background py-3 sm:gap-4" aria-live="polite">
+        {!newClient && <Tile label="Today" amount={fee > 0 ? fee : null} note="a month" />}
         {OPTIONS.map((label, i) => (
           <Tile
             key={label}
@@ -349,7 +362,7 @@ export function RenewalPricer({ brackets, earliestStart }: { brackets: Bracket[]
             </tr>
           </thead>
           <tbody>
-            {ROWS.filter((r) => !payrollOnly || !r.accountingOnly).map((row) => (
+            {choiceRows.filter((r) => !payrollOnly || !r.accountingOnly).map((row) => (
               <tr key={row.key} className="border-t border-border">
                 <th scope="row" className="py-2 text-left font-normal">{row.label}</th>
                 {options.map((c, i) => {
@@ -397,7 +410,7 @@ export function RenewalPricer({ brackets, earliestStart }: { brackets: Bracket[]
           <table className="w-full table-fixed text-sm">
             <thead className="text-left">
               <tr>
-                <th scope="col" className="pb-2 font-medium">A month, from {monthFmt.format(new Date(`${start}T00:00:00Z`))}</th>
+                <th scope="col" className="pb-2 font-medium">A month{!newClient && `, from ${monthFmt.format(new Date(`${start}T00:00:00Z`))}`}</th>
                 {OPTIONS.map((o) => (
                   <th key={o} scope="col" className="pb-2 pl-2 text-right font-medium sm:pl-4">{o}</th>
                 ))}

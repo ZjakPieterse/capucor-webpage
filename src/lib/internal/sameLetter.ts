@@ -26,5 +26,20 @@ export async function renewalsForLetter(admin: SupabaseClient<Database>, engagem
   };
 }
 
+/** The newest proposal to a new client that can still be signed, by email address. */
+export async function openNewProposal(admin: SupabaseClient<Database>, email: string, now: Date) {
+  const { data, error } = await admin
+    .from('proposals')
+    .select('id, status, ref_number, expires_at, sent_at')
+    .eq('kind', 'new')
+    .eq('email', email)
+    .in('status', ['sent', 'viewed']);
+  if (error) throw error;
+  return (data ?? [])
+    .filter((r) => !r.expires_at || new Date(r.expires_at).getTime() > now.getTime())
+    .sort((a, b) => String(b.sent_at).localeCompare(String(a.sent_at)))
+    .slice(0, 1);
+}
+
 export const alreadySigned = (refNumber: string | null) =>
   `This client has already signed a renewal (${refNumber ?? 'no reference'}) for that engagement letter.`;

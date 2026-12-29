@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { renderCreatedProposalClientEmail } from '@/lib/email/messages.mjs';
-import { PACKAGES_COPY } from '@/config/calculatorCopy';
 
 // proposal-journey polish PR: site-reviewer N3–N8 and the verifier's notes
 // (PR 6 re-check, 2026-12-01; copy approved by Zjak 2026-12-01).
@@ -102,13 +101,6 @@ describe('N3, N6, N7: the proposal page', () => {
 
   it('N7: "Signed by … on <date>" is in SAST', () => {
     expect(page).toContain('const signedOn = row.signed_at ? formatDateSast(row.signed_at) : null;');
-  });
-});
-
-describe('N8: COIDA is annual on the payroll card', () => {
-  it('reads monthly PAYE and UIF, annual COIDA (E4 Payroll card)', () => {
-    expect(PACKAGES_COPY.payrollLines).toContain('Monthly PAYE and UIF (EMP201)');
-    expect(PACKAGES_COPY.payrollLines).toContain('Annual COIDA return');
   });
 });
 

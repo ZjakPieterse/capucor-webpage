@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { readSource } from './helpers/sourceText';
-import { PACKAGES_COPY, PRICING_TRUST_ITEMS, PROPOSAL_FORM_COPY } from '@/config/calculatorCopy';
+import { PRICING_TRUST_ITEMS, PROPOSAL_FORM_COPY } from '@/config/calculatorCopy';
+import { BUILDER_COPY } from '@/config/packageBuilderCopy';
 import { siteConfig } from '@/config/site';
 import { SERVICE_PAGES } from '@/config/servicePages';
 
@@ -25,11 +26,6 @@ describe('no unkept promises (F10, N13, F19, F22)', () => {
 });
 
 describe('overage rates are not quoted (Zjak, 2026-10-08)', () => {
-  it('leaves them out of the calculator packages screen (E4, 2026-12-02)', () => {
-    const packages = src('components/pricing/PackagesStep.tsx');
-    expect(packages).not.toMatch(/R ?200|R ?75|trued up|Catch-up for the 3 months/);
-  });
-
   it('states the 3 included months in the terms\' words (F2, 2026-10-26)', () => {
     expect(src('config/proposalTerms.ts')).toMatch(/Work for the 3 months before you accept this proposal is included/);
   });
@@ -52,9 +48,8 @@ describe('the package rhythm is true for every package (F04, F20)', () => {
 describe('review step and proposal fallbacks (design review F3, G3, 2026-10-25)', () => {
   // One path (Zjak, 2026-12-01): the review step only emails the proposal,
   // for every package, and the modal echoes the same button.
-  it('names what the one packages button does, and the form echoes it (E4)', () => {
-    expect(PROPOSAL_FORM_COPY.submit).toBe(PACKAGES_COPY.action);
-    expect(src('components/pricing/PackagesStep.tsx')).not.toMatch(/Accept and sign|byApplication|onAction/);
+  it('names what the calculator\'s last button does, and the form echoes it', () => {
+    expect(PROPOSAL_FORM_COPY.submit).toBe(BUILDER_COPY.send);
     const modal = src('components/pricing/ActivateProposalModal.tsx');
     expect(modal).not.toMatch(/proposalUrl|isAccept|isRequest|window\.location/);
   });
@@ -79,7 +74,7 @@ describe('funnel copy (F13, F14, F25)', () => {
       'components/landing/FinalCTA.tsx',
       'components/landing/FirstNinetyDays.tsx',
       'components/services/ServiceCtaPair.tsx',
-      'components/pricing/PricingCalculator.tsx',
+      'components/pricing/PricingFooter.tsx',
       'components/pricing/PricingErrorBoundary.tsx',
       'components/proposal/ProposalSignForm.tsx',
       'app/proposal/[token]/page.tsx',
@@ -158,7 +153,7 @@ describe('fit call goes through /contact first (Zjak, 2026-10-12)', () => {
       'components/landing/FinalCTA.tsx',
       'components/landing/FirstNinetyDays.tsx',
       'components/services/ServiceCtaPair.tsx',
-      'components/pricing/PricingCalculator.tsx',
+      'components/pricing/PricingFooter.tsx',
       'components/pricing/PricingErrorBoundary.tsx',
       'app/not-found.tsx',
       'app/error.tsx',
@@ -167,9 +162,6 @@ describe('fit call goes through /contact first (Zjak, 2026-10-12)', () => {
       expect(src(file), file).not.toMatch(/links\.booking/);
       expect(src(file), file).toMatch(/links\.fitCall/);
     }
-    // The package step has no call link since every band is self-serve
-    // (audit decision 1, 2026-10-13); it must not grow a calendar link either.
-    expect(src('components/pricing/PackagesStep.tsx')).not.toMatch(/links\.booking/);
     expect(siteConfig.links.fitCall).toBe('/contact');
     const form = src('components/contact/ContactForm.tsx');
     // The booking link is used only once the lead is saved (after the `!res.ok`
@@ -245,8 +237,8 @@ describe('after signing (full-site audit A02/A03, 2026-10-13)', () => {
   });
 });
 
-describe('payroll-only copy promises no choice (Zjak, 2026-12-01)', () => {
-  it('uses the one-package lines on the payroll path', () => {
-    expect(PROPOSAL_FORM_COPY.payrollBody).toMatch(/review and sign from the email/);
+describe('the form promises no choice of package', () => {
+  it('says review and sign', () => {
+    expect(PROPOSAL_FORM_COPY.body).toMatch(/review and sign from the email/);
   });
 });

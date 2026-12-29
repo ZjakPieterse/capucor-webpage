@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { PAY_FREQUENCIES, PROCESSING, REVIEW_FREQUENCIES } from '@/config/packageParts';
 import {
   BOOKS_NOW_OPTIONS,
   NEXT_STEP_OPTIONS,
@@ -69,54 +70,48 @@ export const LeadSchema = z.object({
 
 export type LeadInput = z.infer<typeof LeadSchema>;
 
-// ── Proposal request (Activate modal of the calculator) ─────────────────
+// ── Proposal request (the form behind "Send my proposal" on /pricing) ─────
 //
-// Contract between the ActivateProposalModal form and /api/proposals. The
-// endpoint recomputes pricing server-side, stores the contact as a lead, and
-// generates a proposal that is emailed to the client + a central Capucor inbox.
-// Deliberately light — Ignition-style: detailed business info (CIPC / VAT /
-// sector) is collected later, at proposal sign-off.
+// Contract between ActivateProposalModal and /api/proposals: what the visitor
+// chose for the one package built from parts, and where to send it. Never a
+// price: the server prices the answers from the live brackets. Detailed
+// business information is collected at onboarding.
+
+const packageBand = z.number().int().positive().max(9999);
 
 export const ProposalRequestSchema = z.object({
-  // Calculator config — integer brackets only, no enterprise
-  services: z.array(z.string().min(1)).min(1, 'Select at least one service'),
-  brackets: z.record(z.string(), z.number().int().nonnegative()),
-  // The package. Since build-a-plan E4 (Zjak, 2026-12-02) the accounting plan
-  // sends none: the proposal carries Basic, Pro and Premium with nothing
-  // pre-selected and the client chooses while signing. Payroll only sends
-  // 'payroll-only'; a page loaded before E4 still sends the visitor's package.
-  tierSlug: z.string().min(1, 'Choose a package').optional(),
-  // Optional add-ons, as tokens: a slug, or "slug:count" for a per-unit add-on
-  // (e.g. "personal-tax:2"). The route whitelists slugs against PRICING_ADDONS
-  // (config/tiers.ts) before pricing them.
-  addons: z
-    .array(z.string().regex(/^[a-z0-9-]+(:\d{1,2})?$/, 'Invalid add-on'))
-    .max(10)
-    .optional()
-    .default([]),
-  // Calculator-v2 scope answers. A VAT No hides VAT201 (the route adds the
-  // scope flag); the route stores the answer in leads.config. xeroInvoicing was
-  // withdrawn on 2026-10-06: still accepted, so a page loaded before the deploy
-  // can submit, and ignored.
-  answers: z
+  accounting: z
     .object({
-      vatRegistered: z.boolean().optional(),
-      xeroInvoicing: z.boolean().optional(),
+      revenueOrdinal: packageBand,
+      transactionsOrdinal: packageBand,
+      vatRegistered: z.boolean(),
+      processing: z.enum(PROCESSING),
+      review: z.enum(REVIEW_FREQUENCIES),
+      xeroInvoicing: z.boolean(),
+      supplierManagement: z.boolean(),
     })
     .strict()
-    .optional(),
-  // The review-step action, stored with the lead. Since PR 3 the calculator
-  // only sends 'send' (the proposal is only ever emailed, Zjak 2026-12-01);
-  // 'accept' and 'request' from a page loaded before it are accepted and
-  // treated the same.
-  intent: z.enum(['send', 'accept', 'request']).optional(),
+    .nullable(),
+  payroll: z
+    .object({
+      employeesOrdinal: packageBand,
+      frequencies: z
+        .array(z.enum(PAY_FREQUENCIES))
+        .min(1, 'Choose how often you pay your staff.')
+        .max(PAY_FREQUENCIES.length)
+        .refine((f) => new Set(f).size === f.length, 'Choose how often you pay your staff.'),
+    })
+    .strict()
+    .nullable(),
+  prioritySupport: z.boolean(),
+  kpiPulse: z.boolean(),
+  personalTaxPeople: z.number().int().min(0).max(10),
   // Contact
-  firstName: z.string().min(1, 'First name is required').max(80),
-  lastName: z.string().min(1, 'Surname is required').max(80),
-  businessName: z.string().min(2, 'Business name is required').max(120),
+  firstName: z.string().trim().min(1, 'First name is required').max(80),
+  lastName: z.string().trim().min(1, 'Surname is required').max(80),
+  businessName: z.string().trim().min(2, 'Business name is required').max(120),
   email: z.string().email('Enter a valid email address'),
-  // Honeypot. No consent field since privacy notice v2 (see LeadSchema); a
-  // stale page's consentGiven is stripped.
+  // Honeypot. No consent field since privacy notice v2 (see LeadSchema).
   website: z.string().max(0).optional(), // honeypot — must be empty
 });
 

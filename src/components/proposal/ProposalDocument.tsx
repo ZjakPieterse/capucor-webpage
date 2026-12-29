@@ -144,9 +144,9 @@ export function ProposalDocument({
             {formatZAR(monthly)}
           </span>
         </div>
-        {/* A package built from parts says when its fee starts in the first note. */}
-        {content.built ? null : renewalStart ? (
-          <p className="mt-4 text-[13px] text-muted-foreground">
+        {/* A renewal built from parts says when its fee starts in the first note. */}
+        {renewalStart ? (
+          content.built ? null : <p className="mt-4 text-[13px] text-muted-foreground">
             Your new fee starts on <span className="font-medium text-foreground">{renewalStart}</span>. Until then,
             your current plan and fee stay as they are.
           </p>
@@ -156,7 +156,7 @@ export function ProposalDocument({
             {firstPayment.note && ` ${firstPayment.note}`}
           </p>
         )}
-        {(!summary || content.built) && <FeesNotes notes={summary ? content.feeNotes.slice(0, 1) : content.feeNotes} />}
+        {(!summary || (content.built && renewalStart)) && <FeesNotes notes={summary ? content.feeNotes.slice(0, 1) : content.feeNotes} />}
       </DocSection>
 
       {!summary &&

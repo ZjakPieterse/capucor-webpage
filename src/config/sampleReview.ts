@@ -1,4 +1,4 @@
-// The sample monthly business review (Pro package) excerpted in the homepage
+// The sample monthly business review excerpted in the homepage
 // hero (HeroReviewExcerpt). No full report is published: Zjak, 2026-12-05,
 // so clients cannot hold us to an exact report (the two-page page and PDF are
 // archived in the Capucor OS website-v2 project folder).
@@ -28,7 +28,6 @@ export const SAMPLE_REVIEW = {
   period: 'November 2026',
   periodShort: 'Nov 2026',
   prepared: '5 December 2026',
-  packageName: 'Pro',
   /** Months of revenue in the trend chart, oldest first. */
   revenueTrend: [
     { month: 'Aug', revenue: 440_000 },

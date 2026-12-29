@@ -15,7 +15,7 @@ import type { LegalForm } from '@/lib/builtPackageWording';
 import { proposalContent } from '@/lib/proposalContent';
 import { optionLineItems, optionMonthly, type BuiltOption } from '@/lib/proposalOptions';
 import { extrasOffered } from '@/lib/proposalThread';
-import { formatZAR } from '@/lib/utils';
+import { firstPaymentDue, formatZAR } from '@/lib/utils';
 
 const NOTE_MAX = 600;
 const dayFmt = new Intl.DateTimeFormat('en-ZA', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Africa/Johannesburg' });
@@ -36,7 +36,7 @@ interface Preview {
   to: string;
   sentAt: string;
   expiresAt: string;
-  effectiveFrom: string;
+  effectiveFrom: string | null;
   open: { id: string; refNumber: string | null } | null;
   option: BuiltOption;
 }
@@ -48,11 +48,12 @@ interface Sent {
   withdrawn: boolean;
 }
 
-/** The answers above: the business, the option in use, today's fee and the start date. */
+/** The answers above: the business and the option in use; for a renewal, today's fee and the start date too. */
 export type RenewalAnswers = {
+  kind: 'review' | 'new';
   businessName: string;
-  currentMonthlyZar: number;
-  effectiveFrom: string;
+  currentMonthlyZar?: number;
+  effectiveFrom?: string;
   accounting: Record<string, unknown> | null;
   payroll: Record<string, unknown> | null;
   prioritySupport: boolean;
@@ -64,6 +65,7 @@ export type RenewalAnswers = {
 // preview belongs to the exact answers it was made from: change anything, above
 // or here, and Send is gone until you preview again.
 export function BuiltRenewalSend({ answers, optionLabel }: { answers: RenewalAnswers; optionLabel: string }) {
+  const isNew = answers.kind === 'new';
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
   const [email, setEmail] = useState('');
@@ -85,7 +87,7 @@ export function BuiltRenewalSend({ answers, optionLabel }: { answers: RenewalAns
     email,
     legalForm: legalForm || undefined,
     legalName,
-    engagementRef,
+    ...(!isNew && { engagementRef }),
     ...(note.trim() && { personalNote: note.trim() }),
   };
   const body = JSON.stringify(answersNow);
@@ -111,12 +113,12 @@ export function BuiltRenewalSend({ answers, optionLabel }: { answers: RenewalAns
     return (
       <div role="status" className="space-y-4 rounded-xl border border-border p-6">
         <h2 className="text-lg font-semibold">
-          {sent.deliveryStatus === 'accepted' ? 'Renewal sent' : 'Renewal saved; the email is queued'}
+          {isNew ? 'Proposal' : 'Renewal'} {sent.deliveryStatus === 'accepted' ? 'sent' : 'saved; the email is queued'}
         </h2>
         <p className="text-sm">
-          {sent.refNumber ?? 'The renewal'} went to {sent.to}. It can be signed until {dayFmt.format(new Date(sent.expiresAt))}.
+          {sent.refNumber ?? (isNew ? 'The proposal' : 'The renewal')} went to {sent.to}. It can be signed until {dayFmt.format(new Date(sent.expiresAt))}.
           {sent.deliveryStatus === 'pending' && ' The email provider did not confirm it yet; it is retried within the hour.'}
-          {sent.withdrawn && ' The renewal that was already open has been withdrawn.'}
+          {sent.withdrawn && ' The one that was already open has been withdrawn.'}
         </p>
         <Link href="/internal-tools" className="text-sm text-primary underline underline-offset-2">
           Plans in force
@@ -164,9 +166,11 @@ export function BuiltRenewalSend({ answers, optionLabel }: { answers: RenewalAns
             >
               <Input id="s-legal" value={legalName} onChange={(e) => setLegalName(e.target.value)} maxLength={160} autoComplete="off" required />
             </Field>
-            <Field label="Engagement letter" htmlFor="s-ref" hint="The reference of the letter this replaces.">
-              <Input id="s-ref" value={engagementRef} onChange={(e) => setEngagementRef(e.target.value)} maxLength={120} autoComplete="off" required />
-            </Field>
+            {!isNew && (
+              <Field label="Engagement letter" htmlFor="s-ref" hint="The reference of the letter this replaces.">
+                <Input id="s-ref" value={engagementRef} onChange={(e) => setEngagementRef(e.target.value)} maxLength={120} autoComplete="off" required />
+              </Field>
+            )}
           </div>
           <Field label="Personal note (optional), signed by you" htmlFor="s-note" hint={`${note.length}/${NOTE_MAX}`}>
             <Textarea id="s-note" value={note} onChange={(e) => setNote(e.target.value)} maxLength={NOTE_MAX} rows={3} />
@@ -222,13 +226,15 @@ function PreviewPanel({
   onSend: () => void;
 }) {
   const { option } = preview;
-  const start = monthFmt.format(new Date(`${preview.effectiveFrom}T00:00:00Z`));
+  // A new client's first payment is the 1st after they sign; a renewal starts on its own date.
+  const start = preview.effectiveFrom ? monthFmt.format(new Date(`${preview.effectiveFrom}T00:00:00Z`)) : null;
+  const firstPayment = start ?? monthFmt.format(firstPaymentDue());
   const letter = letterParagraphs({
     firstName: client.firstName,
     businessName: client.businessName,
     note: client.note,
     staffIssued: true,
-    renewal: { startDate: start },
+    renewal: start ? { startDate: start } : null,
     built: { signBy: dayFmt.format(new Date(preview.expiresAt)), payrollOnly: option.built.accounting === null },
   });
   return (
@@ -243,7 +249,7 @@ function PreviewPanel({
         <p>
           <span className="text-muted-foreground">Sign by:</span> {dayFmt.format(new Date(preview.expiresAt))}, end of the day
           {' · '}
-          <span className="text-muted-foreground">New fee starts:</span> {start}
+          <span className="text-muted-foreground">{start ? 'New fee starts:' : 'First payment, if signed this month:'}</span> {firstPayment}
         </p>
       </div>
 
@@ -289,7 +295,7 @@ function PreviewPanel({
               monthly={optionMonthly(option, option.default_addons)}
               content={proposalContent({ option, addons: option.default_addons, services: [], fairUsage: [], outOfScope: [] })}
               legalName={option.built.party.legalName}
-              firstPayment={{ date: start, note: null }}
+              firstPayment={{ date: firstPayment, note: start ? null : 'if you sign this month (the 1st of the month after you sign)' }}
               renewalStart={start}
             />
           </div>
@@ -300,7 +306,7 @@ function PreviewPanel({
         <label className="flex items-start gap-2 rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-sm">
           <Checkbox checked={withdraw} onCheckedChange={(v) => onWithdraw(v === true)} />
           <span>
-            A renewal is already open for this client ({preview.open.refNumber ?? 'no reference'}). Withdraw it and send this one
+            A {start ? 'renewal' : 'proposal'} is already open for this client ({preview.open.refNumber ?? 'no reference'}). Withdraw it and send this one
             instead.
           </span>
         </label>

@@ -8,8 +8,8 @@ import { logError } from '@/lib/log';
 import { readJsonBody } from '@/lib/readJsonBody';
 import { createSupabaseAdminClient } from '@/lib/supabase/admin';
 
-// POST /api/internal-tools/renewals/preview: the renewal exactly as the client
-// will get it, priced and worded on the server. Writes and sends nothing.
+// POST /api/internal-tools/renewals/preview: the renewal, or a new client's
+// proposal, exactly as the client will get it, priced and worded on the server. Writes and sends nothing.
 export async function POST(req: NextRequest) {
   const gate = await guardInternalApi(req);
   if (gate instanceof Response) return gate;

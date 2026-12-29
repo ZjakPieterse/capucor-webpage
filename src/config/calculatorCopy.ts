@@ -2,7 +2,6 @@
 // holds the package definitions. Build-a-plan E4 (Zjak, 2026-12-02): minimal
 // text, every line below confirmed by Zjak on 2 Dec.
 
-import { RECOMMENDED_TIER } from '@/config/tiers';
 import type { CalculatorPlan } from '@/types';
 
 // Step 0: two title-only tiles (the live list cards felt "very cheap"). The
@@ -31,40 +30,15 @@ export const BUSINESS_FIELD_COPY = {
   nextPayroll: 'See your price',
 } as const;
 
-// Step 2, your packages. The proposal always carries all three; "Choose …"
-// only pre-selects one, and the client confirms and signs from the email. No
-// caption under the buttons (Zjak, 2026-12-06: cleaner).
+// The package step of a proposal that offers several packages (sent before the
+// packages built from parts, or from the staff builder).
 export const PACKAGES_COPY = {
-  title: 'Find the right fit for your business',
   why: 'Every package covers the essentials. The difference is the level of support and insight.',
-  payrollTitle: 'Your payroll package',
-  payrollWhy: 'One fixed monthly fee for your headcount.',
-  payrollLines: [
-    'Payslips for every employee, every month',
-    'Monthly PAYE and UIF (EMP201)',
-    'Twice-yearly EMP501 reconciliation',
-    'Annual COIDA return',
-  ],
-  action: 'Send my proposal',
-  choose: (name: string) => `Choose ${name}`,
 } as const;
 
 // Above the packages: the visitor's answers, each tap-to-change, read as a
 // brief rather than filter tags (package-page feedback, 2026-10-13).
 export const ANSWER_RECAP_HEADING = 'Tailored to your business';
-
-// The badge on the featured package's top edge (decision: "Recommended" on
-// Pro, not an unproven "Most popular"). Text only, no icon (Zjak, 2026-10-13,
-// when the package pills were removed).
-export const FEATURED_BADGE = 'Recommended';
-export const FEATURED_TIER = RECOMMENDED_TIER;
-
-// Accounting and Bookkeeping are their own lines on every surface; the core
-// service slugs live in lib/pricing.ts (CORE_SERVICE_SLUGS).
-
-// Every revenue, transaction and employee band is self-serve; only Premium goes
-// to a call (full-site audit decision 1, 2026-10-13, which retired the R50m
-// call gate of 2026-10-06).
 
 // The polite live region that names the new screen after each move (audit
 // A14). Focus goes to the screen's heading; this adds where the visitor is.
@@ -126,10 +100,7 @@ export const RHYTHM_ROWS: RhythmRow[] = [
 // emailed (Zjak, 2026-12-01), so the link reaches only someone who can read it.
 export const PROPOSAL_FORM_COPY = {
   title: 'Get your proposal',
-  body: 'Tell us where to send it. You’ll choose your package and sign from the email. No payment required to get started.',
-  chosenBody: (name: string) =>
-    `Tell us where to send it. Your proposal opens on ${name}: confirm it and sign from the email. No payment required to get started.`,
-  payrollBody: 'Tell us where to send it. You’ll review and sign from the email. No payment required to get started.',
+  body: 'Tell us where to send it. You’ll review and sign from the email. No payment required to get started.',
   submit: 'Send my proposal',
   submitting: 'Sending your proposal...',
   sentTitle: 'Check your inbox',

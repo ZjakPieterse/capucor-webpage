@@ -278,8 +278,9 @@ function signByText(expiresAt, startDay) {
 // plan", today's fee once, then each package's new fee and its change, and
 // "Your new fee starts on <date>. Until then, your current plan and fee stay as
 // they are." (Zjak 2026-12-29; it read as if the old plan ended on signing.)
-// A renewal built from parts (d.built: { payrollOnly }) has its own opening,
-// table heading and dates (wording approved by Zjak 2026-12-29).
+// A package built from parts (d.built: { payrollOnly }) has its own opening and
+// table heading, and a renewal of one its own dates (wording approved by Zjak
+// 2026-12-29).
 // d: firstName, businessName, refNumber, proposalUrl, firstDebitFrom,
 //    expiresAt, options [{ tierName, monthlyZAR, preselected }],
 //    lineItems + totalChargeZAR (the pre-selected package), extrasIncluded,
@@ -305,7 +306,8 @@ export function renderCreatedProposalClientEmail(d) {
   const renewal = d.renewal === true;
   const previous = renewal && typeof d.previousMonthlyZAR === 'number' ? d.previousMonthlyZAR : null;
   const startDay = renewal && d.effectiveFrom ? String(d.effectiveFrom).slice(0, 10) : null;
-  const built = renewal && d.built ? d.built : null;
+  const built = d.built ?? null;
+  const builtRenewal = renewal && built !== null;
   const cell = 'padding:8px 0;color:#1f2937;font-size:14px;';
   const priceCell = `${cell}text-align:right;white-space:nowrap;`;
   const headCell = 'padding:4px 0;color:#6b7280;font-size:12px;';
@@ -398,7 +400,9 @@ export function renderCreatedProposalClientEmail(d) {
   // names their pick and asks them to confirm, not choose (Zjak, 2026-12-06).
   const picked = !renewal && !staff && multiple ? options.find((o) => o.preselected) : undefined;
   const chosenName = picked ? escapeHtml(picked.tierName) : '';
-  const intro = built
+  // One package built from parts, for a new client (approved by Zjak 2026-12-29).
+  const builtName = built ? (built.payrollOnly ? `${tierName} package` : tierName) : '';
+  const intro = builtRenewal
     ? built.payrollOnly
       ? `It&rsquo;s time for your plan review. Here is your updated payroll plan for ${business}.`
       : `It&rsquo;s time for your plan review. We now build each package from the parts a business uses, so you can see
@@ -410,6 +414,12 @@ export function renderCreatedProposalClientEmail(d) {
         }. Choose the one that suits you, add any extras and sign online.`
       : `It&rsquo;s time for your plan review. Here is your updated plan for ${business}: a summary of
         your ${tierName} package is below. Open it to review the full details and sign online.`
+    : built
+      ? `${
+          staff
+            ? `Thanks for speaking with us. Here is your proposal for ${business}: a summary of your ${builtName} is below.`
+            : `Thanks for building your package for ${business}. A summary of your ${builtName} is below.`
+        } Open your proposal to review the full details and sign online. There&rsquo;s no payment to get started.`
     : staff
       ? multiple
         ? `Thanks for speaking with us. Here is your proposal for ${business}:
@@ -474,7 +484,7 @@ export function renderCreatedProposalClientEmail(d) {
       ${note}
       ${table}
       ${
-        built
+        builtRenewal
           ? `<p style="margin:16px 0 0;font-size:14px;line-height:1.6;color:#1f2937;">${signByText(d.expiresAt, startDay)}</p>
       <p style="margin:12px 0 0;font-size:14px;line-height:1.6;color:#1f2937;">Want to change something, or not ready to sign? Reply to this email and we&rsquo;ll talk it through.</p>`
           : `<p style="margin:12px 0 0;font-size:13px;line-height:1.6;color:#4b5563;">${firstPaymentLine}</p>

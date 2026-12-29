@@ -59,13 +59,13 @@ const ACTIVITIES: Activity[] = [
   {
     title: 'When you ask for a proposal',
     collect:
-      'Your first name, surname, business name and email address, the services, volumes, package and add-ons you chose in the calculator, your VAT answer, and the price we quoted. We also record your IP address and browser type.',
+      'Your first name, surname, business name and email address, the services, volumes, package and add-ons you chose in the calculator (including how often we update your books, how often we review your business and how often you pay staff), your VAT answer, and the price we quoted. We also record your IP address and browser type.',
     why: 'To prepare and send your proposal, and to keep an accurate record of what we offered and to whom. We note when you open the proposal so we know whether to follow up.',
   },
   {
     title: 'When we prepare a proposal for you after a call',
     collect:
-      'Your first name, surname, business name and email address, the answers you give us on the call (your volumes, VAT and payroll), the packages and extras we price for you, and any personal note we add. For an existing client we also note your current fee, the engagement letter the proposal replaces, how often we review your plan, your business’s legal form and full legal name (your own name if you trade in it), how often you pay staff, and whether you must register for VAT.',
+      'Your first name, surname, business name and email address, your business’s legal form and full legal name (your own name if you trade in it), the answers you give us on the call (your volumes, VAT and payroll, how often we update your books and review your business, and how often you pay staff), the packages and extras we price for you, and any personal note we add. For an existing client we also note your current fee, the engagement letter the proposal replaces, how often we review your plan, and whether you must register for VAT.',
     why: 'To prepare and send the proposal you asked for on the call, and to plan your reviews. We tell you on the call that a proposal is coming.',
   },
   {

@@ -28,8 +28,11 @@ export function buildOption(
   choices: BuiltChoices,
   chosen: BuiltExtrasChosen,
   brackets: (PackageBracket & { label: string })[],
-  startDay: string,
+  startDay: string | null,
 ): { ok: true; option: BuiltOption } | { ok: false; error: string } {
+  if (choices.withoutPrioritySupport && chosen.prioritySupport) {
+    return { ok: false, error: 'Priority support is not available yet. Please reload the page and choose again.' };
+  }
   const priced = priceBuiltPackage({ accounting: choices.accounting, payroll: choices.payroll, ...chosen }, brackets);
   if (!priced.ok) return priced;
 

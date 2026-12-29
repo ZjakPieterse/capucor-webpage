@@ -51,6 +51,7 @@ describe('privacy drift guard', () => {
           "engagementRef",
           "fingerprint",
           "firstName",
+          "kind",
           "kpiPulse",
           "lastName",
           "legalForm",
@@ -84,16 +85,15 @@ describe('privacy drift guard', () => {
           "planRootId",
         ],
         "proposalRequest": [
-          "addons",
-          "answers",
-          "brackets",
+          "accounting",
           "businessName",
           "email",
           "firstName",
-          "intent",
+          "kpiPulse",
           "lastName",
-          "services",
-          "tierSlug",
+          "payroll",
+          "personalTaxPeople",
+          "prioritySupport",
           "website",
         ],
         "signProposal": [
@@ -154,7 +154,7 @@ describe('privacy drift guard', () => {
     expect(page).not.toMatch(/new Date\(/);
     expect(page).toContain('PRIVACY_POLICY_UPDATED');
     expect({ CONSENT_VERSION, PRIVACY_POLICY_UPDATED }).toEqual({
-      CONSENT_VERSION: 'v9',
+      CONSENT_VERSION: 'v10',
       PRIVACY_POLICY_UPDATED: '29 December 2026',
     });
   });
