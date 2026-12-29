@@ -40,6 +40,7 @@ import { POST as calculatorPost } from '@/app/api/proposals/route';
 import { POST as signPost } from '@/app/api/proposals/sign/route';
 import { ProposalSteps } from '@/components/proposal/ProposalSteps';
 import { siteConfig } from '@/config/site';
+import { builtExtraTokens } from '@/lib/builtPackageWording';
 import { buildRenewalReminderMessage, buildSignedClientMessage, buildSignedOwnerMessage } from '@/lib/email/messages.mjs';
 import { renewalDates } from '@/lib/internal/renewalPricing';
 import { buildSignedProposalPdfPayload } from '@/lib/portal/proposalPdfPayload';
@@ -657,7 +658,7 @@ describe('screen, signing, PDF and signed emails', () => {
       const extras = screen(stored, 'extras', false);
       expect(extras).toContain('If you trade in your own name, your own return is already in your package.');
       expect(extras).toContain('Weekly KPI pulse');
-      expect(extras).not.toMatch(/WhatsApp|Priority support/);
+      expect(extras).toContain('Priority support');
     });
 
     it('signs, prints and confirms with nothing of the old packages', async () => {
@@ -691,7 +692,7 @@ describe('screen, signing, PDF and signed emails', () => {
           plain(buildSignedOwnerMessage(row as never, 'o@example.test').html),
           ...['welcome', 'extras', 'review', 'sign'].map((s) => screen(stored, s, false)),
         ].join('\n');
-        expect(all).not.toMatch(/\b(Basic|Pro|Premium)\b|\bcustom\b|not-asked|WhatsApp/i);
+        expect(all).not.toMatch(/\b(Basic|Pro|Premium)\b|\bcustom\b|not-asked/i);
         expect(all).not.toMatch(/undefined|NaN|\[object|—/);
       }
     });
@@ -732,7 +733,6 @@ describe('screen, signing, PDF and signed emails', () => {
         { engagementRef: 'EL 1' },
         { currentMonthlyZar: 100 },
         { effectiveFrom: '2027-03-01' },
-        { prioritySupport: true },
       ]) {
         expect((await preview({ ...call, ...over })).status, JSON.stringify(over)).toBe(422);
       }
@@ -747,11 +747,17 @@ describe('screen, signing, PDF and signed emails', () => {
       expect((await preview({ ...call, kind: 'review' })).status).toBe(422);
     });
 
-    it('priority support cannot be added while signing', async () => {
-      const stored = await ask();
+    it('priority support can be added while signing, at its own price', async () => {
+      const stored = await ask({ personalTaxPeople: 0 });
       const { status, row } = await sign(stored, { tierSlug: 'custom', addons: ['priority-support'] }, '2027-02-01T09:00:00Z');
-      expect(status).toBe(409);
-      expect(row.signed_at).toBeNull();
+      expect(status).toBe(200);
+      expect(row.total_charge_zar).toBe(Number(stored.total_charge_zar) + 950);
+      expect(pdf(row)).toContain('Messages before 15:00 get a reply the same business day');
+    });
+
+    it('a proposal sent while priority support was off never offers it', () => {
+      expect(builtExtraTokens({ accounting: null, withoutPrioritySupport: true })).not.toContain('priority-support');
+      expect(builtExtraTokens({ accounting: null })).toContain('priority-support');
     });
   });
 

@@ -225,7 +225,7 @@ never narrow the content inside it without narrowing the bar too.
   Facts are dropdowns, choices are cards or switches. ⛔ No price sits on a choice: only the live
   total shows. The browser sends answers, never prices; `/api/proposals` prices and freezes them.
   Dropdown lists render in a portal so they sit above the buttons and the next section. Priority
-  support is off for new clients until `PRIORITY_SUPPORT_FOR_NEW_CLIENTS` (`packageParts.ts`) is on.
+  support is offered to new clients while `PRIORITY_SUPPORT_FOR_NEW_CLIENTS` (`packageParts.ts`) is on.
 - **Package cards borrow the service cards' language** (`ServicePillars.tsx`, Zjak
   2026-10-13): glass surface, icon-and-title lockup, a lit top edge, `.svc-check` ticks, and
   hairline-divided sections ending in a footer action row.

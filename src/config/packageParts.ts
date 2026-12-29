@@ -19,10 +19,11 @@ export type PayFrequency = (typeof PAY_FREQUENCIES)[number];
 export const BUILT_PACKAGE_TIER = 'custom';
 
 /**
- * Priority support promises a WhatsApp channel. Off for new clients until the
- * WhatsApp Business number works; then set it to true and deploy.
+ * Priority support promises a WhatsApp channel. On for new clients since
+ * 29 December 2026 (Zjak), ahead of the WhatsApp Business number. To stop
+ * offering it, set this to false and deploy.
  */
-export const PRIORITY_SUPPORT_FOR_NEW_CLIENTS: boolean = false;
+export const PRIORITY_SUPPORT_FOR_NEW_CLIENTS: boolean = true;
 
 export const PART_RATES = {
   /** On the accounting fee, before any review change. */

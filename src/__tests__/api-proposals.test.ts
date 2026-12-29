@@ -129,7 +129,6 @@ describe('POST /api/proposals', () => {
       { payroll: { employeesOrdinal: 2010, frequencies: [] } },
       { payroll: { employeesOrdinal: 2010, frequencies: ['weekly', 'weekly'] } },
       { personalTaxPeople: 11 },
-      { prioritySupport: true }, // off until the WhatsApp number works
       { accounting: undefined },
       { firstName: '' },
       { email: 'nope' },
@@ -138,6 +137,11 @@ describe('POST /api/proposals', () => {
       expect((await post(over)).status, JSON.stringify(over)).toBe(422);
     }
     nothingHappened();
+  });
+
+  it('takes Priority support, on offer since 29 December 2026', async () => {
+    expect((await post({ prioritySupport: true })).status).toBe(200);
+    expect(inserts.proposals[0]!.addons).toContain('priority-support');
   });
 
   it('asks for a reload when the page is older than the prices or the packages', async () => {
