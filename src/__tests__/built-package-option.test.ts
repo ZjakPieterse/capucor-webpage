@@ -263,6 +263,16 @@ describe('strict reading', () => {
     change(o);
     expect(readOptions([o], 'custom')).toEqual({ kind: 'damaged' });
   });
+  it('damaged: Payroll on its own that lost its marks, which today’s Payroll package shares a slug with', () => {
+    const o = json(option(contractor({ accounting: null }))) as unknown as Record<string, unknown>;
+    expect(readOptions([o], 'payroll-only', 'review').kind).toBe('ok');
+    for (const k of ['model', 'built', 'wording']) delete o[k];
+    expect(readOptions([o], 'payroll-only', 'review').kind).toBe('damaged');
+    expect(readOptions(null, 'payroll-only', 'review').kind).toBe('damaged');
+    // Today's own rows still read as before.
+    expect(readOptions(null, 'payroll-only', 'new').kind).toBe('none');
+    expect(readOptions([{ tier_slug: 'payroll-only', base_monthly_zar: 750, addon_prices: {} }], 'payroll-only', 'review').kind).toBe('ok');
+  });
   it('damaged: two packages, no list, or a row that names another package', () => {
     expect(readOptions([stored(), stored()], 'custom').kind).toBe('damaged');
     expect(readOptions(null, 'custom').kind).toBe('damaged');

@@ -183,7 +183,7 @@ export async function POST(req: NextRequest) {
   //    included add-ons always ride along); sign_proposal prices it from the
   //    snapshot and refuses anything else. A row sent before options, or a page
   //    loaded before PR 3 (no tierSlug), signs the stored package.
-  const stored = readOptions(row.options, row.tier_slug);
+  const stored = readOptions(row.options, row.tier_slug, row.kind);
   if (stored.kind === 'damaged') {
     logError('proposal_sign.options_damaged', new Error('The stored package could not be read'), { proposalId: row.id });
     return NextResponse.json(

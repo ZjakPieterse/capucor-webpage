@@ -123,7 +123,7 @@ export function renderProposalDocumentHtml(d: ProposalDocumentData): string {
   // signed, and an existing client passes no new identity check.
   const renewalStart =
     d.renewal && d.effectiveFrom && termsEdition(d.termsVersion) === TERMS_VERSION ? longDay(d.effectiveFrom) : null;
-  const builtFor = c.built ? `Built for ${escapeHtml(d.businessName)}` : null;
+  const builtFor = c.built?.builtFor ? `Built for ${escapeHtml(d.businessName)}` : null;
 
   // One anchor (gap row 15): the signing day, through the helper the proposal
   // page uses, so both show the same date for the same day.
@@ -174,7 +174,7 @@ export function renderProposalDocumentHtml(d: ProposalDocumentData): string {
     .map(
       (f) =>
         `<li style="${LI}"><strong style="color:#111827;">${escapeHtml(f.name)}</strong>${
-          f.bracketLabel ? `${builtFor ? ': ' : ' — '}${escapeHtml(f.bracketLabel)}` : ''
+          f.bracketLabel ? `${c.built ? ': ' : ' — '}${escapeHtml(f.bracketLabel)}` : ''
         }<br/><span style="color:#6b7280;">${escapeHtml(f.allowance)}</span></li>`,
     )
     .join('');
@@ -231,7 +231,7 @@ export function renderProposalDocumentHtml(d: ProposalDocumentData): string {
       <p style="${LABEL}margin-top:12px;">Proposal &amp; engagement for:</p>
       <h1 style="margin:2px 0 4px;font-size:22px;color:#111827;">${escapeHtml(d.businessName)}</h1>
       <p style="margin:0;font-size:13px;color:#6b7280;">Prepared for ${escapeHtml(fullName)}, by ${escapeHtml(LEGAL_ENTITY)} (registration number ${escapeHtml(CAPUCOR_LEGAL.registrationNumber)})</p>
-      <p style="margin:10px 0 0;"><span style="display:inline-block;background:${SIG_BG};border:1px solid ${SIG_BORDER};border-radius:6px;padding:4px 10px;font-size:12px;font-weight:700;color:${BRAND_NAVY};">${escapeHtml(d.tierName)}${builtFor ? '' : ' package'}</span>${builtFor ? ` <span style="font-size:13px;color:#374151;">${builtFor}</span>` : ''}</p>
+      <p style="margin:10px 0 0;"><span style="display:inline-block;background:${SIG_BG};border:1px solid ${SIG_BORDER};border-radius:6px;padding:4px 10px;font-size:12px;font-weight:700;color:${BRAND_NAVY};">${escapeHtml(d.tierName)}${c.built ? '' : ' package'}</span>${builtFor ? ` <span style="font-size:13px;color:#374151;">${builtFor}</span>` : ''}</p>
       <p style="margin:8px 0 0;font-size:12px;color:#6b7280;">
         ${d.refNumber ? `Reference ${escapeHtml(d.refNumber)}${d.version > 1 ? ` · Revision ${d.version}` : ''} &nbsp;·&nbsp; ` : ''}
         ${d.sentAt ? `Prepared ${dateZA(d.sentAt)}` : ''}${d.signedAt ? ` &nbsp;·&nbsp; Signed ${dateZA(d.signedAt)}` : ''}

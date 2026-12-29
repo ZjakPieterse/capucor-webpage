@@ -196,7 +196,7 @@ export async function archiveSignedProposal(
     // FROZEN lines and add-on prices, so a price-list change between sending
     // and signing cannot move a line. A row sent before options re-prices its
     // stored selection from the brackets, as it always has.
-    const stored = readOptions(row.options, row.tier_slug);
+    const stored = readOptions(row.options, row.tier_slug, data.kind);
     if (stored.kind === 'damaged') {
       // Never printed from today's config instead: the PDF is the agreement (B2).
       logError('proposal_pdf.options_damaged', new Error('The stored package could not be read'), { proposalId: row.id });

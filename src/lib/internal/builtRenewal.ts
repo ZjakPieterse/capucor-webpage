@@ -12,9 +12,9 @@ import { buildOption } from '@/lib/builtOption';
 import { LEGAL_FORMS, type BuiltChoices } from '@/lib/builtPackageWording';
 import { stableStringify } from '@/lib/email/messages.mjs';
 import { PERSONAL_NOTE_MAX, type PrepareResult, type Prepared } from '@/lib/internal/staffProposal';
+import { alreadySigned, renewalsForLetter } from '@/lib/internal/sameLetter';
 import { renewalDates } from '@/lib/internal/renewalPricing';
 import { createdEmailContent, createdEmailRowFields, optionMonthly, type BuiltOption } from '@/lib/proposalOptions';
-import { normaliseLegacyRef } from '@/lib/renewals';
 
 const band = z.number().int().positive().max(9999);
 
@@ -107,29 +107,8 @@ export async function prepareBuiltRenewal(
     };
   }
 
-  // One renewal per client (B5). A legacy reference is typed by hand each
-  // time, so it is matched in code, ignoring capitals and spaces.
-  const { data: others, error: othersError } = await admin
-    .from('proposals')
-    .select('id, status, ref_number, expires_at, signed_at, replaces_legacy_ref')
-    .eq('kind', 'review')
-    .not('replaces_legacy_ref', 'is', null)
-    .in('status', ['sent', 'viewed', 'signed', 'paid', 'active', 'superseded']);
-  if (othersError) throw othersError;
-  const ref = normaliseLegacyRef(input.engagementRef);
-  const same = (others ?? []).filter((r) => normaliseLegacyRef(r.replaces_legacy_ref!) === ref);
-  const signed = same.find((r) => r.signed_at);
-  if (signed) {
-    return {
-      ok: false,
-      error: `This client has already signed a renewal (${signed.ref_number ?? 'no reference'}) for that engagement letter.`,
-      status: 409,
-    };
-  }
-  const openRows = same.filter(
-    (r) =>
-      (r.status === 'sent' || r.status === 'viewed') && (!r.expires_at || new Date(r.expires_at).getTime() > now.getTime()),
-  );
+  const { signed, open: openRows } = await renewalsForLetter(admin, input.engagementRef, now);
+  if (signed) return { ok: false, error: alreadySigned(signed.ref_number), status: 409 };
   if (openRows.length > 1) {
     return { ok: false, error: 'More than one renewal is already open for that engagement letter. Nothing was sent.', status: 409 };
   }

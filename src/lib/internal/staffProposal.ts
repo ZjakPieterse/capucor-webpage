@@ -24,6 +24,7 @@ import {
   type ProposalOption,
 } from '@/lib/proposalOptions';
 import { IN_FORCE_STATUSES } from '@/lib/internal/plansInForce';
+import { alreadySigned, renewalsForLetter } from '@/lib/internal/sameLetter';
 
 /** Generous: contact, a handful of bands and tokens, a 600-character note. */
 export const MAX_BUILDER_BODY_BYTES = 8 * 1024;
@@ -233,6 +234,19 @@ export async function prepareStaffProposal(
     const latest = new Date(Date.UTC(ey!, em! - 1 + 14, 1)).toISOString().slice(0, 10);
     if (effectiveFrom > latest) {
       return { ok: false, error: `The fee can start on ${latest} at the latest.`, status: 422 };
+    }
+  }
+
+  // One renewal per client (B5), whichever staff screen sent the first.
+  if (input.mode === 'legacy') {
+    const { signed, open } = await renewalsForLetter(admin, input.legacy!.engagementRef, now);
+    if (signed) return { ok: false, error: alreadySigned(signed.ref_number), status: 409 };
+    if (open[0]) {
+      return {
+        ok: false,
+        error: `A renewal (${open[0].ref_number ?? 'no reference'}) is already open for that engagement letter. Nothing was sent.`,
+        status: 409,
+      };
     }
   }
 

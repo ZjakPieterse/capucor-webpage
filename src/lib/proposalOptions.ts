@@ -276,19 +276,31 @@ function isNumber(value: unknown): value is number {
  * - damaged: a package built from parts with anything missing or out of step.
  *   It must not be shown, signed, printed or emailed: falling back to the
  *   stored package would show it with Basic's schedule (B2).
+ *
+ * Payroll on its own has the same slug in both models, so two more signs count
+ * there: a renewal with no list at all (every renewal stores one), and extras
+ * with a price, which today's Payroll package never has.
  */
 export type StoredOptions =
   | { kind: 'ok'; options: ProposalOption[] }
   | { kind: 'none' }
   | { kind: 'damaged' };
 
-export function readOptions(value: unknown, tierSlug?: string | null): StoredOptions {
+export function readOptions(value: unknown, tierSlug?: string | null, proposalKind?: string | null): StoredOptions {
   const list: unknown[] = Array.isArray(value) ? value : value ? [value] : [];
   const builtRow =
     tierSlug === BUILT_PACKAGE_TIER ||
+    (tierSlug === PAYROLL_ONLY_TIER && proposalKind === 'review' && list.length === 0) ||
     list.some((o) => {
       if (!o || typeof o !== 'object') return false;
-      return 'model' in o || 'built' in o || 'wording' in o || ('tier_slug' in o && o.tier_slug === BUILT_PACKAGE_TIER);
+      const { tier_slug: slug, addon_prices: prices } = o as Record<string, unknown>;
+      return (
+        'model' in o ||
+        'built' in o ||
+        'wording' in o ||
+        slug === BUILT_PACKAGE_TIER ||
+        (slug === PAYROLL_ONLY_TIER && !!prices && typeof prices === 'object' && Object.keys(prices).length > 0)
+      );
     });
   if (builtRow) {
     const option = Array.isArray(value) && value.length === 1 ? parseBuiltOption(value[0]) : null;

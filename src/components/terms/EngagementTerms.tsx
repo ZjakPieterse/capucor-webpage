@@ -58,7 +58,7 @@ export function EngagementTerms({ version }: { version: TermsEdition }) {
       <p className="mb-10 text-sm text-muted-foreground">Terms version {version}
         {current ? null : (
           <>
-            . This version applies to proposals we sent before 2027. Our{' '}
+            . This version applies to proposals that were sent with it. Our{' '}
             <Link href="/terms/engagement" className="text-primary underline underline-offset-2">
               current terms
             </Link>{' '}
@@ -73,7 +73,7 @@ export function EngagementTerms({ version }: { version: TermsEdition }) {
           <p className="mb-6 leading-relaxed text-muted-foreground">
             Your proposal shows the list for your package.{' '}
             {current &&
-              'A package built from parts, such as the Finance Team Subscription, shows the lines for the parts you chose. '}
+              'A package built from parts, such as the Finance Team Subscription, shows the lines for the parts you chose. So does a renewed Payroll package. '}
             For the Basic, Pro and Premium packages:
           </p>
           <Responsibilities ours={RESPONSIBILITIES_OURS} yours={RESPONSIBILITIES_YOURS} />

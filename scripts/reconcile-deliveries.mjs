@@ -901,7 +901,7 @@ async function buildProposalMessage(row, db, marketingUrl, options = {}) {
     // the Worker's first send did; an older row re-prices its stored selection
     // as before. A package built from parts that does not read back in full is
     // never re-priced as another package (B2).
-    const stored = readOptions(proposal.options, proposal.tier_slug);
+    const stored = readOptions(proposal.options, proposal.tier_slug, proposal.kind);
     if (stored.kind === 'damaged') {
       throw new PermanentDeliveryError(
         'options_damaged',

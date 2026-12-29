@@ -12,6 +12,10 @@ export default defineConfig({
   envDir: false,
   test: {
     environment: 'node',
+    // The database tests start a real Postgres (PGlite), which is slow when the
+    // whole suite runs at once.
+    hookTimeout: 60_000,
+    testTimeout: 20_000,
   },
   resolve: {
     alias: {

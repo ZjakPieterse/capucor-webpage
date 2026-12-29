@@ -74,7 +74,7 @@ type LoadResult =
   | { ok: true; row: ProposalRow }
   | { ok: false; reason: UnavailableReason; refNumber?: string | null; replacedOn?: string | null };
 
-type UnavailableReason = 'invalid' | 'expired' | 'expired_renewal' | 'replaced' | 'plan_replaced' | 'void' | 'error' | 'ratelimited';
+type UnavailableReason = 'invalid' | 'expired' | 'expired_renewal' | 'replaced' | 'plan_replaced' | 'void' | 'error' | 'damaged' | 'ratelimited';
 
 // Token-gated lookup + freshness check + Ignition-style "viewed" tracking. Kept
 // out of the component body so its time/side-effect calls don't trip the
@@ -196,7 +196,7 @@ export default async function ProposalPage({
   if (SIGNED_STATUSES.has(row.status)) {
     // The navbar stays on the signed page, every step done (proposal steps
     // item 2, Zjak 2026-12-12): the steps this proposal had.
-    const stored = readOptions(row.options, row.tier_slug);
+    const stored = readOptions(row.options, row.tier_slug, row.kind);
     const signedOptions = (stored.kind === 'ok' ? stored.options : []).map((option) => ({ option }));
     const signedChoice = signedOptions.find((o) => o.option.tier_slug === row.tier_slug) ?? null;
     const signedSteps = signedOptions.length
@@ -221,10 +221,10 @@ export default async function ProposalPage({
 
   // Before anything is shown: a package built from parts that does not read
   // back in full is not shown at all, never as another package (B2).
-  const stored = readOptions(row.options, row.tier_slug);
+  const stored = readOptions(row.options, row.tier_slug, row.kind);
   if (stored.kind === 'damaged') {
     logError('proposal.options_damaged', new Error('The stored package could not be read'), { proposalId: row.id });
-    return <ProposalUnavailable reason="error" />;
+    return <ProposalUnavailable reason="damaged" refNumber={row.ref_number} />;
   }
 
   // ⚠️ BRACKETS ARE READ WITH THE SERVICE ROLE, NOT `anon`. They give the
@@ -457,6 +457,12 @@ function ProposalUnavailable({
       title: 'Something went wrong',
       body: 'We could not load this proposal. Please try again in a moment.',
     },
+    // The sign step's words for the same case; no public prices for a client
+    // who is already on a plan.
+    damaged: {
+      title: 'Something went wrong',
+      body: 'Something is wrong with this proposal, so it can’t be signed. Reply to your proposal email and we’ll sort it out.',
+    },
   };
   const { title, body } = copy[reason];
 
@@ -480,7 +486,7 @@ function ProposalUnavailable({
             Email us
           </Button>
         </div>
-      ) : reason === 'expired' || reason === 'expired_renewal' ? (
+      ) : reason === 'damaged' ? null : reason === 'expired' || reason === 'expired_renewal' ? (
         // Expired: the client already chose a package, so the first action is
         // asking for a new copy (spec §5, F9).
         <div className="mt-6 flex flex-wrap items-center justify-center gap-3">

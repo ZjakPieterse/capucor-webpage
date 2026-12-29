@@ -76,11 +76,11 @@ export function DocumentHeader({
   expiresAt: string | null;
   version: number;
   /** A package built from parts leads with its name, "Built for" and what it was priced on. */
-  built?: { chips: string[]; legalName: string } | null;
+  built?: { chips: string[]; builtFor: boolean; legalName: string } | null;
 }) {
   const facts = [
     built
-      ? built.legalName !== businessName
+      ? !built.builtFor || built.legalName !== businessName
         ? { label: 'Client', value: built.legalName }
         : null
       : tierName
@@ -110,7 +110,7 @@ export function DocumentHeader({
       </p>
       {built && (
         <>
-          <p className="mt-1.5 text-base font-medium text-foreground">Built for {businessName}</p>
+          {built.builtFor && <p className="mt-1.5 text-base font-medium text-foreground">Built for {businessName}</p>}
           <ul className="mt-4 flex flex-wrap gap-2">
             {built.chips.map((chip) => (
               <li key={chip} className="rounded-full border border-border bg-card px-3 py-1 text-[13px] text-muted-foreground">

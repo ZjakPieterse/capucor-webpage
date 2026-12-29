@@ -115,7 +115,7 @@ export function ProposalDocument({
       <DocumentHeader
         {...header}
         tierName={tierName}
-        built={content.built && { chips: content.built.chips, legalName: legalName ?? header.businessName }}
+        built={content.built && { ...content.built, legalName: legalName ?? header.businessName }}
       />
 
       {/* Your fees: dotted lines to the total, then the notes and the first

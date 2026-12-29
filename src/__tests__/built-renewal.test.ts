@@ -543,8 +543,10 @@ describe('screen, signing, PDF and signed emails', () => {
     const { stored } = await issue(payrollOnly);
     const { status, row } = await sign(stored, { tierSlug: 'payroll-only', addons: [] });
     expect([status, row.total_charge_zar, row.tier_slug]).toEqual([200, 750, 'payroll-only']);
-    expect(pdf(row)).toContain('Package: Payroll Built for Example Trading');
+    expect(pdf(row)).not.toContain('Built for');
     expect(screen(stored, 'welcome')).not.toContain('We now build each package');
+    expect(screen(stored, 'review')).toContain('Client Example Trading (Pty) Ltd');
+    expect(screen(stored, 'review')).not.toContain('Built for');
   });
 
   it('a changed request is refused, and nothing is signed', async () => {

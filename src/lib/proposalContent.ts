@@ -17,8 +17,8 @@ import { isBuiltOption, optionTermsVersion, type ProposalOption } from '@/lib/pr
 export type AllowanceRow = Pick<FairUsageLine, 'slug' | 'name' | 'bracketLabel' | 'allowance'>;
 
 export interface ProposalContent {
-  /** "Built for <business>" under the package name, and its chips. */
-  built: { chips: string[] } | null;
+  /** Its chips, and whether "Built for <business>" goes under the name (not on Payroll on its own). */
+  built: { chips: string[]; builtFor: boolean } | null;
   inclusions: string[];
   allowances: AllowanceRow[];
   allowanceNote: string;
@@ -73,7 +73,7 @@ export function proposalContent({
   const chosen = w.extras.filter((e) => addons.some((t) => t.split(':')[0] === e.slug));
   return {
     ...terms,
-    built: { chips: w.chips },
+    built: { chips: w.chips, builtFor: option.built.accounting !== null },
     inclusions: [...w.schedule, ...addons.map((t) => w.extraLines[t]!.schedule)],
     allowances: w.allowances.map((a) => ({ slug: a.slug, name: a.name, bracketLabel: a.band, allowance: a.text })),
     allowanceNote: w.allowanceNote,
