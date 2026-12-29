@@ -50,7 +50,7 @@ export const stepAnnouncement = (index: number, total: number) => `Step ${index}
 export const PRICING_PAGE_HEADING = 'Build your subscription';
 export const PRICING_PAGE_INTROS = {
   plan: {
-    heading: 'See your price in under a minute',
+    heading: 'See your price in a few minutes',
     intro: "Select what you need help with. We'll shape the rest around you.",
   },
   business: {

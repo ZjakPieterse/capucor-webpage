@@ -27,7 +27,7 @@ const PROBLEMS = [
     body: "It's the 15th. The bank wants management accounts for a facility review. You've emailed your accountant twice this week. The last thing you heard from them was the year-end invoice.",
     solution: {
       icon: CheckCircle2,
-      title: "We reach out to you every month",
+      title: "You hear from us first",
       body: "Each month is closed and reconciled before the next one gets busy. When the bank asks for numbers, they're already there, and you didn't have to chase anyone for them.",
     },
   },
@@ -48,7 +48,7 @@ const PROBLEMS = [
     solution: {
       icon: Link2,
       title: "Payroll on the same rhythm as your books",
-      body: "Payslips, EMP201, UIF and COIDA run on their cycles next to your VAT201. New hires and the VAT registration are set up properly from the start, and EMP501 is ready when it's due.",
+      body: "Payslips, EMP201, UIF and COIDA run on their cycles next to your VAT201. New hires are set up properly from their first pay day, and EMP501 is ready when it's due. Need to register for VAT? We'll quote that for you.",
     },
   },
   {

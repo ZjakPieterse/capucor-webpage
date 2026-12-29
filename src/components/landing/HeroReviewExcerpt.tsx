@@ -68,7 +68,7 @@ function PaperHead() {
         <span className="hero-review-tag">Illustrative client review</span>
       </header>
       <div className="hero-review-title-row">
-        <p className="hero-review-title">Your monthly business review</p>
+        <p className="hero-review-title">Your business review</p>
         <p className="hero-review-meta">
           {R.clientShort} · {R.period}
         </p>
