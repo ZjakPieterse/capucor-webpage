@@ -46,8 +46,8 @@ staff area is internal.capucor.com (decision 2026-10-15, plan-review-tool), belo
   `priceBuiltPackage` (`src/lib/internal/renewalPricing.ts`), then preview and send the option in use
   (`/api/internal-tools/renewals/{preview,send}`, `src/lib/internal/builtRenewal.ts`). The send prepares it again and refuses
   if the fingerprint differs from the preview, or a renewal with the same engagement-letter reference is open or signed.
-  ⚠️ Sending is behind `BUILT_RENEWAL_SENDING` (`src/config/renewalSending.ts`): switch it on only once the reading code is
-  deployed. Dormant bands are not offered.
+  ⚠️ Sending is behind `BUILT_RENEWAL_SENDING` (`src/config/renewalSending.ts`): on; set it to `false`
+  and deploy to stop sending. Dormant bands are not offered.
 - **A package built from parts** is one frozen option (`tier_slug` `custom`, or `payroll-only` with `model`): its choices,
   prices and every word the client reads are stored in `proposals.options` (`builtOption.ts`, `builtPackageWording.ts`).
   Read stored options with `readOptions`, never `parseOptions`: a damaged built package must block, not fall back to

@@ -316,7 +316,7 @@ function PreviewPanel({
       <p className="text-xs text-muted-foreground">
         {BUILT_RENEWAL_SENDING
           ? 'Change anything above and you will need to preview again.'
-          : 'Sending is switched off until the new proposal page is live.'}
+          : 'Sending is switched off.'}
       </p>
     </section>
   );
