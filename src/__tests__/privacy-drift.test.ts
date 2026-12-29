@@ -51,6 +51,7 @@ describe('privacy drift guard', () => {
           "engagementRef",
           "fingerprint",
           "firstName",
+          "kind",
           "kpiPulse",
           "lastName",
           "legalForm",

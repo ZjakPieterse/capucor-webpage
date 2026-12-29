@@ -40,7 +40,7 @@ export default async function PricingPage() {
   }
 
   // Dormant (band 0) is not offered (parked, Zjak 2026-12-28).
-  const brackets = data.pricing.brackets.filter((b) => b.ordinal % 1000 !== 0 && b.basic_price > 0);
+  const brackets = data.pricing.brackets.filter((b) => !b.is_enterprise && b.ordinal % 1000 !== 0 && b.basic_price > 0);
   return (
     <PricingErrorBoundary>
       <PackageBuilder brackets={brackets} testimonial={data.testimonials[0] ?? null} />

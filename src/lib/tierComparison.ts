@@ -2,8 +2,8 @@ import { TIER_HIGHLIGHTS, CORE_SERVICE_LINES, type TierHighlightItem } from '@/c
 import { RHYTHM_ROWS } from '@/config/calculatorCopy';
 
 // The rows of the side-by-side package comparison, from tiers.ts and the
-// rhythm rows (never a hand-written table). Used by the proposal page (PackageCompare)
-// and the proposal page (PackageCompare), so both compare the same things.
+// rhythm rows (never a hand-written table). Used by the proposal
+// page (PackageCompare).
 
 export type LowestTier = 'common' | 'basic' | 'pro' | 'premium';
 
