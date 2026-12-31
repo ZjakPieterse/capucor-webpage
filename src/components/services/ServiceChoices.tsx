@@ -1,4 +1,5 @@
 import { SectionDivider } from "@/components/ui/SectionDivider";
+import { cn } from "@/lib/utils";
 import type { ServicePage } from "@/config/servicePages";
 
 // What the visitor decides on /pricing for this service, in the calculator's
@@ -14,16 +15,18 @@ export function ServiceChoices({ service }: { service: ServicePage }) {
           <h2 className="text-2xl font-semibold mb-3">{choice.title}</h2>
           <p className="text-muted-foreground leading-relaxed">{choice.intro}</p>
         </div>
-        <ul className="mt-8 grid gap-4 sm:grid-cols-3">
-          {choice.options.map((option) => (
-            <li key={option.title} className="rounded-xl border border-white/10 bg-card/80 p-5">
-              <p className="text-base font-semibold">{option.title}</p>
-              {option.body && (
-                <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">{option.body}</p>
-              )}
-            </li>
-          ))}
-        </ul>
+        {choice.options.length > 0 && (
+          <ul className={cn("mt-8 grid gap-4", choice.options.length === 2 ? "mx-auto max-w-3xl sm:grid-cols-2" : "sm:grid-cols-3")}>
+            {choice.options.map((option) => (
+              <li key={option.title} className="rounded-xl border border-white/10 bg-card/80 p-5">
+                <p className="text-base font-semibold">{option.title}</p>
+                {option.body && (
+                  <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">{option.body}</p>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
 
         {extras.length > 0 && (
           <>

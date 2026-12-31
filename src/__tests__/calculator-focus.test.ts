@@ -13,17 +13,28 @@ import { PlanChoice } from '@/components/pricing/PlanChoice';
 import { BusinessStep } from '@/components/pricing/BusinessStep';
 import { stepAnnouncement } from '@/config/calculatorCopy';
 import { STEP_HEADING_SELECTOR, focusStepHeading } from '@/lib/stepFocus';
-import type { Bracket, CalculatorAnswers } from '@/types';
+import { EMPTY_STATE, type CalculatorState } from '@/lib/calculatorPackage';
+import { PackageStep } from '@/components/pricing/builder/PackageStep';
+import { CheckStep } from '@/components/pricing/builder/CheckStep';
+import type { Bracket } from '@/types';
 
 const noop = () => {};
-const answers: CalculatorAnswers = { needsAccounting: true, vatRegistered: false, needsPayroll: false };
+const state: CalculatorState = {
+  ...EMPTY_STATE,
+  plan: 'accounting',
+  revenueOrdinal: 1,
+  transactionsOrdinal: 0,
+  vat: false,
+  invoicing: false,
+  payroll: false,
+};
 const brackets = [
   { service_slug: 'accounting', ordinal: 1, label: '0 – 1 Mil', basic_price: 725, pro_price: 950, premium_price: 1525, active: true },
   { service_slug: 'bookkeeping', ordinal: 0, label: 'Dormant', basic_price: 0, pro_price: 0, premium_price: 0, active: true },
 ] as unknown as Bracket[];
 
-// The one h2 on a screen, as rendered.
-const headingOf = (html: string) => html.match(/<h2[^>]*>/g) ?? [];
+// The one h1 on a screen, as rendered.
+const headingOf = (html: string) => html.match(/<h1[^>]*>/g) ?? [];
 
 describe('every calculator screen has a focusable, marked heading', () => {
   const screens: [string, string][] = [
@@ -33,24 +44,42 @@ describe('every calculator screen has a focusable, marked heading', () => {
       renderToStaticMarkup(
         createElement(BusinessStep, {
           brackets,
-          selectedBrackets: {},
-          answers,
-          payrollOnly: false,
-          canProceed: false,
-          onBracket: noop,
-          onSwitch: noop,
+          state,
+          onChange: noop,
           onBack: noop,
           onNext: noop,
+        }),
+      ),
+    ],
+    [
+      'package',
+      renderToStaticMarkup(
+        createElement(PackageStep, { brackets, state, total: 1275, onChange: noop, onBack: noop, onNext: noop }),
+      ),
+    ],
+    [
+      'check',
+      renderToStaticMarkup(
+        createElement(CheckStep, {
+          state,
+          employees: '',
+          total: 1275,
+          lines: [{ slug: 'accounting', price: 725 }],
+          request: { accounting: null, payroll: null, prioritySupport: false, kpiPulse: false, personalTaxPeople: 0 },
+          contact: { firstName: '', lastName: '', businessName: '', email: '' },
+          onContact: noop,
+          testimonial: null,
+          onBack: noop,
         }),
       ),
     ],
   ];
 
   it.each(screens)('%s', (_name, html) => {
-    const h2 = headingOf(html);
-    expect(h2).toHaveLength(1);
-    expect(h2[0]).toContain('tabindex="-1"');
-    expect(h2[0]).toContain('data-step-heading');
+    const h1 = headingOf(html);
+    expect(h1).toHaveLength(1);
+    expect(h1[0]).toContain('tabindex="-1"');
+    expect(h1[0]).toContain('data-step-heading');
   });
 });
 
@@ -74,7 +103,7 @@ describe('the calculator wires focus and the live region', () => {
 
   it('announces the step in a polite status region', () => {
     expect(src).toMatch(/role="status" aria-live="polite" className="sr-only"/);
-    expect(src).toContain('stepAnnouncement(index + 1, screens.length)');
+    expect(src).toContain('stepAnnouncement(index + 1, SCREENS.length)');
     expect(stepAnnouncement(2, 7)).toBe('Step 2 of 7');
   });
 });

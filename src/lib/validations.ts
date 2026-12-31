@@ -72,7 +72,7 @@ export type LeadInput = z.infer<typeof LeadSchema>;
 
 // ── Proposal request (the form behind "Send my proposal" on /pricing) ─────
 //
-// Contract between ActivateProposalModal and /api/proposals: what the visitor
+// Contract between ProposalForm and /api/proposals: what the visitor
 // chose for the one package built from parts, and where to send it. Never a
 // price: the server prices the answers from the live brackets. Detailed
 // business information is collected at onboarding.
@@ -96,8 +96,8 @@ export const ProposalRequestSchema = z.object({
     .object({
       employeesOrdinal: packageBand,
       frequencies: z
+        // Empty since 2026-12-31: the calculator no longer asks, onboarding does.
         .array(z.enum(PAY_FREQUENCIES))
-        .min(1, 'Choose how often you pay your staff.')
         .max(PAY_FREQUENCIES.length)
         .refine((f) => new Set(f).size === f.length, 'Choose how often you pay your staff.'),
     })

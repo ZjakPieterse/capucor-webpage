@@ -29,12 +29,12 @@ const body = {
     revenueOrdinal: 2004,
     transactionsOrdinal: 2005,
     vatRegistered: true,
-    processing: 'weekly',
+    processing: 'daily',
     review: 'monthly',
     xeroInvoicing: true,
     supplierManagement: true,
   },
-  payroll: { employeesOrdinal: 2010, frequencies: ['monthly', 'weekly'] },
+  payroll: { employeesOrdinal: 2010, frequencies: [] as string[] },
   prioritySupport: false,
   kpiPulse: false,
   personalTaxPeople: 2,
@@ -83,9 +83,9 @@ describe('POST /api/proposals', () => {
     const row = inserts.proposals[0]!;
     expect(row).toMatchObject({
       tier_slug: 'custom',
-      monthly_total_zar: 7600,
+      monthly_total_zar: 8170,
       vat_zar: 0,
-      total_charge_zar: 7600,
+      total_charge_zar: 8170,
       addons: ['personal-tax:2'],
       services: ['accounting', 'bookkeeping', 'payroll'],
       brackets: { accounting: 2004, bookkeeping: 2005, payroll: 2010 },
@@ -94,7 +94,7 @@ describe('POST /api/proposals', () => {
     });
     const read = readOptions(row.options, 'custom', 'new');
     expect(read.kind).toBe('ok');
-    expect(read.kind === 'ok' && read.options[0]!.base_monthly_zar).toBe(7450);
+    expect(read.kind === 'ok' && read.options[0]!.base_monthly_zar).toBe(8020);
 
     expect(inserts.leads[0]).toMatchObject({
       source: 'proposal',
@@ -110,7 +110,7 @@ describe('POST /api/proposals', () => {
 
   it('ignores any price the browser sends', async () => {
     await post({ monthly_total_zar: 1, total: 1, options: [{ base_monthly_zar: 1 }] });
-    expect(inserts.proposals[0]!.monthly_total_zar).toBe(7600);
+    expect(inserts.proposals[0]!.monthly_total_zar).toBe(8170);
   });
 
   it('payroll on its own keeps its slug and its minimum', async () => {
@@ -126,7 +126,7 @@ describe('POST /api/proposals', () => {
       { accounting: { ...a, processing: 'monthly' }, kpiPulse: true },
       { accounting: { ...a, processing: 'hourly' } },
       { accounting: { ...a, discount: 50 } },
-      { payroll: { employeesOrdinal: 2010, frequencies: [] } },
+      { payroll: { employeesOrdinal: 2010 } },
       { payroll: { employeesOrdinal: 2010, frequencies: ['weekly', 'weekly'] } },
       { personalTaxPeople: 11 },
       { accounting: undefined },
@@ -146,7 +146,12 @@ describe('POST /api/proposals', () => {
 
   it('asks for a reload when the page is older than the prices or the packages', async () => {
     const stale = { services: ['accounting', 'bookkeeping'], brackets: { accounting: 2004, bookkeeping: 2005 }, tierSlug: 'pro' };
-    for (const over of [stale, { accounting: { ...body.accounting, revenueOrdinal: 1004 } }]) {
+    for (const over of [
+      stale,
+      { accounting: { ...body.accounting, revenueOrdinal: 1004 } },
+      // Weekly books left the calculator on 2026-12-31.
+      { accounting: { ...body.accounting, processing: 'weekly' } },
+    ]) {
       const res = await post(over);
       expect(res.status).toBe(409);
       expect((await res.json()).error).toBe(RETIRED_BAND_ERROR);

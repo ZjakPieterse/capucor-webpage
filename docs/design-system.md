@@ -191,11 +191,8 @@ never narrow the content inside it without narrowing the bar too.
   grid declares `grid-template-rows: auto auto … 1fr` and each card uses
   `grid-template-rows: subgrid` (see `.pricing-grid-container` / `.pricing-card-item` in
   `globals.css`).
-- **The package cards sit three across from 1024 px only** (stacked below): at 640 px three
-  181 px cards spilled their content, and at 768 px a five-figure price still touched the edge
-  (design review 2026-10-25). Check a large price (e.g. R 46 900) when changing the breakpoint.
-- **Card top edges grow by `transform: scaleX()`, never `left`/`right`**; a package's edge is
-  neutral at rest and on hover, cyan only on the recommended and the chosen card (D4).
+- **Card top edges grow by `transform: scaleX()`, never `left`/`right`.** Check a large price
+  (e.g. R 46 900) at 360 px and at 1024 px when changing the calculator's price bar.
 - **Always reserve a row even when a card has no content for it** — render an invisible
   placeholder (`h-0 w-0 opacity-0 aria-hidden`) so the subgrid row still exists and the
   cards line up. Content that only some cards carry goes inside a shared row instead, so every list still starts on the same line.
@@ -212,30 +209,28 @@ never narrow the content inside it without narrowing the bar too.
 - When a visual element appears on some cards in a set, give it to **all** peers for rhythm;
   vary only the icon and copy, keep the styling byte-identical. Example: the calculator's choice cards
   (`components/pricing/builder/`) each carry the same `.svc-icon` lockup, differing
-  only in icon and name. The one deliberate exception: the "Recommended" badge.
+  only in icon and name. No choice carries a "Recommended" badge (parked by the owner, 2026-12-31).
 - **A card with content is an `article`, never a `<button>` wrapping content** (design
   review D2, 2026-10-25): a `<button>` may hold phrasing content only, and its name hides
   everything inside it from screen readers. A selectable card keeps one real button whose
   `::after` covers the card.
-- **Calculator (`components/pricing/builder/PackageBuilder.tsx`, new pricing model Build 2):** the
-  service first, then one form about the business, then one page per service (accounting, bookkeeping,
-  payroll, add-ons), then the package. The price block is the progress indicator: each page fills its
-  own section, and the total covers only the pages opened so far. The finished package's table
-  (`PackageDetails.tsx`) says in plain words what the signed schedule says: change both together.
-  Facts are dropdowns, choices are cards or switches. ⛔ No price sits on a choice: only the live
-  total shows. The browser sends answers, never prices; `/api/proposals` prices and freezes them.
+- **Calculator (`components/pricing/builder/PackageBuilder.tsx`, owner, 2026-12-31):** four pages:
+  what they need, one form about the business, the whole package with its full price, then a check
+  page and their details. On the package page each service is one card; its optional extras are
+  inviting lines (the benefit in bold, the extra's name below) that open the choices in place. What
+  the pages say in plain words (`lib/packagePlain.ts`) must match the signed schedule
+  (`lib/builtPackageWording.ts`): change both together. Styles: the `calc-*` classes in `globals.css`.
+  Facts are dropdowns or yes/no, choices are cards or switches. ⛔ No price and no price difference
+  sits on a choice: only the total changes. The fee per service shows on the check page alone. The browser sends answers, never prices; `/api/proposals` prices and freezes them.
   Dropdown lists render in a portal so they sit above the buttons and the next section. Priority
   support is offered to new clients while `PRIORITY_SUPPORT_FOR_NEW_CLIENTS` (`packageParts.ts`) is on.
-- **Package cards borrow the service cards' language** (`ServicePillars.tsx`, Zjak
-  2026-10-13): glass surface, icon-and-title lockup, a lit top edge, `.svc-check` ticks, and
-  hairline-divided sections ending in a footer action row.
 
 ### Price display
 
 - Show the amount and the period (`/month`) on one baseline-aligned row: the period is a
   small `whitespace-nowrap` subtext to the right of the price, never stacked below it and
   never allowed to wrap. Use `AnimatedPrice` for ZAR amounts (handles the animated count-up,
-  the `R` glyph, tabular nums, and reduced-motion). See `FillingPanel.tsx`.
+  the `R` glyph, tabular nums, and reduced-motion). See `PriceFigure.tsx`.
 - Prices read **"R 5 750"**: a space between thousands, no cents (decided 2026-10-13, on
   every surface). Never format a price by hand: use `formatZAR` / `formatZARNumber`
   (`src/lib/utils.ts`), or `formatZAR` in `src/lib/email/messages.mjs` for emails. Both

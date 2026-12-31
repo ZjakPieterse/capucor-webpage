@@ -63,7 +63,7 @@ src/
 ├── app/              # Next.js App Router pages and API routes
 ├── components/
 │   ├── landing/      # Homepage sections (Hero, ProblemCards, etc.)
-│   ├── pricing/      # Pricing calculator (builder/: the screens; ActivateProposalModal: the form)
+│   ├── pricing/      # Pricing calculator (builder/: the screens; ProposalForm: the form)
 │   ├── proposal/     # Signing document (sign form, signed moment)
 │   ├── internal/     # internal.capucor.com client pieces (Verify / Void)
 │   ├── ui/           # shadcn + custom UI primitives

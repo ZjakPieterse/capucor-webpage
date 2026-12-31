@@ -882,34 +882,6 @@ body:has(> .proposal-light) {
   opacity: 0.72;
 }
 
-/* Emphasised "Most popular" pricing card — brighter cyan border + a soft static
-   glow in the spirit of .cursor-glow, to pull the eye to the recommended tier.
-   The glow lives on ::after because .premium-card::before is already the white
-   sheen; isolation + z-index: -1 keep it behind the card content and badge. */
-.popular-card {
-  isolation: isolate;
-  border-color: color-mix(in oklch, var(--primary) 55%, var(--border));
-  box-shadow:
-    0 1px 0 color-mix(in oklch, white 12%, transparent) inset,
-    0 0 0 1px color-mix(in oklch, var(--primary) 30%, transparent),
-    0 26px 70px -30px color-mix(in oklch, var(--primary) 55%, transparent),
-    0 12px 32px -28px rgba(0, 0, 0, 0.85);
-}
-
-.popular-card::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  border-radius: inherit;
-  background: radial-gradient(
-    460px circle at 50% 0%,
-    color-mix(in oklch, var(--primary) 16%, transparent),
-    transparent 62%
-  );
-}
-
 /* Card hover rules deliberately use `@media all` (always-true) rather than the
    conventional `@media (hover: hover)` gate. Many Windows hybrid devices
    (touchscreen laptops with a mouse) get reported by Chromium as
@@ -1798,73 +1770,6 @@ body:has(> .proposal-light) {
   .field-trigger:active {
     transform: scale(0.99);
   }
-
-  .tier-compare-toggle:active {
-    background-color: color-mix(in oklch, var(--muted) 30%, transparent);
-  }
-
-  .answer-chip:active {
-    transform: scale(0.97);
-  }
-}
-
-/* Answers above the packages (AnswerRecap.tsx): tap one to change it. No
-   border, so hover lifts the text colour instead. */
-.answer-chip {
-  position: relative;
-  transition: color 200ms ease, transform 200ms ease;
-}
-
-/* A 44 px tall hit area without a taller row: the 28 px chip plus 8 px above
-   and below (design review D5). */
-.answer-chip::after {
-  content: "";
-  position: absolute;
-  inset: -8px 0;
-}
-
-/* Middle dots between the answers, drawn by CSS (D5): each dot sits in the
-   column gap before its item, and the list clips its left edge, so the dot
-   before the first item on a wrapped line is cut off instead of dangling.
-   The 8 px padding keeps the first chip's focus ring inside the clip. */
-.answer-recap-list {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  column-gap: 1.5rem;
-  row-gap: 0.25rem;
-  margin-left: -8px;
-  padding-left: 8px;
-  overflow-x: clip;
-}
-
-.answer-recap-list > li {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-}
-
-.answer-recap-list > li + li::before {
-  content: "";
-  position: absolute;
-  top: 50%;
-  left: calc(-0.75rem - 1.5px);
-  width: 3px;
-  height: 3px;
-  margin-top: -1.5px;
-  border-radius: var(--radius-full);
-  background: var(--muted-foreground);
-  opacity: 0.7;
-}
-
-@media all {
-  .answer-chip:hover {
-    color: var(--primary);
-  }
-
-  .answer-chip:hover .answer-chip-edit {
-    color: var(--primary);
-  }
 }
 
 /* ─── Animated price first-reveal glow ───────────────────────────────────── */
@@ -2011,69 +1916,6 @@ body:has(> .proposal-light) {
     .pricing-card-price {
       margin-bottom: 0;
     }
-  }
-}
-
-/* Package cards in the service cards' language (FillingPanel.tsx, Zjak
-   2026-10-13). The lit top edge is a real element, not ::after, because the
-   recommended card's glow already uses .popular-card::after. */
-.tier-card-edge {
-  position: absolute;
-  top: -2px;
-  left: 6%;
-  right: 6%;
-  height: 1px;
-  border-radius: var(--radius-full);
-  /* Neutral at rest and on hover; cyan only on the recommended card and the
-     chosen one, so pointing at Basic no longer makes two cards look featured.
-     Grows by transform, not left/right (design review D4). */
-  background: linear-gradient(
-    90deg,
-    transparent,
-    color-mix(in oklch, white 20%, transparent),
-    transparent
-  );
-  opacity: 0.55;
-  transform: scaleX(0.82);
-  transition: opacity 360ms ease, transform 480ms cubic-bezier(0.16, 1, 0.3, 1);
-  pointer-events: none;
-}
-
-.tier-card.popular-card .tier-card-edge,
-.tier-card.is-selected .tier-card-edge {
-  background: linear-gradient(
-    90deg,
-    transparent,
-    color-mix(in oklch, var(--primary) 70%, transparent),
-    transparent
-  );
-}
-
-.tier-card .tier-icon {
-  width: 44px;
-  height: 44px;
-  border-radius: 13px;
-}
-
-/* No backdrop blur on the package cards (Zjak, 2026-10-25: the step scrolled
-   unevenly). Under the fixed page background every scroll frame re-blurred
-   all three cards; their fill is mostly opaque over a smooth gradient, so the
-   blur showed next to nothing. */
-.tier-card.premium-glass {
-  backdrop-filter: none;
-}
-
-@media all {
-  .tier-card:hover .tier-card-edge,
-  .tier-card.is-selected .tier-card-edge {
-    opacity: 1;
-    transform: scaleX(1);
-  }
-  /* The lift stays, but a plain package's hover border and shadow are
-     neutral too: cyan is for the recommended and the chosen card (D4). */
-  .pricing-grid-container > .tier-card:not(.is-selected):not(.popular-card):hover {
-    border-color: color-mix(in oklch, white 20%, transparent);
-    box-shadow: 0 14px 38px -22px rgba(0, 0, 0, 0.7);
   }
 }
 
@@ -2231,158 +2073,11 @@ html.lenis {
   overflow: hidden;
 }
 
-
-/* ─── Pricing calculator, build-a-plan E4 (Zjak, 2026-12-02) ─────────────────
-   Step 0: title-only plan tiles with a light that follows the pointer, a tick
-   and glow on choice. Step 1: one field per line, dropdowns and switches.
-   Hover rules live here, never as inline Tailwind (design-system.md). */
-.plan-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0.875rem;
-}
-@media (min-width: 640px) {
-  .plan-grid { gap: 1.25rem; }
-}
-/* Ready for a third plan (Annual only, not built). */
-@media (min-width: 768px) {
-  .plan-grid.is-three { grid-template-columns: repeat(3, 1fr); }
-}
-.plan-tile {
-  position: relative;
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 1rem;
-  min-height: 10.5rem;
-  padding: 1.5rem 1rem;
-  border-radius: 1.25rem;
-  border: 2px solid color-mix(in oklch, var(--foreground) 10%, transparent);
-  color: var(--foreground);
-  outline: none;
-  cursor: pointer;
-  transition:
-    transform 320ms cubic-bezier(0.16, 1, 0.3, 1),
-    opacity 320ms ease,
-    border-color 260ms ease,
-    box-shadow 320ms ease;
-}
-@media (min-width: 640px) {
-  .plan-tile { min-height: 13rem; gap: 1.25rem; }
-}
-.plan-tile::before {
-  content: "";
-  position: absolute;
-  inset: 0 0 auto;
-  height: 1px;
-  background: linear-gradient(90deg, transparent, color-mix(in oklch, var(--primary) 55%, transparent), transparent);
-  opacity: 0.45;
-  transition: opacity 300ms ease;
-}
-.plan-glow {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  opacity: 0;
-  transition: opacity 300ms ease;
-  background: radial-gradient(
-    220px circle at var(--mx, 50%) var(--my, 50%),
-    color-mix(in oklch, var(--primary) 14%, transparent),
-    transparent 70%
-  );
-}
-.plan-icon {
-  transform: scale(1.25);
-  transition: transform 350ms cubic-bezier(0.34, 1.56, 0.64, 1);
-}
-@media (min-width: 640px) {
-  .plan-icon { transform: scale(1.45); }
-}
-.plan-title {
-  position: relative;
-  font-size: 1.0625rem;
-  font-weight: 600;
-  letter-spacing: -0.01em;
-  text-align: center;
-  line-height: 1.25;
-}
-@media (min-width: 640px) {
-  .plan-title { font-size: 1.25rem; }
-}
-.plan-tick {
-  position: absolute;
-  top: 0.875rem;
-  right: 0.875rem;
-  display: grid;
-  place-items: center;
-  width: 1.5rem;
-  height: 1.5rem;
-  border-radius: 999px;
-  background: var(--primary);
-  color: var(--primary-foreground);
-  transform: scale(0);
-  transition: transform 300ms cubic-bezier(0.34, 1.56, 0.64, 1);
-}
-.plan-tile:focus-visible {
-  border-color: var(--ring);
-  box-shadow: 0 0 0 3px color-mix(in oklch, var(--ring) 45%, transparent);
-}
-.plan-tile:focus-visible .plan-glow { opacity: 1; }
-@media all {
-  .plan-tile:hover { border-color: color-mix(in oklch, var(--primary) 40%, transparent); }
-  .plan-tile:hover .plan-glow { opacity: 1; }
-}
-.plan-tile[aria-checked="true"] {
-  border-color: var(--primary);
-  box-shadow:
-    0 0 0 1px color-mix(in oklch, var(--primary) 40%, transparent),
-    0 18px 50px -18px color-mix(in oklch, var(--primary) 55%, transparent);
-}
-.plan-tile[aria-checked="true"]::before,
-.plan-tile[aria-checked="true"] .plan-glow { opacity: 1; }
-.plan-tile[aria-checked="true"] .plan-tick { transform: scale(1); }
-.plan-tile[aria-checked="true"] .plan-icon { transform: scale(1.6); }
-.plan-tile.is-dimmed { opacity: 0.35; transform: scale(0.97); }
-
-/* Step 1: a filled dropdown reads as answered in neutral tones (cyan is for
+/* The calculator: a filled dropdown reads as answered in neutral tones (cyan is for
    act, focus and selection only). */
 .field-trigger.is-set {
   color: var(--foreground);
   border-color: color-mix(in oklch, var(--foreground) 22%, transparent);
-}
-.field-row.is-disabled .field-label { opacity: 0.45; }
-.field-row { transition: opacity 300ms ease; }
-.switch-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  width: 100%;
-  min-height: 3.5rem;
-  padding: 0 1rem;
-  border-radius: 0.75rem;
-  border: 2px solid var(--border);
-  background: color-mix(in oklch, var(--card) 40%, transparent);
-  font-size: 1rem;
-  font-weight: 500;
-  text-align: left;
-  color: var(--foreground);
-  outline: none;
-  cursor: pointer;
-  transition: border-color 250ms ease, background-color 250ms ease;
-}
-@media all {
-  .switch-row:hover { background: color-mix(in oklch, var(--input) 50%, transparent); }
-}
-.switch-row:focus-visible {
-  border-color: var(--ring);
-  box-shadow: 0 0 0 3px color-mix(in oklch, var(--ring) 50%, transparent);
-}
-.switch-row[aria-checked="true"] {
-  border-color: color-mix(in oklch, var(--primary) 55%, transparent);
-  background: color-mix(in oklch, var(--primary) 8%, transparent);
 }
 .switch-track {
   position: relative;
@@ -2405,15 +2100,8 @@ html.lenis {
   box-shadow: 0 1px 3px rgb(0 0 0 / 0.4);
   transition: transform 300ms cubic-bezier(0.34, 1.56, 0.64, 1);
 }
-.switch-row[aria-checked="true"] .switch-track { background: var(--primary); }
-.switch-row[aria-checked="true"] .switch-track::after { transform: translateX(20px); }
 
-/* Step 2: cards rise in, staggered; the phone bar carries the one email button. */
-.tier-in { animation: tier-in 600ms cubic-bezier(0.16, 1, 0.3, 1) both; }
-@keyframes tier-in {
-  from { opacity: 0; transform: translateY(14px); }
-  to { opacity: 1; transform: none; }
-}
+/* The phone bar that carries the one email button. */
 .packages-mobile-cta {
   position: fixed;
   inset: auto 0 0;
@@ -2431,26 +2119,7 @@ html.lenis {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .plan-tile, .plan-icon, .plan-tick, .switch-track::after { transition: none; }
-  .tier-in { animation: none; }
-}
-
-/* The word beside a business-form switch ("Yes" / "No", "Included" / "Not
-   required"; Zjak, 2026-12-02): white when on, muted when off, never cyan
-   (cyan stays on the switch). It settles in softly when the answer changes. */
-.switch-state {
-  font-size: 0.9375rem;
-  font-weight: 500;
-  color: color-mix(in oklch, var(--foreground) 55%, transparent);
-  animation: switch-state-in 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
-}
-.switch-row[aria-checked="true"] .switch-state { color: var(--foreground); }
-@keyframes switch-state-in {
-  from { opacity: 0; transform: translateY(3px); }
-  to { opacity: 1; transform: none; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .switch-state { animation: none; }
+  .switch-track::after { transition: none; }
 }
 
 /* ─── Hero: sample business review excerpt (HeroReviewExcerpt.tsx) ────────
@@ -3712,373 +3381,256 @@ body:has(.final-scene) footer > .premium-divider {
   }
 }
 
-/* ─── Package builder (Zjak, 2026-12-28) ─────────────────────────────────────
-   One question at a time on the left; the visitor's own package card stays
-   still on the right and fills as they choose. Below 1024 px the card gives
-   way to a bar with the live price. */
-.builder-grid {
-  display: grid;
-  gap: 2.5rem;
-}
-.builder-panel { display: none; }
-@media (min-width: 1024px) {
-  .builder-grid { grid-template-columns: minmax(0, 1fr) 20.5rem; align-items: start; }
-  .builder-panel { display: block; position: sticky; top: 6rem; }
-}
-.builder-bar {
-  position: fixed;
-  inset: auto 0 0;
-  z-index: 40;
+/* ─── The /pricing calculator (Zjak, 2026-12-31) ─────────────────────────────
+   Four pages: needs, business, package, check (components/pricing/builder/).
+   The package page keeps the one fee in view: under the site header on a
+   phone, beside the cards from 1024 px. */
+.calc-steps {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  padding: 0.75rem 1.25rem calc(0.75rem + env(safe-area-inset-bottom));
-  background: color-mix(in oklch, var(--background) 90%, transparent);
-  backdrop-filter: blur(18px);
-  border-top: 1px solid color-mix(in oklch, var(--foreground) 10%, transparent);
+  gap: 0.5rem;
+  margin-bottom: 2rem;
+  font-size: 0.875rem;
+  color: var(--muted-foreground);
 }
-@media (min-width: 1024px) {
-  .builder-bar { display: none; }
-}
-@media (max-width: 1023px) {
-  .builder-inline-cta { display: none; }
-  /* The fixed bar covered the footer's last links (2026-12-29). */
-  body:has(.builder-bar) footer { padding-bottom: calc(5.5rem + env(safe-area-inset-bottom)); }
+.calc-steps li { padding-block: 0.25rem; border-bottom: 2px solid var(--border); }
+.calc-steps li.is-done { border-color: color-mix(in oklch, var(--muted-foreground) 70%, transparent); }
+.calc-steps li[aria-current] { color: var(--foreground); border-color: var(--primary); }
+@media (max-width: 599px) {
+  /* Only the current page is named; the rest are short marks. */
+  .calc-steps li:not([aria-current]) { width: 1.375rem; font-size: 0; }
 }
 
-.choice-grid { display: grid; gap: 0.875rem; }
-.choice-tile {
-  position: relative;
+.calc-recap {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 0.875rem;
+  margin-top: 0.5rem;
+  font-size: 0.9375rem;
+  color: var(--muted-foreground);
+}
+.calc-link {
+  min-height: 2.75rem;
+  text-align: left;
+  font-weight: 500;
+  color: var(--primary);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  border-radius: 0.375rem;
+}
+.calc-card-link { justify-self: start; margin-left: 3.625rem; font-size: 0.9375rem; }
+
+.calc-icon { width: 44px; height: 44px; border-radius: 13px; }
+
+.calc-tile {
   display: flex;
   align-items: flex-start;
   gap: 0.875rem;
-  padding: 1.125rem 3rem 1.125rem 1.125rem;
-  border-radius: 1rem;
-  border: 2px solid color-mix(in oklch, var(--foreground) 10%, transparent);
+  width: 100%;
+  min-height: 4.5rem;
+  padding: 0.875rem;
   text-align: left;
-  outline: none;
-  cursor: pointer;
-  backdrop-filter: none;
-  transition: border-color 260ms ease, box-shadow 320ms ease;
-}
-.choice-icon, .option-icon { width: 44px; height: 44px; border-radius: 13px; }
-@media (min-width: 640px) {
-  .choice-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .choice-grid.is-two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .choice-tile { flex-direction: column; gap: 1.125rem; min-height: 13rem; padding: 1.375rem 1.25rem; }
-  .choice-grid.is-two .choice-tile { min-height: 11.5rem; }
-}
-.choice-glow {
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  pointer-events: none;
-  opacity: 0;
-  transition: opacity 300ms ease;
-  background: radial-gradient(
-    240px circle at var(--mx, 50%) var(--my, 0%),
-    color-mix(in oklch, var(--primary) 13%, transparent),
-    transparent 70%
-  );
-}
-.choice-tick {
-  position: absolute;
-  top: 1.125rem;
-  right: 1.125rem;
-  display: grid;
-  place-items: center;
-  width: 1.375rem;
-  height: 1.375rem;
-  border-radius: 999px;
-  background: var(--primary);
-  color: var(--primary-foreground);
-  transform: scale(0);
-  transition: transform 300ms cubic-bezier(0.34, 1.56, 0.64, 1);
-}
-.choice-badge {
-  position: absolute;
-  top: -0.75rem;
-  left: 1.125rem;
-  padding: 0.25rem 0.75rem;
-  border-radius: 999px;
-  background: var(--primary);
-  color: var(--primary-foreground);
-  font-size: 11px;
-  font-weight: 600;
-  line-height: 1rem;
-}
-@media all {
-  .choice-tile:hover { border-color: color-mix(in oklch, var(--primary) 40%, transparent); }
-  .choice-tile:hover .choice-glow { opacity: 1; }
-}
-.choice-tile[aria-checked="true"] {
-  border-color: var(--primary);
-  box-shadow:
-    0 0 0 1px color-mix(in oklch, var(--primary) 40%, transparent),
-    0 18px 50px -18px color-mix(in oklch, var(--primary) 55%, transparent);
-}
-.choice-tile[aria-checked="true"] .choice-glow { opacity: 1; }
-.choice-tile[aria-checked="true"] .choice-tick { transform: scale(1); }
-.choice-tile:focus-visible {
-  box-shadow: 0 0 0 4px color-mix(in oklch, var(--ring) 45%, transparent);
-}
-.choice-note {
-  margin-top: 1.25rem;
-  max-width: 36rem;
-  font-size: 0.9375rem;
-  line-height: 1.6;
-  color: color-mix(in oklch, var(--foreground) 85%, transparent);
-}
-
-.switch-row.option-row { min-height: 6rem; padding: 1.125rem 1.25rem; border-radius: 1rem; }
-.option-row[aria-disabled="true"] { cursor: default; }
-.option-row[aria-disabled="true"] .option-icon,
-.option-row[aria-disabled="true"] .switch-track { opacity: 0.4; }
-.option-row.is-field { cursor: default; flex-wrap: wrap; }
-.option-row.is-field.is-on {
-  border-color: color-mix(in oklch, var(--primary) 55%, transparent);
-  background: color-mix(in oklch, var(--primary) 8%, transparent);
-}
-.tax-trigger { width: 100%; }
-@media (min-width: 640px) {
-  .option-row.is-field { flex-wrap: nowrap; }
-  .tax-trigger { width: 8.5rem; }
-}
-.pay-grid { display: grid; gap: 0.75rem; }
-@media (min-width: 640px) {
-  .pay-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-}
-.pay-box {
-  display: grid;
-  place-items: center;
-  width: 1.375rem;
-  height: 1.375rem;
-  border-radius: 0.375rem;
-  border: 2px solid color-mix(in oklch, var(--foreground) 28%, transparent);
-  color: transparent;
-}
-.pay-option[aria-checked="true"] .pay-box {
-  border-color: var(--primary);
-  background: var(--primary);
-  color: var(--primary-foreground);
-}
-
-@keyframes package-line-in {
-  from { opacity: 0; transform: translateX(-8px); }
-  to { opacity: 1; transform: none; }
-}
-
-.final-card { display: grid; }
-.final-lead { padding: 1.5rem; }
-.final-lines { padding: 1.5rem; border-top: 1px solid color-mix(in oklch, white 10%, transparent); }
-@media (min-width: 1024px) {
-  .final-card { grid-template-columns: 22rem minmax(0, 1fr); }
-  .final-lead { padding: 2rem; }
-  .final-lines {
-    padding: 2rem;
-    border-top: 0;
-    border-left: 1px solid color-mix(in oklch, white 10%, transparent);
-  }
-}
-.fee-line {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  border-bottom: 1px solid color-mix(in oklch, white 10%, transparent);
-}
-.fee-line-edit {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.625rem;
-  min-height: 3.25rem;
-  padding: 0.5rem 0;
-  text-align: left;
-  border-radius: 0.375rem;
-  outline: none;
-  transition: color 200ms ease;
-}
-.fee-line-edit svg { color: var(--muted-foreground); }
-@media all {
-  .fee-line-edit:hover, .fee-line-edit:hover svg { color: var(--primary); }
-}
-.fee-line-edit:focus-visible { box-shadow: 0 0 0 3px color-mix(in oklch, var(--ring) 50%, transparent); }
-
-@media (prefers-reduced-motion: reduce) {
-  .choice-tile, .choice-glow, .choice-tick { transition: none; }
-}
-
-.month-line {
-  margin-top: 1.5rem;
-  border: 1px solid color-mix(in oklch, white 10%, transparent);
+  border: 1px solid color-mix(in oklch, var(--foreground) 14%, transparent);
   border-radius: 1rem;
-  padding: 1.375rem;
+  background: color-mix(in oklch, var(--background) 60%, var(--card));
+  transition: border-color 200ms ease, background-color 200ms ease;
 }
-.month-track { display: flex; gap: 0.75rem; margin-top: 1.5rem; }
-.month-week { flex: 1; min-width: 0; }
-.month-days {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  height: 1rem;
-}
-.month-days::before {
-  content: "";
-  position: absolute;
-  inset: calc(50% - 0.5px) -0.75rem auto 0;
-  height: 1px;
-  background: color-mix(in oklch, white 14%, transparent);
-}
-.month-end { width: 4.25rem; text-align: right; }
-.month-end .month-days { justify-content: flex-end; }
-.month-end .month-days::before { right: 0; }
-.month-dot {
-  position: relative;
-  width: 0.625rem;
-  height: 0.625rem;
-  border-radius: 999px;
-  background: color-mix(in oklch, white 22%, var(--card));
-  transform: scale(0.5);
-  transition: transform 420ms cubic-bezier(0.34, 1.56, 0.64, 1), background-color 260ms ease;
-}
-.month-dot.is-lit {
-  background: var(--primary);
-  transform: scale(1);
-  box-shadow: 0 0 0 4px color-mix(in oklch, var(--primary) 16%, transparent);
-}
-.month-dot.is-end { width: 0.875rem; height: 0.875rem; }
-.month-label { display: block; margin-top: 0.625rem; font-size: 0.75rem; color: var(--muted-foreground); }
-@media (prefers-reduced-motion: reduce) {
-  .month-dot { transition: none; }
-}
-/* The bar holds a smaller price, so it never runs under the button. */
-.builder-bar .text-\[2\.5rem\] { font-size: 1.75rem; }
-.builder-bar .text-xl { font-size: 1rem; }
-@media (max-width: 639px) {
-  .builder-bar { padding-inline: 1.25rem; flex-wrap: wrap; row-gap: 0.5rem; column-gap: 0.75rem; }
-  .builder-bar button { padding-inline: 1.125rem; }
-  .switch-row.option-row { align-items: flex-start; padding: 1.125rem 1rem; gap: 0.875rem; }
-  .option-row .option-icon { width: 38px; height: 38px; border-radius: 11px; }
-}
-/* Always in reach while the example scrolls behind it. */
-[data-slot="dialog-close"].sample-close {
-  position: sticky;
-  inset: auto auto 0 auto;
-  z-index: 2;
-  justify-self: center;
-  background: var(--background);
-}
-.sample-pages { gap: 1rem; align-items: stretch; }
-.sample-pages > .hero-review-paper { width: auto; max-width: none; margin: 0; }
-/* The phone's price: tap it and the package card slides up. */
-.bar-price { flex: 1 1 0; min-width: 0; text-align: left; }
-.builder-bar .bar-price.is-button { padding: 0; min-height: 2.75rem; border-radius: 0.5rem; }
-.bar-price.is-button:focus-visible { outline: 2px solid var(--ring); outline-offset: 4px; }
-.peek-sheet {
-  max-height: 88dvh;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  padding: 1rem 1rem calc(1rem + env(safe-area-inset-bottom));
-  border-radius: 1.25rem 1.25rem 0 0;
-  background: var(--background);
-}
-.peek-sheet [data-slot="sheet-close"] { top: 1.75rem; right: 1.75rem; z-index: 2; }
-@media (min-width: 1024px) {
-  .peek-sheet { display: none; }
-}
-/* Five-figure prices stay on one line, also on a narrow phone. */
-@media (max-width: 639px) {
-  .builder-bar .text-\[2\.5rem\] { font-size: 1.5rem; white-space: nowrap; }
-}
-@media (max-width: 379px) {
-  .builder-bar .gradient-cta svg { display: none; }
-}
-
-/* The calculator's price block (FillingPanel.tsx): it fills section by section. */
-.fill-section { position: relative; display: flex; gap: 0.75rem; padding-bottom: 1.125rem; transition: opacity 300ms ease; }
-.fill-section:last-child { padding-bottom: 0; }
-.fill-section::before {
-  content: '';
-  position: absolute;
-  left: 0.75rem;
-  top: 1.5rem;
-  bottom: 0;
-  width: 2px;
-  margin-left: -1px;
-  background: color-mix(in oklch, white 12%, transparent);
-}
-.fill-section:last-child::before { display: none; }
-.fill-section.is-done::before { background: var(--primary); }
-.fill-section.is-waiting { color: var(--muted-foreground); }
-.fill-dot {
-  position: relative;
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 1.5rem;
-  height: 1.5rem;
-  margin-top: -0.125rem;
-  border-radius: 999px;
-  border: 1.5px solid color-mix(in oklch, white 22%, transparent);
-  font-size: 0.75rem;
-  font-weight: 600;
-}
-.fill-section.is-current .fill-dot { border-color: var(--primary); color: var(--primary); }
-.fill-section.is-done .fill-dot { border-color: var(--primary); background: var(--primary); color: var(--primary-foreground); }
-.fill-line {
-  font-size: 0.8125rem;
-  line-height: 1.375;
-  color: var(--muted-foreground);
-  animation: package-line-in 420ms cubic-bezier(0.16, 1, 0.3, 1) both;
-}
-.fill-section.is-current .fill-line { color: color-mix(in oklch, var(--foreground) 85%, transparent); }
-@media (prefers-reduced-motion: reduce) { .fill-line { animation: none; } }
-
-/* Everything in the package (PackageDetails.tsx): one table that fits a phone. */
-.details-table { width: 100%; border-collapse: collapse; font-size: 0.875rem; line-height: 1.45; }
-.details-table th, .details-table td { padding: 0.75rem 1.25rem; text-align: left; vertical-align: top; }
-.details-table th { font-weight: 500; }
-.details-table td { width: 34%; padding-left: 0; color: color-mix(in oklch, var(--foreground) 85%, transparent); }
-.details-table thead th { font-size: 0.8125rem; font-weight: 500; color: var(--muted-foreground); }
-.details-table thead th:last-child { width: 34%; padding-left: 0; }
-.details-table tbody tr { border-top: 1px solid color-mix(in oklch, white 8%, transparent); }
-.details-table .details-group th {
-  padding-block: 0.625rem;
-  font-weight: 600;
-  background: color-mix(in oklch, var(--primary) 9%, transparent);
-}
-.details-table .details-text {
+.calc-tile.is-link { padding: 1.125rem 1rem; background: var(--card); }
+.calc-tile-body {
   display: block;
   margin-top: 0.125rem;
-  max-width: 38rem;
-  font-weight: 400;
+  font-size: 0.9375rem;
+  line-height: 1.5;
   color: var(--muted-foreground);
 }
-.details-table .has-parts th { padding-bottom: 0.375rem; }
-.details-table .details-part { border-top: 0; }
-.details-table .details-part th, .details-table .details-part td { padding-block: 0.375rem; }
-.details-table .details-part th, .details-table .details-note { padding-left: 2.25rem; }
-.details-table .details-part:has(+ tr:not(.details-part)) > * , .details-table .details-part:last-child > * { padding-bottom: 0.875rem; }
-.details-table .details-note { width: auto; color: var(--muted-foreground); }
-.details-table .is-out th { color: color-mix(in oklch, var(--foreground) 85%, transparent); }
-.details-add {
-  display: inline-flex;
+.calc-tile[aria-checked="true"], .calc-tile[aria-current] {
+  border-color: var(--primary);
+  box-shadow: inset 0 0 0 1px var(--primary);
+  background: color-mix(in oklch, var(--primary) 9%, var(--card));
+}
+.calc-tile[aria-disabled="true"] { border-style: dashed; background: none; cursor: default; }
+.calc-tile[aria-disabled="true"] .calc-icon {
+  color: var(--muted-foreground);
+  background: color-mix(in oklch, var(--foreground) 8%, transparent);
+  box-shadow: none;
+}
+.calc-tile[aria-checked="true"] .switch-track { background: var(--primary); }
+.calc-tile[aria-checked="true"] .switch-track::after { transform: translateX(20px); }
+.calc-mark {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  margin-top: 0.625rem;
+  border: 2px solid color-mix(in oklch, var(--foreground) 38%, transparent);
+  border-radius: 999px;
+  color: transparent;
+}
+.calc-tile[aria-checked="true"] .calc-mark {
+  border-color: var(--primary);
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+.calc-nested {
+  margin: 0.625rem 0 0 1.375rem;
+  padding-left: 1rem;
+  border-left: 2px solid color-mix(in oklch, var(--foreground) 14%, transparent);
+}
+
+.calc-yes-no {
+  min-height: 3.25rem;
+  border: 2px solid var(--border);
+  border-radius: 0.75rem;
+  background: color-mix(in oklch, var(--card) 60%, transparent);
+  transition: border-color 200ms ease, background-color 200ms ease;
+}
+.calc-yes-no.is-missing { border-color: color-mix(in oklch, var(--destructive) 50%, transparent); }
+.calc-yes-no[aria-checked="true"] {
+  border-color: var(--primary);
+  background: color-mix(in oklch, var(--primary) 10%, transparent);
+  font-weight: 600;
+}
+
+.calc-columns { display: grid; gap: 0.875rem; margin-top: 1rem; }
+.calc-price {
+  position: sticky;
+  top: 4rem;
+  z-index: 30;
+  display: flex;
   align-items: center;
-  gap: 0.375rem;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-inline: -1.5rem;
+  padding: 0.625rem 1.5rem;
+  background: color-mix(in oklch, var(--primary) 14%, var(--card));
+  box-shadow: 0 10px 24px -12px rgb(0 0 0 / 0.8);
+}
+.calc-price-figure { white-space: nowrap; }
+.calc-price-figure .text-\[2\.5rem\] { font-size: 1.75rem; }
+.calc-price-list { display: none; }
+@media (min-width: 1024px) {
+  .calc-columns { grid-template-columns: minmax(0, 1fr) 20rem; gap: 2rem; align-items: start; }
+  .calc-columns > :last-child { grid-column: 1; grid-row: 1; }
+  .calc-price {
+    grid-column: 2;
+    top: 5.5rem;
+    display: block;
+    margin: 0;
+    padding: 1.5rem;
+    border-radius: 1.125rem;
+    box-shadow: none;
+  }
+  .calc-price-figure { margin-block: 0.375rem; }
+  .calc-price-figure .text-\[2\.5rem\] { font-size: 2.5rem; }
+  .calc-price-list {
+    display: grid;
+    gap: 0.5rem;
+    margin-top: 1.125rem;
+    padding-top: 1rem;
+    border-top: 1px solid color-mix(in oklch, var(--foreground) 16%, transparent);
+    font-size: 0.9375rem;
+  }
+  .calc-price-list li { display: flex; gap: 0.625rem; }
+  .calc-price-next { width: 100%; margin-top: 1.25rem; }
+}
+
+.calc-card {
+  border: 1px solid var(--border);
+  border-radius: 1.125rem;
+  background: var(--card);
+}
+.calc-card-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.875rem;
+  width: 100%;
+  padding: 1.125rem 1rem 0.875rem;
+  text-align: left;
+  border-radius: 1.125rem;
+}
+@media (min-width: 640px) {
+  .calc-card-head { padding: 1.25rem 1.25rem 1rem; }
+}
+.calc-invite {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
   min-height: 2.75rem;
-  margin-block: -0.5rem;
-  padding-inline: 0.25rem;
-  font-weight: 500;
+  padding: 0.75rem 0.875rem;
+  text-align: left;
+  border-radius: 0.75rem;
   color: var(--primary);
-  border-radius: 0.375rem;
+  background: color-mix(in oklch, var(--primary) 12%, var(--card));
+  transition: background-color 200ms ease;
+}
+.calc-invite-name {
+  display: block;
+  margin-top: 0.125rem;
+  font-size: 0.9375rem;
+  color: color-mix(in oklch, var(--foreground) 80%, transparent);
+}
+.calc-question {
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--border);
   outline: none;
 }
-.details-add:hover { text-decoration: underline; text-underline-offset: 4px; }
-.details-add:focus-visible { box-shadow: 0 0 0 3px color-mix(in oklch, var(--ring) 50%, transparent); }
+.calc-question + .calc-question { margin-top: 1.375rem; }
+
+.calc-fold { margin-top: 1.25rem; border-top: 1px solid var(--border); }
+.calc-fold-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  width: 100%;
+  min-height: 3.25rem;
+  text-align: left;
+  font-weight: 500;
+  border-radius: 0.375rem;
+}
+.calc-chevron { flex: none; color: var(--primary); transition: transform 200ms ease; }
+[aria-expanded="true"] > .calc-chevron { transform: rotate(180deg); }
+
+.calc-total {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  margin-top: 0.875rem;
+  padding: 1.125rem 1rem;
+  border-radius: 1.125rem;
+  background: color-mix(in oklch, var(--primary) 14%, var(--card));
+}
 @media (min-width: 640px) {
-  .details-table th, .details-table td { padding-inline: 2rem; }
-  .details-table td, .details-table thead th:last-child { width: 30%; padding-left: 0; }
-  .details-table .details-part th, .details-table .details-note { padding-left: 3.25rem; }
+  .calc-total { flex-direction: row; align-items: center; justify-content: space-between; padding: 1.375rem; }
+}
+.calc-fee-lines > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-block: 0.5rem;
+  font-size: 0.9375rem;
+}
+.calc-fee-lines dt { color: var(--muted-foreground); }
+.calc-fee-lines dd { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.calc-fee-lines .is-total { margin-top: 0.375rem; border-top: 1px solid var(--border); font-weight: 600; }
+.calc-fee-lines .is-total dt { color: var(--foreground); }
+
+.calc-tile, .calc-yes-no, .calc-card-head, .calc-invite, .calc-fold-toggle, .calc-link { cursor: pointer; outline: none; }
+:is(.calc-tile, .calc-yes-no, .calc-card-head, .calc-invite, .calc-fold-toggle, .calc-link):focus-visible {
+  box-shadow: 0 0 0 3px color-mix(in oklch, var(--ring) 60%, transparent);
+}
+@media all {
+  .calc-tile:not([aria-disabled="true"]):hover, .calc-yes-no:hover {
+    border-color: color-mix(in oklch, var(--primary) 60%, transparent);
+  }
+  .calc-tile[aria-checked="true"]:hover, .calc-yes-no[aria-checked="true"]:hover { border-color: var(--primary); }
+  .calc-invite:hover { background: color-mix(in oklch, var(--primary) 20%, var(--card)); }
+}
+@media (hover: none) and (pointer: coarse) {
+  .calc-tile:not([aria-disabled="true"]):active, .calc-yes-no:active, .calc-invite:active { transform: scale(0.99); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .calc-chevron, .calc-tile, .calc-yes-no, .calc-invite { transition: none; }
 }

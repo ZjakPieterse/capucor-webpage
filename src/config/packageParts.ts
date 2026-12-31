@@ -36,9 +36,7 @@ export const PART_RATES = {
   xeroUpgrade: 450,
   /** Fixed, plus a share of the bookkeeping fee with a minimum. */
   suppliers: { fixed: 350, pct: 20, min: 300 },
-  /** Per employee, with a minimum; only the most frequent cycle, on everyone. */
-  payFrequency: { fortnightly: { each: 5, min: 100 }, weekly: { each: 10, min: 200 } },
-  /** Payroll without accounting, pay frequency included. */
+  /** Payroll without accounting. How often staff are paid never changes the fee (Zjak, 2026-12-31). */
   payrollOnlyMinimum: 750,
 } as const;
 

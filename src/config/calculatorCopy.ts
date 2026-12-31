@@ -4,30 +4,30 @@
 
 import type { CalculatorPlan } from '@/types';
 
-// Step 0: two title-only tiles (the live list cards felt "very cheap"). The
-// title is screen-reader-only since 3 Dec: the page heading leads this screen.
-// Annual only is a future third tile; the grid is ready for it.
+// Page 1, on its own (Zjak, 2026-12-31): a tap goes straight on.
 export const PLAN_CHOICE_COPY = {
-  title: 'How can we help?',
+  title: 'What do you need help with?',
+  intro: 'Choose one. Then we’ll ask a few questions about your business.',
   plans: {
-    accounting: { title: 'Monthly accounting' },
-    payroll: { title: 'Payroll only' },
-  } satisfies Record<CalculatorPlan, { title: string }>,
+    accounting: { title: 'Accounting, books and tax', body: 'We look after all three. You can add payroll.' },
+    payroll: { title: 'Only payroll', body: 'Payslips and the SARS returns for your staff.' },
+  } satisfies Record<CalculatorPlan, { title: string; body: string }>,
 } as const;
 
-// Step 1, your business: one field per line, the live option wording.
+// Page 2, your business: the names alone, with no line of explanation below
+// them (Zjak, 2026-12-31).
 export const BUSINESS_FIELD_COPY = {
+  title: 'Tell us about your business',
+  intro: 'A few questions, then you’ll see your full price.',
   revenue: 'Annual revenue',
   transactions: 'Monthly transactions to process',
-  vat: 'VAT registered',
-  payroll: 'Payroll',
+  vat: 'Are you registered for VAT?',
+  invoicing: 'Will you send your invoices from Xero?',
+  payroll: 'Should we do your payroll too?',
   employees: 'Active employees',
-  // The word beside each switch confirms the answer (Zjak, 2026-12-02).
-  vatState: { on: 'Yes', off: 'No' },
-  payrollState: { on: 'Included', off: 'Not required' },
   placeholder: 'Choose an option',
-  next: 'See your packages',
-  nextPayroll: 'See your price',
+  chooseOne: 'Please choose one.',
+  chooseYesNo: 'Please choose yes or no.',
 } as const;
 
 // The package step of a proposal that offers several packages (sent before the
@@ -36,28 +36,9 @@ export const PACKAGES_COPY = {
   why: 'Every package covers the essentials. The difference is the level of support and insight.',
 } as const;
 
-// Above the packages: the visitor's answers, each tap-to-change, read as a
-// brief rather than filter tags (package-page feedback, 2026-10-13).
-export const ANSWER_RECAP_HEADING = 'Tailored to your business';
-
 // The polite live region that names the new screen after each move (audit
 // A14). Focus goes to the screen's heading; this adds where the visitor is.
 export const stepAnnouncement = (index: number, total: number) => `Step ${index} of ${total}`;
-
-// Page heading and its one line, on the first two screens, each screen its own
-// (Zjak, 2026-12-03). The packages screen keeps PRICING_PAGE_HEADING as a
-// screen-reader-only page heading.
-export const PRICING_PAGE_HEADING = 'Build your subscription';
-export const PRICING_PAGE_INTROS = {
-  plan: {
-    heading: 'See your price in a few minutes',
-    intro: "Select what you need help with. We'll shape the rest around you.",
-  },
-  business: {
-    heading: PRICING_PAGE_HEADING,
-    intro: 'Tell us more about your business, so your price fits you.',
-  },
-} as const;
 
 // The packages differ by rhythm, so the side-by-side table shows these rows
 // as a value per package instead of cumulative ticks (a tick for Premium on
@@ -99,8 +80,8 @@ export const RHYTHM_ROWS: RhythmRow[] = [
 // The details form behind "Send my proposal". The proposal is only ever
 // emailed (Zjak, 2026-12-01), so the link reaches only someone who can read it.
 export const PROPOSAL_FORM_COPY = {
-  title: 'Get your proposal',
-  body: 'Tell us where to send it. You’ll review and sign from the email. No payment required to get started.',
+  title: 'Where should we send your proposal?',
+  body: 'You’ll review and sign from the email, when you’re ready.',
   submit: 'Send my proposal',
   submitting: 'Sending your proposal...',
   sentTitle: 'Check your inbox',
