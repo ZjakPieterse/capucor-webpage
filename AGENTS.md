@@ -45,6 +45,7 @@ OpenNext · Vitest. Node 24 (`.nvmrc` and CI in step).
 | Any UI | [`docs/design-system.md`](docs/design-system.md); copy: [`docs/voice-and-copy.md`](docs/voice-and-copy.md) |
 | Payment code | [`docs/payments.md`](docs/payments.md) |
 | Homepage content slots | [`docs/pending-content.md`](docs/pending-content.md) |
+| Any code or CSS change: lessons no test covers | [`docs/lessons.md`](docs/lessons.md) |
 
 Checks: while working, run only the affected test files (`npx vitest run <file>`). Before a PR,
 `npm run lint`, `npm test` once with failures-only output (`npm test -- --reporter=dot`) and
