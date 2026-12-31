@@ -11,9 +11,10 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { PlanChoice } from '@/components/pricing/PlanChoice';
 import { BusinessStep } from '@/components/pricing/BusinessStep';
-import { stepAnnouncement } from '@/config/calculatorCopy';
+import { INTRO_COPY, stepAnnouncement } from '@/config/calculatorCopy';
 import { STEP_HEADING_SELECTOR, focusStepHeading } from '@/lib/stepFocus';
 import { EMPTY_STATE, type CalculatorState } from '@/lib/calculatorPackage';
+import { IntroHeading } from '@/components/pricing/IntroHeading';
 import { PackageStep } from '@/components/pricing/builder/PackageStep';
 import { CheckStep } from '@/components/pricing/builder/CheckStep';
 import type { Bracket } from '@/types';
@@ -38,10 +39,15 @@ const headingOf = (html: string) => html.match(/<h1[^>]*>/g) ?? [];
 
 describe('every calculator screen has a focusable, marked heading', () => {
   const screens: [string, string][] = [
-    ['plan tiles', renderToStaticMarkup(createElement(PlanChoice, { value: null, progress: 0.25, onChoose: noop }))],
+    [
+      'plan tiles',
+      renderToStaticMarkup(createElement(IntroHeading, { ...INTRO_COPY.plan, progress: 0.25 })) +
+        renderToStaticMarkup(createElement(PlanChoice, { value: null, onChoose: noop })),
+    ],
     [
       'business form',
-      renderToStaticMarkup(
+      renderToStaticMarkup(createElement(IntroHeading, { ...INTRO_COPY.business, progress: 0.5 })) +
+        renderToStaticMarkup(
         createElement(BusinessStep, {
           brackets,
           state,

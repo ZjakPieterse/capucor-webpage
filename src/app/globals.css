@@ -3532,6 +3532,7 @@ body:has(.final-scene) footer > .premium-divider {
   font-size: 0.9375rem;
   color: var(--muted-foreground);
 }
+.calc-recap.is-centred { justify-content: center; margin-top: -0.75rem; }
 .calc-link {
   min-height: 2.75rem;
   text-align: left;

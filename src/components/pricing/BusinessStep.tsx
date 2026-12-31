@@ -9,7 +9,6 @@ import { hasPayroll, missingAnswers, type BusinessField, type CalculatorState } 
 import type { Bracket } from '@/types';
 import { BandSelect } from './builder/BandSelect';
 import { YesNo } from './builder/ChoiceTiles';
-import { StepHeading } from './builder/StepHeading';
 
 const BANDS = {
   revenue: { slug: 'accounting', key: 'revenueOrdinal' },
@@ -81,8 +80,7 @@ export function BusinessStep({
 
   return (
     <div ref={root} className="mx-auto max-w-2xl">
-      <StepHeading title={BUSINESS_FIELD_COPY.title} intro={BUSINESS_FIELD_COPY.intro} />
-      <p className="calc-recap">
+      <p className="calc-recap is-centred">
         <span>{PLAN_CHOICE_COPY.plans[state.plan ?? 'accounting'].title}</span>
         <button type="button" onClick={onBack} className="calc-link">
           {BUILDER_COPY.change}

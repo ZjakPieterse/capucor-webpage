@@ -4,10 +4,20 @@
 
 import type { CalculatorPlan } from '@/types';
 
+// The top of the first two pages keeps the live look and words (Zjak, 2026-12-31).
+export const INTRO_COPY = {
+  plan: {
+    heading: 'See your price in a few minutes',
+    intro: "Select what you need help with. We'll shape the rest around you.",
+  },
+  business: {
+    heading: 'Build your subscription',
+    intro: 'Tell us more about your business, so your price fits you.',
+  },
+} as const;
+
 // Page 1, on its own (Zjak, 2026-12-31): a tap goes straight on.
 export const PLAN_CHOICE_COPY = {
-  heading: 'See your price in a few minutes',
-  intro: "Select what you need help with. We'll shape the rest around you.",
   // Names the two choices for screen readers.
   title: 'How can we help?',
   plans: {
@@ -19,8 +29,6 @@ export const PLAN_CHOICE_COPY = {
 // Page 2, your business: the names alone, with no line of explanation below
 // them (Zjak, 2026-12-31).
 export const BUSINESS_FIELD_COPY = {
-  title: 'Tell us about your business',
-  intro: 'A few questions, then you’ll see your full price.',
   revenue: 'Annual revenue',
   transactions: 'Monthly transactions to process',
   vat: 'Are you registered for VAT?',

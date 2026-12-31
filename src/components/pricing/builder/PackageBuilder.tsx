@@ -7,10 +7,11 @@ import { cn } from '@/lib/utils';
 import { parsePlan } from '@/lib/calculatorFlow';
 import { priceBuiltPackage } from '@/lib/packagePricing';
 import { buildPackage, EMPTY_STATE, missingAnswers, settle, type CalculatorState } from '@/lib/calculatorPackage';
-import { stepAnnouncement } from '@/config/calculatorCopy';
+import { INTRO_COPY, stepAnnouncement } from '@/config/calculatorCopy';
 import { STEP_NAMES } from '@/config/packageBuilderCopy';
 import type { Bracket, Testimonial } from '@/types';
 import { BusinessStep } from '../BusinessStep';
+import { IntroHeading } from '../IntroHeading';
 import { PlanChoice } from '../PlanChoice';
 import { BottomCTA, TrustBar } from '../PricingFooter';
 import type { Contact } from '../ProposalForm';
@@ -45,6 +46,7 @@ export function PackageBuilder({ brackets, testimonial = null }: { brackets: Bra
   const screen: Screen =
     state.plan === null ? 'plan' : answered || place.screen === 'plan' ? place.screen : 'business';
   const index = SCREENS.indexOf(screen);
+  const intro = screen === 'plan' || screen === 'business' ? INTRO_COPY[screen] : null;
 
   // The site's links /pricing?plan=accounting|payroll open that plan's form.
   // Read once on mount from the URL, not through useSearchParams, so the page
@@ -80,9 +82,11 @@ export function PackageBuilder({ brackets, testimonial = null }: { brackets: Bra
     <>
       <div
         ref={root}
-        className={cn('mx-auto max-w-[1090px] px-6 pb-4 lg:pb-6', screen === 'plan' ? 'pt-16 sm:pt-20' : 'pt-8 sm:pt-10')}
+        className={cn('mx-auto max-w-[1090px] px-6 pb-4 lg:pb-6', intro ? 'pt-16 sm:pt-20' : 'pt-8 sm:pt-10')}
       >
-        {screen !== 'plan' && (
+        {intro ? (
+          <IntroHeading {...intro} progress={(index + 1) / SCREENS.length} />
+        ) : (
           <ol aria-label="Steps" className={cn('calc-steps', screen !== 'package' && 'mx-auto max-w-2xl')}>
             {STEP_NAMES.map((name, i) => (
               <li key={name} aria-current={i === index ? 'step' : undefined} className={i < index ? 'is-done' : undefined}>
@@ -98,7 +102,6 @@ export function PackageBuilder({ brackets, testimonial = null }: { brackets: Bra
         {screen === 'plan' && (
           <PlanChoice
             value={state.plan}
-            progress={1 / SCREENS.length}
             onChoose={(plan) => {
               change({ plan });
               open('business');

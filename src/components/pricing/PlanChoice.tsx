@@ -5,10 +5,10 @@ import { Calculator, Check, Users, type LucideIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { PLAN_CHOICE_COPY } from '@/config/calculatorCopy';
 import type { CalculatorPlan } from '@/types';
-import { CalculatorProgress } from './CalculatorProgress';
 
 // The first page of /pricing keeps this look (Zjak, 2026-12-31), from
-// build-a-plan E4 (2026-12-02): a centred heading, a progress bar and large title-only tiles, no body text. A soft light follows the pointer; a
+// build-a-plan E4 (2026-12-02): below the heading and bar (IntroHeading.tsx),
+// large title-only tiles, no body text. A soft light follows the pointer; a
 // tap ticks the tile, dims the other and moves on. Annual only will be a
 // third tile (not built yet): the grid takes `is-three`.
 
@@ -22,12 +22,9 @@ const MOVE_ON_MS = 420;
 
 export function PlanChoice({
   value,
-  progress,
   onChoose,
 }: {
   value: CalculatorPlan | null;
-  /** 0 to 1: how far this page is through the calculator. */
-  progress: number;
   onChoose: (plan: CalculatorPlan) => void;
 }) {
   const copy = PLAN_CHOICE_COPY;
@@ -57,14 +54,6 @@ export function PlanChoice({
 
   return (
     <div className={cn('mx-auto', PLANS.length > 2 ? 'max-w-3xl' : 'max-w-2xl')}>
-      <div className="mb-6 text-center">
-        <h1 tabIndex={-1} data-step-heading className="text-2xl font-semibold tracking-tight outline-none sm:text-3xl">
-          {copy.heading}
-        </h1>
-        <p className="mt-2 text-sm text-muted-foreground">{copy.intro}</p>
-      </div>
-      <CalculatorProgress value={progress} />
-
       <div role="radiogroup" aria-label={copy.title} className={cn('plan-grid', PLANS.length > 2 && 'is-three')}>
         {PLANS.map(({ plan, Icon }, index) => {
           const checked = shown === plan;
