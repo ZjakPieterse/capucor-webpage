@@ -6,12 +6,14 @@ import type { CalculatorPlan } from '@/types';
 
 // Page 1, on its own (Zjak, 2026-12-31): a tap goes straight on.
 export const PLAN_CHOICE_COPY = {
-  title: 'What do you need help with?',
-  intro: 'Choose one. Then we’ll ask a few questions about your business.',
+  heading: 'See your price in a few minutes',
+  intro: "Select what you need help with. We'll shape the rest around you.",
+  // Names the two choices for screen readers.
+  title: 'How can we help?',
   plans: {
-    accounting: { title: 'Accounting, books and tax', body: 'We look after all three. You can add payroll.' },
-    payroll: { title: 'Only payroll', body: 'Payslips and the SARS returns for your staff.' },
-  } satisfies Record<CalculatorPlan, { title: string; body: string }>,
+    accounting: { title: 'Monthly accounting' },
+    payroll: { title: 'Payroll only' },
+  } satisfies Record<CalculatorPlan, { title: string }>,
 } as const;
 
 // Page 2, your business: the names alone, with no line of explanation below

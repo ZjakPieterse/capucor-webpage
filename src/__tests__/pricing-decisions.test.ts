@@ -551,10 +551,9 @@ describe('payroll-only package (2026-10-18)', () => {
 
   // Amended by proposal-journey §1 (Zjak, 2026-11-30): the first question
   // became a choice of two cards, and the "No to both" screen a /contact line.
-  // Reworded on the approved mock-up (Zjak, 2026-12-31).
-  it('the calculator opens on two plans: accounting, books and tax, or only payroll', () => {
-    expect(calculatorCopy.PLAN_CHOICE_COPY.plans.accounting.title).toBe('Accounting, books and tax');
-    expect(calculatorCopy.PLAN_CHOICE_COPY.plans.payroll.title).toBe('Only payroll');
+  it('the calculator opens on two plans: Monthly accounting and Payroll only', () => {
+    expect(calculatorCopy.PLAN_CHOICE_COPY.plans.accounting.title).toBe('Monthly accounting');
+    expect(calculatorCopy.PLAN_CHOICE_COPY.plans.payroll.title).toBe('Payroll only');
     expect(calculatorFlow.parsePlan('payroll')).toBe('payroll');
   });
 

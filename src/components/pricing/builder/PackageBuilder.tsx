@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { jumpToTop } from '@/lib/pageScroll';
 import { focusStepHeading } from '@/lib/stepFocus';
+import { cn } from '@/lib/utils';
 import { parsePlan } from '@/lib/calculatorFlow';
 import { priceBuiltPackage } from '@/lib/packagePricing';
 import { buildPackage, EMPTY_STATE, missingAnswers, settle, type CalculatorState } from '@/lib/calculatorPackage';
@@ -77,14 +78,19 @@ export function PackageBuilder({ brackets, testimonial = null }: { brackets: Bra
 
   return (
     <>
-      <div ref={root} className="mx-auto max-w-[1090px] px-6 pb-4 pt-8 sm:pt-10 lg:pb-6">
-        <ol aria-label="Steps" className={screen === 'package' ? 'calc-steps' : 'calc-steps mx-auto max-w-2xl'}>
-          {STEP_NAMES.map((name, i) => (
-            <li key={name} aria-current={i === index ? 'step' : undefined} className={i < index ? 'is-done' : undefined}>
-              {name}
-            </li>
-          ))}
-        </ol>
+      <div
+        ref={root}
+        className={cn('mx-auto max-w-[1090px] px-6 pb-4 lg:pb-6', screen === 'plan' ? 'pt-16 sm:pt-20' : 'pt-8 sm:pt-10')}
+      >
+        {screen !== 'plan' && (
+          <ol aria-label="Steps" className={cn('calc-steps', screen !== 'package' && 'mx-auto max-w-2xl')}>
+            {STEP_NAMES.map((name, i) => (
+              <li key={name} aria-current={i === index ? 'step' : undefined} className={i < index ? 'is-done' : undefined}>
+                {name}
+              </li>
+            ))}
+          </ol>
+        )}
         <p role="status" aria-live="polite" className="sr-only">
           {place.depth > 0 ? stepAnnouncement(index + 1, SCREENS.length) : ''}
         </p>
@@ -92,6 +98,7 @@ export function PackageBuilder({ brackets, testimonial = null }: { brackets: Bra
         {screen === 'plan' && (
           <PlanChoice
             value={state.plan}
+            progress={1 / SCREENS.length}
             onChoose={(plan) => {
               change({ plan });
               open('business');

@@ -38,7 +38,7 @@ const headingOf = (html: string) => html.match(/<h1[^>]*>/g) ?? [];
 
 describe('every calculator screen has a focusable, marked heading', () => {
   const screens: [string, string][] = [
-    ['plan tiles', renderToStaticMarkup(createElement(PlanChoice, { value: null, onChoose: noop }))],
+    ['plan tiles', renderToStaticMarkup(createElement(PlanChoice, { value: null, progress: 0.25, onChoose: noop }))],
     [
       'business form',
       renderToStaticMarkup(

@@ -215,7 +215,7 @@ never narrow the content inside it without narrowing the bar too.
   everything inside it from screen readers. A selectable card keeps one real button whose
   `::after` covers the card.
 - **Calculator (`components/pricing/builder/PackageBuilder.tsx`, owner, 2026-12-31):** four pages:
-  what they need, one form about the business, the whole package with its full price, then a check
+  what they need (it keeps the look of 2026-12-02: centred heading, progress bar, two large tiles), one form about the business, the whole package with its full price, then a check
   page and their details. On the package page each service is one card; its optional extras are
   inviting lines (the benefit in bold, the extra's name below) that open the choices in place. What
   the pages say in plain words (`lib/packagePlain.ts`) must match the signed schedule
