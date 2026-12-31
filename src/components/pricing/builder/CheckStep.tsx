@@ -4,17 +4,16 @@ import { useEffect, useRef, useState } from 'react';
 import { ArrowRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { formatZAR } from '@/lib/utils';
-import { glideToY, jumpToTop } from '@/lib/pageScroll';
+import { glideToY } from '@/lib/pageScroll';
 import { checkGroups, feeLineName } from '@/lib/packagePlain';
 import type { CalculatorState } from '@/lib/calculatorPackage';
 import type { PackageLineSlug } from '@/lib/packagePricing';
 import { BUILDER_COPY, CHECK_COPY } from '@/config/packageBuilderCopy';
 import type { Testimonial } from '@/types';
-import { ProposalForm, ProposalSent, type Contact, type PackageRequest, type ProposalDelivery } from '../ProposalForm';
+import { ProposalForm, type Contact, type PackageRequest, type ProposalDelivery } from '../ProposalForm';
 import { TestimonialSpotlight } from '../TestimonialSpotlight';
 import { Fold, PlainList } from './Fold';
 import { PriceFigure } from './PriceFigure';
-import { StepHeading } from './StepHeading';
 
 /** Page 4: what they get, in plain words, and then their details (Zjak, 2026-12-31). */
 export function CheckStep({
@@ -25,6 +24,7 @@ export function CheckStep({
   request,
   contact,
   onContact,
+  onSent,
   testimonial,
   onBack,
 }: {
@@ -37,12 +37,12 @@ export function CheckStep({
   /** What they typed, kept when they go back to change something. */
   contact: Contact;
   onContact: (contact: Contact) => void;
+  onSent: (delivery: ProposalDelivery) => void;
   /** Nothing appears until there is a real one. */
   testimonial: Testimonial | null;
   onBack: () => void;
 }) {
   const [formOpen, setFormOpen] = useState(false);
-  const [sent, setSent] = useState<ProposalDelivery | null>(null);
   const form = useRef<HTMLDivElement>(null);
   const full = state.plan === 'accounting';
 
@@ -53,14 +53,6 @@ export function CheckStep({
     glideToY(window.scrollY + form.current.getBoundingClientRect().top - 88);
   }, [formOpen]);
 
-  if (sent) {
-    return (
-      <div className="mx-auto max-w-2xl">
-        <ProposalSent delivery={sent} />
-      </div>
-    );
-  }
-
   const notes = [
     { title: full ? CHECK_COPY.catchUp.books : CHECK_COPY.catchUp.payroll, body: CHECK_COPY.catchUp.body },
     ...(full ? [CHECK_COPY.switching] : []),
@@ -69,8 +61,7 @@ export function CheckStep({
 
   return (
     <div className="mx-auto max-w-2xl">
-      <StepHeading title={CHECK_COPY.title} intro={CHECK_COPY.intro} />
-      <div className="mt-6 space-y-3.5">
+      <div className="space-y-3.5">
         {checkGroups(state, employees).map((group) => (
           <section key={group.title} className="calc-card p-4 sm:p-5">
             <h2 className="mb-4 text-lg font-semibold">{group.title}</h2>
@@ -131,10 +122,7 @@ export function CheckStep({
             request={request}
             contact={contact}
             onContact={onContact}
-            onSent={(delivery) => {
-              setSent(delivery);
-              jumpToTop();
-            }}
+            onSent={onSent}
           />
         </div>
       )}

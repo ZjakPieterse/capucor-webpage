@@ -3,24 +3,28 @@
 import { useEffect, useRef, useState } from 'react';
 import { jumpToTop } from '@/lib/pageScroll';
 import { focusStepHeading } from '@/lib/stepFocus';
-import { cn } from '@/lib/utils';
 import { parsePlan } from '@/lib/calculatorFlow';
 import { priceBuiltPackage } from '@/lib/packagePricing';
 import { buildPackage, EMPTY_STATE, missingAnswers, settle, type CalculatorState } from '@/lib/calculatorPackage';
 import { INTRO_COPY, stepAnnouncement } from '@/config/calculatorCopy';
-import { STEP_NAMES } from '@/config/packageBuilderCopy';
+import { CHECK_COPY, PACKAGE_COPY } from '@/config/packageBuilderCopy';
 import type { Bracket, Testimonial } from '@/types';
 import { BusinessStep } from '../BusinessStep';
 import { IntroHeading } from '../IntroHeading';
 import { PlanChoice } from '../PlanChoice';
 import { BottomCTA, TrustBar } from '../PricingFooter';
-import type { Contact } from '../ProposalForm';
+import { ProposalSent, type Contact, type ProposalDelivery } from '../ProposalForm';
 import { bandLabel } from './BandSelect';
 import { CheckStep } from './CheckStep';
 import { PackageStep } from './PackageStep';
 import { useScreenHistory, type Screen } from './useScreenHistory';
 
 const SCREENS: Screen[] = ['plan', 'business', 'package', 'check'];
+const HEADINGS: Record<Screen, { heading: string; intro: string }> = {
+  ...INTRO_COPY,
+  package: { heading: PACKAGE_COPY.title, intro: PACKAGE_COPY.intro },
+  check: { heading: CHECK_COPY.title, intro: CHECK_COPY.intro },
+};
 const NO_CONTACT: Contact = { firstName: '', lastName: '', businessName: '', email: '', website: '' };
 
 /**
@@ -33,7 +37,12 @@ export function PackageBuilder({ brackets, testimonial = null }: { brackets: Bra
   const { place, open, swap } = useScreenHistory('plan');
   const [state, setState] = useState<CalculatorState>(EMPTY_STATE);
   const [contact, setContact] = useState<Contact>(NO_CONTACT);
-  const change = (part: Partial<CalculatorState>) => setState((s) => settle({ ...s, ...part }));
+  // Kept until an answer changes, so Back and Forward can't send the same proposal twice.
+  const [sent, setSent] = useState<ProposalDelivery | null>(null);
+  const change = (part: Partial<CalculatorState>) => {
+    setState((s) => settle({ ...s, ...part }));
+    setSent(null);
+  };
 
   // The browser prices with the server's own rules; the server prices again.
   const request = buildPackage(state);
@@ -46,7 +55,7 @@ export function PackageBuilder({ brackets, testimonial = null }: { brackets: Bra
   const screen: Screen =
     state.plan === null ? 'plan' : answered || place.screen === 'plan' ? place.screen : 'business';
   const index = SCREENS.indexOf(screen);
-  const intro = screen === 'plan' || screen === 'business' ? INTRO_COPY[screen] : null;
+  const done = screen === 'check' ? sent : null;
 
   // The site's links /pricing?plan=accounting|payroll open that plan's form.
   // Read once on mount from the URL, not through useSearchParams, so the page
@@ -80,21 +89,8 @@ export function PackageBuilder({ brackets, testimonial = null }: { brackets: Bra
 
   return (
     <>
-      <div
-        ref={root}
-        className={cn('mx-auto max-w-[1090px] px-6 pb-4 lg:pb-6', intro ? 'pt-16 sm:pt-20' : 'pt-8 sm:pt-10')}
-      >
-        {intro ? (
-          <IntroHeading {...intro} progress={(index + 1) / SCREENS.length} />
-        ) : (
-          <ol aria-label="Steps" className={cn('calc-steps', screen !== 'package' && 'mx-auto max-w-2xl')}>
-            {STEP_NAMES.map((name, i) => (
-              <li key={name} aria-current={i === index ? 'step' : undefined} className={i < index ? 'is-done' : undefined}>
-                {name}
-              </li>
-            ))}
-          </ol>
-        )}
+      <div ref={root} className="mx-auto max-w-[1090px] px-6 pb-4 pt-16 sm:pt-20 lg:pb-6">
+        {!done && <IntroHeading {...HEADINGS[screen]} progress={(index + 1) / SCREENS.length} />}
         <p role="status" aria-live="polite" className="sr-only">
           {place.depth > 0 ? stepAnnouncement(index + 1, SCREENS.length) : ''}
         </p>
@@ -128,7 +124,12 @@ export function PackageBuilder({ brackets, testimonial = null }: { brackets: Bra
             onNext={() => open('check')}
           />
         )}
-        {screen === 'check' && priced && (
+        {done && (
+          <div className="mx-auto max-w-2xl">
+            <ProposalSent delivery={done} />
+          </div>
+        )}
+        {screen === 'check' && priced && !done && (
           <CheckStep
             state={state}
             employees={bandLabel(brackets, 'payroll', state.employeesOrdinal)}
@@ -137,6 +138,10 @@ export function PackageBuilder({ brackets, testimonial = null }: { brackets: Bra
             request={request!}
             contact={contact}
             onContact={setContact}
+            onSent={(delivery) => {
+              setSent(delivery);
+              jumpToTop();
+            }}
             testimonial={testimonial}
             onBack={back}
           />

@@ -5,9 +5,6 @@
 
 import type { ReviewFrequency } from './packageParts';
 
-/** The four pages, as the steps above them name them. */
-export const STEP_NAMES = ['Your needs', 'Your business', 'Your package', 'Check'] as const;
-
 export const BUILDER_COPY = {
   seePrice: 'See your price',
   next: 'Continue',

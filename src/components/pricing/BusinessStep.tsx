@@ -80,7 +80,7 @@ export function BusinessStep({
 
   return (
     <div ref={root} className="mx-auto max-w-2xl">
-      <p className="calc-recap is-centred">
+      <p className="calc-recap">
         <span>{PLAN_CHOICE_COPY.plans[state.plan ?? 'accounting'].title}</span>
         <button type="button" onClick={onBack} className="calc-link">
           {BUILDER_COPY.change}

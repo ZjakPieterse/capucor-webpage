@@ -3508,31 +3508,17 @@ body:has(.final-scene) footer > .premium-divider {
    Four pages: needs, business, package, check (components/pricing/builder/).
    The package page keeps the one fee in view: under the site header on a
    phone, beside the cards from 1024 px. */
-.calc-steps {
-  display: flex;
-  gap: 0.5rem;
-  margin-bottom: 2rem;
-  font-size: 0.875rem;
-  color: var(--muted-foreground);
-}
-.calc-steps li { padding-block: 0.25rem; border-bottom: 2px solid var(--border); }
-.calc-steps li.is-done { border-color: color-mix(in oklch, var(--muted-foreground) 70%, transparent); }
-.calc-steps li[aria-current] { color: var(--foreground); border-color: var(--primary); }
-@media (max-width: 599px) {
-  /* Only the current page is named; the rest are short marks. */
-  .calc-steps li:not([aria-current]) { width: 1.375rem; font-size: 0; }
-}
-
 .calc-recap {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  justify-content: center;
   column-gap: 0.875rem;
-  margin-top: 0.5rem;
+  margin-top: -0.75rem;
+  text-align: center;
   font-size: 0.9375rem;
   color: var(--muted-foreground);
 }
-.calc-recap.is-centred { justify-content: center; margin-top: -0.75rem; }
 .calc-link {
   min-height: 2.75rem;
   text-align: left;

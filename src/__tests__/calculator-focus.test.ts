@@ -12,6 +12,7 @@ import { join } from 'node:path';
 import { PlanChoice } from '@/components/pricing/PlanChoice';
 import { BusinessStep } from '@/components/pricing/BusinessStep';
 import { INTRO_COPY, stepAnnouncement } from '@/config/calculatorCopy';
+import { CHECK_COPY, PACKAGE_COPY } from '@/config/packageBuilderCopy';
 import { STEP_HEADING_SELECTOR, focusStepHeading } from '@/lib/stepFocus';
 import { EMPTY_STATE, type CalculatorState } from '@/lib/calculatorPackage';
 import { IntroHeading } from '@/components/pricing/IntroHeading';
@@ -34,6 +35,8 @@ const brackets = [
   { service_slug: 'bookkeeping', ordinal: 0, label: 'Dormant', basic_price: 0, pro_price: 0, premium_price: 0, active: true },
 ] as unknown as Bracket[];
 
+const top = (heading: string, intro: string) =>
+  renderToStaticMarkup(createElement(IntroHeading, { heading, intro, progress: 0.5 }));
 // The one h1 on a screen, as rendered.
 const headingOf = (html: string) => html.match(/<h1[^>]*>/g) ?? [];
 
@@ -59,13 +62,13 @@ describe('every calculator screen has a focusable, marked heading', () => {
     ],
     [
       'package',
-      renderToStaticMarkup(
+      top(PACKAGE_COPY.title, PACKAGE_COPY.intro) + renderToStaticMarkup(
         createElement(PackageStep, { brackets, state, total: 1275, onChange: noop, onBack: noop, onNext: noop }),
       ),
     ],
     [
       'check',
-      renderToStaticMarkup(
+      top(CHECK_COPY.title, CHECK_COPY.intro) + renderToStaticMarkup(
         createElement(CheckStep, {
           state,
           employees: '',
@@ -74,6 +77,7 @@ describe('every calculator screen has a focusable, marked heading', () => {
           request: { accounting: null, payroll: null, prioritySupport: false, kpiPulse: false, personalTaxPeople: 0 },
           contact: { firstName: '', lastName: '', businessName: '', email: '' },
           onContact: noop,
+          onSent: noop,
           testimonial: null,
           onBack: noop,
         }),

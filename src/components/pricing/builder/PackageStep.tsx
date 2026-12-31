@@ -24,7 +24,6 @@ import { CalcIcon, ICONS } from './CalcIcon';
 import { ChoiceTiles, SwitchTile } from './ChoiceTiles';
 import { Fold, PlainList } from './Fold';
 import { PriceFigure } from './PriceFigure';
-import { StepHeading } from './StepHeading';
 
 const MAX_PERSONAL_TAX = 10;
 
@@ -300,7 +299,6 @@ export function PackageStep({
 
   return (
     <div ref={root}>
-      <StepHeading title={PACKAGE_COPY.title} intro={PACKAGE_COPY.intro} />
       <p className="calc-recap">
         <span>{answers.join(' · ')}</span>
         <button type="button" onClick={onBack} className="calc-link">

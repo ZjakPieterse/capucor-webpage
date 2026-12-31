@@ -5,7 +5,8 @@ interface CalculatorProgressProps {
   value: number;
 }
 
-// The bar on the first page. The pages after it name their steps instead.
+// One bar that fills as the visitor goes: no numbered steps and no step names
+// (Zjak, 2026-10-25, and again 2026-12-31).
 export function CalculatorProgress({ value }: CalculatorProgressProps) {
   const percent = Math.round(Math.min(1, Math.max(0, value)) * 100);
   return (
