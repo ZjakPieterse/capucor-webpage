@@ -6,7 +6,8 @@ import { cn } from '@/lib/utils';
 import { PLAN_CHOICE_COPY } from '@/config/calculatorCopy';
 import type { CalculatorPlan } from '@/types';
 
-// Step 0 of /pricing, "How can we help?" (build-a-plan E4, Zjak 2026-12-02):
+// The first page of /pricing keeps this look (Zjak, 2026-12-31), from
+// build-a-plan E4 (2026-12-02): below the heading and bar (IntroHeading.tsx),
 // large title-only tiles, no body text. A soft light follows the pointer; a
 // tap ticks the tile, dims the other and moves on. Annual only will be a
 // third tile (not built yet): the grid takes `is-three`.
@@ -52,15 +53,7 @@ export function PlanChoice({
   }
 
   return (
-    <div className={cn('mx-auto space-y-6', PLANS.length > 2 ? 'max-w-3xl' : 'max-w-2xl')}>
-      <h2
-        tabIndex={-1}
-        data-step-heading
-        className="sr-only outline-none"
-      >
-        {copy.title}
-      </h2>
-
+    <div className={cn('mx-auto', PLANS.length > 2 ? 'max-w-3xl' : 'max-w-2xl')}>
       <div role="radiogroup" aria-label={copy.title} className={cn('plan-grid', PLANS.length > 2 && 'is-three')}>
         {PLANS.map(({ plan, Icon }, index) => {
           const checked = shown === plan;

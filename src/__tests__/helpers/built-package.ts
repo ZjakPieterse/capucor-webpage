@@ -34,7 +34,7 @@ export const accounting = (over: Partial<Accounting> = {}): Accounting => ({
   ...over,
 });
 
-/** The contractor of the approved wording: R7 600 with two personal tax returns. */
+/** The contractor of the approved wording: R7 400 with two personal tax returns. */
 export const contractor = (over: Partial<BuiltChoices> = {}): BuiltChoices => ({
   v: 1,
   accounting: accounting(),

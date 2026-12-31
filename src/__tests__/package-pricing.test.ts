@@ -127,25 +127,20 @@ describe('processing, Xero and suppliers (decision 5, rounded up to the next R10
   });
 });
 
-describe('payroll (decision 6)', () => {
-  it.each([
-    [1, 100, 200],
-    [10, 100, 200],
-    [25, 130, 250],
-    [50, 250, 500],
-  ])('%i employees: fortnightly R%i, weekly R%i', (n, fortnightly, weekly) => {
-    const at = (f: 'monthly' | 'fortnightly' | 'weekly') => total(pkg({ payroll: staff(n, f) }));
-    expect(at('fortnightly') - at('monthly')).toBe(fortnightly);
-    expect(at('weekly') - at('monthly')).toBe(weekly);
+describe('payroll (decision 6, no fee for pay cycles since 2026-12-31)', () => {
+  it.each([1, 10, 25, 50])('%i employees cost the same however often they are paid, asked or not', (n) => {
+    const monthly = total(pkg({ payroll: staff(n) }));
+    expect(monthly - total(pkg())).toBe(370 + 80 * n);
+    for (const frequencies of [['fortnightly'], ['weekly'], ['monthly', 'fortnightly', 'weekly'], []] as const) {
+      expect(total(pkg({ payroll: { ...staff(n), frequencies: [...frequencies] } }))).toBe(monthly);
+    }
   });
-  it('charges only the most frequent cycle, on every employee', () =>
-    expect(total(pkg({ payroll: staff(50, 'monthly', 'fortnightly', 'weekly') }))).toBe(total(pkg({ payroll: staff(50, 'weekly') }))));
   it.each([
     [1, 'monthly', 750],
     [4, 'monthly', 750],
     [5, 'monthly', 770],
     [2, 'weekly', 750],
-    [4, 'weekly', 890],
+    [4, 'weekly', 750],
   ] as const)('on its own, %i employees paid %s is R%i', (n, f, want) =>
     expect(total(pkg({ accounting: null, payroll: staff(n, f) }))).toBe(want));
   it('has no minimum alongside accounting', () => expect(total(pkg({ payroll: staff(1) }))).toBe(2350 + 450));
@@ -182,7 +177,6 @@ describe('what it refuses, rather than guessing a price', () => {
     ['nothing chosen', pkg({ accounting: null })],
     ['an unknown band', pkg({ accounting: accounting({ revenueOrdinal: 2999 }) })],
     ['a dormant band (not decided yet)', pkg({ accounting: accounting({ revenueOrdinal: 2000 }) })],
-    ['no pay frequency', pkg({ payroll: { employeesOrdinal: 2005, frequencies: [] } })],
     ['eleven personal tax returns', pkg({ personalTaxPeople: 11 })],
     ['half a personal tax return', pkg({ personalTaxPeople: 1.5 })],
   ])('%s', (_, p) => expect(refused(p)).toBe(true));

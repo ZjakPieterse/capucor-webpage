@@ -35,7 +35,7 @@ export interface BuiltPackage {
     xeroInvoicing: boolean;
     supplierManagement: boolean;
   } | null;
-  /** Every cycle the client pays staff on. */
+  /** Every cycle the client pays staff on; empty when not asked. It never changes the fee. */
   payroll: { employeesOrdinal: number; frequencies: PayFrequency[] } | null;
   prioritySupport: boolean;
   kpiPulse: boolean;
@@ -51,7 +51,6 @@ export type PackagePart =
   | 'xero'
   | 'suppliers'
   | 'payroll'
-  | 'payFrequency'
   | 'payrollMinimum';
 
 export type PackageLineSlug =
@@ -157,14 +156,8 @@ export function priceBuiltPackage(pkg: BuiltPackage, brackets: PackageBracket[])
   if (payroll) {
     const fee = baseFee('payroll', payroll.employeesOrdinal);
     if (fee === null) return refuse('We have no price for that number of employees.');
-    if (payroll.frequencies.length === 0) return refuse('Choose how often you pay your staff.');
     parts.payroll = fee;
-    const cycle = (['weekly', 'fortnightly'] as const).find((f) => payroll.frequencies.includes(f));
-    if (cycle) {
-      const { each, min } = PART_RATES.payFrequency[cycle];
-      parts.payFrequency = upToTen(Math.max(min, each * band(payroll.employeesOrdinal)) * 100);
-    }
-    const shortfall = PART_RATES.payrollOnlyMinimum - fee - (parts.payFrequency ?? 0);
+    const shortfall = PART_RATES.payrollOnlyMinimum - fee;
     if (!accounting && shortfall > 0) parts.payrollMinimum = shortfall;
   }
 
@@ -192,7 +185,7 @@ export function priceBuiltPackage(pkg: BuiltPackage, brackets: PackageBracket[])
     if (parts.xero) lines.push({ slug: 'xero', price: parts.xero });
     if (parts.suppliers) lines.push({ slug: 'suppliers', price: parts.suppliers });
   }
-  if (payroll) lines.push({ slug: 'payroll', price: sum('payroll', 'payFrequency', 'payrollMinimum') });
+  if (payroll) lines.push({ slug: 'payroll', price: sum('payroll', 'payrollMinimum') });
   const baseMonthlyZAR = lines.reduce((total, l) => total + l.price, 0);
   for (const [token, price] of Object.entries(addonPrices)) {
     lines.push({ slug: token.split(':')[0] as PackageLineSlug, price });

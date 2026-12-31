@@ -1,5 +1,7 @@
 // The wording of a package built from parts, word for word as Zjak approved it
-// on 29 December 2026 (new pricing model, Build 1). builtWording() is run once,
+// on 29 December 2026 (new pricing model, Build 1), except the lines for pay
+// cycles that were not asked and the payroll allowance (Zjak's go, 2026-12-31).
+// builtWording() is run once,
 // when the proposal is sent, and its result is frozen in proposals.options
 // beside the choices and prices: the page, emails, PDF and retry job then read
 // the frozen text, so a later edit here never changes what a client signs.
@@ -50,6 +52,7 @@ export type BuiltChoices = {
     xeroInvoicing: boolean;
     supplierManagement: boolean;
   };
+  /** `frequencies` is empty when the client was not asked (the website, since 2026-12-31): onboarding asks the pay days. */
   payroll: null | { employeesOrdinal: number; frequencies: PayFrequency[] };
   /** The contracting party, which may differ from the trading name. */
   party: { legalForm: LegalForm | typeof LEGAL_FORM_NOT_ASKED; legalName: string };
@@ -154,7 +157,7 @@ export function builtFeeLine(slug: string, built: BuiltChoices, bands: BandLabel
     case 'suppliers':
       return 'Supplier bills';
     case 'payroll':
-      return `Payroll for ${bands.employees}, paid ${payCycles(built.payroll!.frequencies)}`;
+      return `Payroll for ${bands.employees}${built.payroll!.frequencies.length ? `, paid ${payCycles(built.payroll!.frequencies)}` : ''}`;
     default:
       throw new Error(`No fee line for ${slug}`);
   }
@@ -186,7 +189,7 @@ function schedule(built: BuiltChoices): string[] {
       : []),
     ...(p
       ? [
-          `Payroll and payslips for every pay run (paid ${payCycles(p.frequencies)})`,
+          `Payroll and payslips for every pay run (${p.frequencies.length ? `paid ${payCycles(p.frequencies)}` : 'every month, every two weeks, every week or a mix, as you pay your staff'})`,
           'PAYE and UIF, and SDL if it applies to you, filed with SARS every month (EMP201)',
           'UIF employee declaration every month',
           'EMP501 reconciliations twice a year, and IRP5 certificates',
@@ -253,7 +256,7 @@ function allowances(built: BuiltChoices, bands: BandLabels): BuiltAllowance[] {
             slug: 'payroll',
             name: 'Payroll',
             band: bands.employees!,
-            text: 'Your fee is based on everyone on your payroll. If you pay staff on more than one cycle, it uses the most frequent one for all of them.',
+            text: 'Your fee is based on everyone on your payroll. It stays the same however often you pay them.',
           },
         ]
       : []),
@@ -269,6 +272,7 @@ function duties(built: BuiltChoices): { ours: string[]; yours: string[] } {
   const p = built.payroll;
   const monthlyPay = p?.frequencies.includes('monthly');
   const wages = p?.frequencies.some((f) => f !== 'monthly');
+  const unasked = p?.frequencies.length === 0;
   return {
     ours: [
       ...(a
@@ -280,7 +284,8 @@ function duties(built: BuiltChoices): { ours: string[]; yours: string[] } {
       ...(a?.supplierManagement ? ['Record your supplier bills and check them against supplier statements.'] : []),
       ...(a?.xeroInvoicing ? ['Match the payments you receive to your invoices.'] : []),
       ...(monthlyPay ? [PAYROLL_ONLY_RESPONSIBILITIES_OURS[0]!] : []),
-      ...(wages ? ['Give you payslips and a payrun report for every pay run.'] : []),
+      ...(unasked ? ['Agree your pay days with you before your first pay run.'] : []),
+      ...(wages || unasked ? ['Give you payslips and a payrun report for every pay run.'] : []),
       ...(p
         ? [
             PAYROLL_ONLY_RESPONSIBILITIES_OURS[1]!,
@@ -302,6 +307,12 @@ function duties(built: BuiltChoices): { ours: string[]; yours: string[] } {
       ...(a?.xeroInvoicing ? ['Create and send your invoices in Xero.'] : []),
       ...(monthlyPay ? [PAYROLL_ONLY_RESPONSIBILITIES_YOURS[0]!] : []),
       ...(wages ? ['Send us the hours for every pay run by the time we agreed with you.'] : []),
+      ...(unasked
+        ? [
+            'Tell us how often you pay your staff, and on which days.',
+            'Send us your payroll changes (hours, overtime, commission, leave taken and leavers) for every pay run: for monthly pay by 17:00, two business days before pay day, and for weekly or two-weekly pay by the time we agreed with you.',
+          ]
+        : []),
       ...(p
         ? [
             "Give us each new starter's details (ID number, tax number, start date and pay terms) before the cut-off for their first pay run.",
@@ -444,7 +455,6 @@ export function isBuiltChoices(v: unknown): v is BuiltChoices {
       isRecord(p) &&
       ordinal(p.employeesOrdinal) &&
       Array.isArray(p.frequencies) &&
-      p.frequencies.length > 0 &&
       new Set(p.frequencies).size === p.frequencies.length &&
       p.frequencies.every((f) => oneOf(PAY_FREQUENCIES, f))
     )

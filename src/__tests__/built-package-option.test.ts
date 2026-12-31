@@ -19,24 +19,24 @@ const json = <T,>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
 const names = (o: ReturnType<typeof option>, addons = o.default_addons) =>
   optionLineItems(o, addons).map((l) => [l.name, l.price]);
 
-describe('the R7 600 example', () => {
+describe('the R7 400 example', () => {
   const o = option(contractor(), { personalTaxPeople: 2 });
 
   it('stores only the service parts in the base, and shows every line once', () => {
-    expect(o.base_monthly_zar).toBe(7450);
+    expect(o.base_monthly_zar).toBe(7250);
     expect(names(o)).toEqual([
       ['Accounting and tax, with a monthly business review', 2400],
       ['Bookkeeping, updated every week', 2020],
       ['VAT returns', 550],
       ['Customer invoicing from Xero', 450],
       ['Supplier bills', 660],
-      ['Payroll for 10 employees, paid every month and every week', 1370],
+      ['Payroll for 10 employees, paid every month and every week', 1170],
       ['Personal tax returns for 2 people', 150],
     ]);
-    expect(optionMonthly(o, o.default_addons)).toBe(7600);
+    expect(optionMonthly(o, o.default_addons)).toBe(7400);
     expect(createdEmailContent([o])).toMatchObject({
-      totalChargeZAR: 7600,
-      options: [{ tierName: 'Finance Team Subscription', monthlyZAR: 7600 }],
+      totalChargeZAR: 7400,
+      options: [{ tierName: 'Finance Team Subscription', monthlyZAR: 7400 }],
     });
   });
 
@@ -145,6 +145,28 @@ describe('pay cycles', () => {
   });
 });
 
+// The website no longer asks (Zjak, 2026-12-31): the wording covers every cycle.
+describe('pay cycles not asked', () => {
+  const o = option(contractor({ payroll: { employeesOrdinal: 2010, frequencies: [] } }));
+  const all = [...o.wording.ours, ...o.wording.yours].join('\n');
+  it('names no cycle in the fee, and every cycle in the schedule', () => {
+    expect(o.line_items.at(-1)!.name).toBe('Payroll for 10 employees');
+    expect(o.wording.schedule).toContain(
+      'Payroll and payslips for every pay run (every month, every two weeks, every week or a mix, as you pay your staff)',
+    );
+  });
+  it('agrees the pay days and gives both cut-offs', () => {
+    expect(all).toContain('Agree your pay days with you before your first pay run.');
+    expect(all).toContain('Tell us how often you pay your staff, and on which days.');
+    expect(all).toContain('17:00, two business days before pay day');
+    expect(all).toContain('by the time we agreed with you');
+  });
+  it('costs the same as any other cycle', () => {
+    const weekly = option(contractor({ payroll: { employeesOrdinal: 2010, frequencies: ['weekly'] } }));
+    expect(o.base_monthly_zar).toBe(weekly.base_monthly_zar);
+  });
+});
+
 describe('payroll on its own', () => {
   const o = option(contractor({ accounting: null, payroll: { employeesOrdinal: 2001, frequencies: ['monthly'] } }));
   it('keeps the R750 minimum, the live slug and its own words', () => {
@@ -191,15 +213,15 @@ describe('a one-person business on a yearly review', () => {
 describe('extras', () => {
   const o = option(contractor(), { personalTaxPeople: 2 });
   it('all on, all off, one and ten people', () => {
-    expect(optionMonthly(o, [])).toBe(7450);
-    expect(optionMonthly(o, ['priority-support', 'kpi-pulse', 'personal-tax:10'])).toBe(10100);
+    expect(optionMonthly(o, [])).toBe(7250);
+    expect(optionMonthly(o, ['priority-support', 'kpi-pulse', 'personal-tax:10'])).toBe(9900);
     expect(names(o, ['personal-tax:1']).at(-1)).toEqual(['Personal tax returns for 1 person', 75]);
   });
   it('a reload keeps the choice and the total', () => {
     const state = { step: 'extras' as const, tierSlug: 'custom', ticks: { 'priority-support': 1, 'kpi-pulse': 1, 'personal-tax': 3 } };
     const again = readStepState(new URLSearchParams(stepQuery('', state)), [{ option: o }]);
     expect(again).toEqual(state);
-    expect(optionMonthly(o, signSelection({ option: o }, again.ticks).addons)).toBe(7450 + 950 + 950 + 225);
+    expect(optionMonthly(o, signSelection({ option: o }, again.ticks).addons)).toBe(7250 + 950 + 950 + 225);
   });
   it('a direct link to Sign opens there with the extras in the proposal', () => {
     const state = readStepState(new URLSearchParams('step=sign'), [{ option: o }]);

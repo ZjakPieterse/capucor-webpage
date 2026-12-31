@@ -1,133 +1,112 @@
-// Wording of the calculator that builds one package from parts (Zjak,
-// 2026-12-28). Plain words: a reader with no
-// accounting background must follow every line. No prices on a choice; the
-// effect shows only in the live price.
+// Wording of the calculator that builds one package from parts, approved line
+// by line on the mock-up (Zjak, 2026-12-31). Plain words: a reader with no
+// accounting background must follow every line. ⛔ No price and no rand
+// difference on a choice: only the one monthly fee changes.
 
-import type { PayFrequency, Processing, ReviewFrequency } from './packageParts';
+import type { ReviewFrequency } from './packageParts';
 
 export const BUILDER_COPY = {
+  seePrice: 'See your price',
   next: 'Continue',
-  finish: 'See your package',
-  backToPackage: 'Back to your package',
-  /** The same button in the phone's bar, where the long label does not fit. */
-  backShort: 'Done',
+  confirm: 'This looks right',
   send: 'Send my proposal',
-  recommended: 'Recommended',
-  panelTitle: 'Your package',
   fee: 'Your monthly fee',
-  feeSoFar: 'Your monthly fee so far',
-  /** Under the price in the phone's bar, until every page has been opened. */
-  soFar: 'So far',
-  panelEmpty: 'Your price builds up here, one part at a time, as you answer.',
   /** Capucor is not VAT-registered, so the price is final. Change this line if that changes. */
   noVat: 'No VAT is added',
-  /** The phone's bar: tap the price to see the package. */
-  peek: 'See what’s included',
+  change: 'Change',
+  changeAnswers: 'Change your answers',
+  changeSomething: 'Change something',
 } as const;
 
-/** One line of help under a business question. A transaction is a bank line or a cash purchase (Zjak, 2026-12-28). */
-export const BUSINESS_HINTS = {
-  transactions: 'Lines on your bank statement, plus anything you pay for in cash. A good guess is fine.',
+export const PACKAGE_COPY = {
+  title: 'Here’s your price',
+  intro: 'This is what you’d pay each month. Extras are optional, and your fee changes when you add one.',
+  extras: 'Optional extras',
+  included: 'See what’s included',
+  /** On a card whose extras are all taken. */
+  changeChoices: 'Change your choices',
+  noPayroll: 'Not in your package',
+  sarsQuoted: 'SARS audits, verifications and disputes are quoted separately.',
 } as const;
 
 export const BOOKS_COPY = {
-  title: 'How up to date should your books be?',
-  intro: 'We record and check what moves through your bank account. You choose how often.',
+  title: 'How often should we update your books?',
+  intro: 'We record what moves through your bank account, and check it after every month-end.',
   options: {
-    monthly: { title: 'Every month', body: 'For owners who look at the numbers after month-end.' },
-    weekly: { title: 'Every week', body: 'For owners who make decisions during the month.' },
-    daily: { title: 'Every working day', body: 'For busy businesses that want numbers close to today’s.' },
-  } satisfies Record<Processing, { title: string; body: string }>,
-  monthTitle: 'When your books are updated',
-  month: {
-    monthly: 'Once, after month-end.',
-    weekly: 'Every week, and again after month-end.',
-    daily: 'Every working day, and again after month-end.',
-  } satisfies Record<Processing, string>,
+    monthly: { title: 'Every month', body: 'You see the full picture after month-end.' },
+    daily: { title: 'Every working day', body: 'You see where you stand during the month.' },
+  },
+  invite: { benefit: 'Know where you stand any day of the month', name: 'Books updated every working day' },
 } as const;
 
 export const REVIEW_COPY = {
-  title: 'How often would you like a business review?',
-  intro: 'A senior accountant writes to you in plain words: what’s going well, what needs attention and what to do next.',
+  title: 'How often should we review your business with you?',
+  intro:
+    'A senior accountant writes to you in plain words: what’s going well, what needs attention and what to do next. You can ask for a call to talk it through.',
   options: {
-    yearly: { title: 'Once a year', body: 'Your books are still kept up to date. Only the review is yearly.' },
-    quarterly: { title: 'Every three months', body: 'A regular check on where the business stands.' },
-    monthly: { title: 'Every month', body: 'For a business that’s growing or changing quickly.' },
+    yearly: { title: 'Once a year', body: 'You look back once, at year-end.' },
+    quarterly: { title: 'Every three months', body: 'A regular check on where you stand.' },
+    monthly: { title: 'Every month', body: 'You can act while there’s still time to change the month ahead.' },
   } satisfies Record<ReviewFrequency, { title: string; body: string }>,
-  sampleTitle: 'What a review looks like',
-  sampleOpen: 'See an example review',
-  sampleClose: 'Close the example',
+  invite: { benefit: 'See your business clearly every month', name: 'Monthly business review' },
 } as const;
 
-export const DAILY_COPY = {
-  intro: 'Switch on what you need and leave the rest off.',
-  payrollTitle: 'How often do you pay your staff?',
-  payrollIntro: 'We prepare payslips for every pay run.',
-  invoicing: {
-    title: 'Invoice your customers from Xero',
-    body: 'You create and send your invoices in Xero, your accounting software, and see who still owes you. Invoicing and supplier bills share one bigger Xero plan, which your fee includes when you choose either.',
-  },
-  suppliers: {
-    title: 'Keep track of supplier bills',
-    body: 'Send us the bills. We record them, match them to your payments and check supplier statements. You make the payments. Invoicing and supplier bills share one bigger Xero plan, which your fee includes when you choose either.',
-  },
-  pay: { body: 'Choose every one that applies.' },
-  frequencies: {
-    monthly: 'Every month',
-    fortnightly: 'Every two weeks',
-    weekly: 'Every week',
-  } satisfies Record<PayFrequency, string>,
+export const PULSE_COPY = {
+  title: 'Weekly KPI pulse',
+  body: 'A short note every week on your most important numbers, and what to act on.',
+  /** While the books are updated once a month. */
+  locked: 'A short note every week on your most important numbers. Choose “Every working day” to add it.',
+  invite: { benefit: 'Get your most important numbers every week', name: 'Weekly KPI pulse' },
+} as const;
+
+export const SUPPLIERS_COPY = {
+  question: 'Should we record your supplier bills?',
+  title: 'Hand us your supplier bills',
+  body: 'You send us the bills. We record them and match them to your payments. You make the payments.',
+  invite: { benefit: 'See what you still owe your suppliers', name: 'Supplier bills' },
+} as const;
+
+export const PAYROLL_COPY = {
+  question: 'Active employees',
+  /** Weekly pay costs nothing extra, whatever the team size (Zjak, 2026-12-31). */
+  body: 'Weekly, every two weeks or monthly: the price is the same.',
+  add: 'Choose a number to add payroll. We do the payslips and file PAYE and UIF.',
+  none: 'No payroll',
+  invite: { benefit: 'Let us do your payslips and SARS returns', name: 'Payroll' },
 } as const;
 
 export const SUPPORT_COPY = {
-  intro: 'Every client can email us, and we reply within 2 business days. Add more if it would be useful.',
   priority: {
+    question: 'How quickly do you need answers?',
+    intro: 'Every client can email us, and we reply within 2 business days.',
     title: 'Priority support',
-    body: 'A dedicated WhatsApp channel to your accountant and team. Message us before 15:00 and we reply the same business day.',
-  },
-  pulse: {
-    title: 'Weekly KPI pulse',
-    body: 'A short note every week on the numbers that matter most to your business, and what to act on.',
-    locked: 'You can add it when your books are updated every week or every working day.',
+    body: 'Your own WhatsApp channel to your team. Message us before 15:00 and we reply the same business day.',
+    invite: { benefit: 'Get a reply the same day', name: 'Priority support on WhatsApp' },
   },
   tax: {
-    title: 'Personal tax returns',
-    body: 'For you, your partner or your co-directors. We prepare and submit one income tax return for each person, every year.',
+    question: 'Should we do personal tax returns too?',
+    body: 'For you, your partner or your co-directors, every year.',
     /** With accounting only: a sole proprietor's own return is part of the package. */
     own: 'If you trade in your own name, your own return is already in your package.',
+    invite: { benefit: 'Leave your own tax return to us', name: 'Personal tax returns' },
   },
 } as const;
 
-export const FINAL_COPY = {
-  title: 'Your package is ready',
-  intro: 'Built around your answers. Change anything before we send your proposal.',
-  breakdown: 'What makes up your monthly fee',
-  note: 'We’ll email your proposal. You read and sign it from there. No payment is required to get started.',
+export const CHECK_COPY = {
+  title: 'This is what you’ll get',
+  intro: 'Check that it fits your business. You can still change anything.',
+  noPayment: 'No VAT is added. No payment is required to get started.',
+  breakdown: 'What makes up this fee',
+  total: 'Total a month',
   /** The terms' catch-up rule in one line, where the price is read (2026-12-29). */
-  catchUp: 'Behind on your books? The 3 months before your plan starts are included. We quote anything older first.',
-  /** Payroll only: the package holds no bookkeeping to catch up. */
-  catchUpPayroll: 'Behind on your payroll? The 3 months before your plan starts are included. We quote anything older first.',
-  switching: 'Moving from another accountant? With your go-ahead, we ask them for your records.',
-} as const;
-
-/** The heading of each service's page (Zjak, 2026-12-29: one page per service). */
-export const PAGE_COPY = {
-  accounting: {
-    title: 'Your accounting',
-    intro: 'We take care of your tax and yearly statements. You choose how closely you follow the numbers.',
-    invoicing: 'Will you send your invoices from Xero?',
+  catchUp: {
+    books: 'Behind on your books?',
+    payroll: 'Behind on your payroll?',
+    body: 'The 3 months before you start are included. We’ll quote anything older first.',
   },
-  bookkeeping: { title: 'Your bookkeeping', extras: 'What else would help?' },
-  payroll: { title: 'Your payroll', filing: 'We also file PAYE and UIF with SARS every month.' },
-  support: { title: 'Anything else?' },
-} as const;
-
-/** The table under the finished package; its rows are in lib/packageDetails.ts. */
-export const DETAILS_COPY = {
-  title: 'See everything in your package',
-  intro: 'What each part covers and how often we do it.',
-  item: 'What’s included',
-  when: 'How often',
-  leftOut: 'Not in your package',
-  add: 'Add',
+  switching: { title: 'Moving from another accountant?', body: 'With your go-ahead, we ask them for your records.' },
+  sars: {
+    title: 'A letter from SARS?',
+    body: 'We submit your returns as part of your fee. We quote audits, verifications and disputes separately.',
+  },
 } as const;

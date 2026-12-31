@@ -92,6 +92,11 @@ export async function POST(req: NextRequest) {
   }
   const input = parsed.data;
   const { accounting, payroll } = input;
+  // Weekly books left the calculator on 2026-12-31. Only a page opened before
+  // that still sends them.
+  if (accounting?.processing === 'weekly') {
+    return NextResponse.json({ error: RETIRED_BAND_ERROR }, { status: 409 });
+  }
   if (!accounting && !payroll) {
     return NextResponse.json({ error: 'Choose accounting, payroll or both.' }, { status: 422 });
   }

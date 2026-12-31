@@ -210,14 +210,14 @@ describe('preview and send', () => {
     expect(sendEmailMock).not.toHaveBeenCalled();
   });
 
-  it('stores the example at R7 600, with the parts in the base', async () => {
+  it('stores the example at R7 400, with the parts in the base', async () => {
     const { stored } = await issue(contractor);
     expect(stored).toMatchObject({
       kind: 'review',
       status: 'sent',
       tier_slug: 'custom',
-      monthly_total_zar: 7600,
-      total_charge_zar: 7600,
+      monthly_total_zar: 7400,
+      total_charge_zar: 7400,
       addons: ['personal-tax:2'],
       services: ['accounting', 'bookkeeping', 'payroll'],
       brackets: { accounting: 2004, bookkeeping: 2005, payroll: 2010 },
@@ -228,7 +228,7 @@ describe('preview and send', () => {
       email: 'thandi@example.test',
     });
     expect(readOptions(stored.options, 'custom').kind).toBe('ok');
-    expect((stored.options as BuiltOption[])[0]).toMatchObject({ base_monthly_zar: 7450, terms_version: '2027.1' });
+    expect((stored.options as BuiltOption[])[0]).toMatchObject({ base_monthly_zar: 7250, terms_version: '2027.1' });
   });
 
   it('sends nothing while the switch is off', async () => {
@@ -322,9 +322,9 @@ describe('the renewal email', () => {
       "Hi Thandi, here's your updated plan",
       "It's time for your plan review. We now build each package from the parts a business uses, so you can see what you pay for. Here is your updated plan for Example Trading .",
       'Finance Team Subscription A month Accounting and tax, with a monthly business review R 2 400',
-      'Payroll for 10 employees, paid every month and every week R 1 370 Personal tax returns for 2 people R 150',
-      'Total monthly charge R 7 600',
-      'You pay R 4 800 a month now. Change: R 2 800 more.',
+      'Payroll for 10 employees, paid every month and every week R 1 170 Personal tax returns for 2 people R 150',
+      'Total monthly charge R 7 400',
+      'You pay R 4 800 a month now. Change: R 2 600 more.',
       'Please sign by 19 February 2027 . Your new plan and fee then start on 1 March 2027 . Until then, your current plan and fee stay as they are.',
       "Want to change something, or not ready to sign? Reply to this email and we'll talk it through.",
       'See you in March.',
@@ -474,11 +474,11 @@ describe('screen, signing, PDF and signed emails', () => {
     );
   }
 
-  it('R7 600 offered, R7 450 signed: every surface agrees, and the old fee stands until March', async () => {
+  it('R7 400 offered, R7 250 signed: every surface agrees, and the old fee stands until March', async () => {
     const { stored } = await issue(contractor);
 
     const review = screen(stored, 'review');
-    for (const part of ['Finance Team Subscription', 'Built for Example Trading', 'R5m to R10m', 'Example Trading (Pty) Ltd', 'R 7 600', 'Catch-up work', 'How your payroll works']) {
+    for (const part of ['Finance Team Subscription', 'Built for Example Trading', 'R5m to R10m', 'Example Trading (Pty) Ltd', 'R 7 400', 'Catch-up work', 'How your payroll works']) {
       expect(review).toContain(part);
     }
     expect(screen(stored, 'welcome')).toContain(
@@ -491,7 +491,7 @@ describe('screen, signing, PDF and signed emails', () => {
     expect(status).toBe(200);
     expect(row).toMatchObject({
       status: 'signed',
-      total_charge_zar: 7450,
+      total_charge_zar: 7250,
       addons: [],
       terms_version: '2027.1',
       client_legal_name: 'Example Trading (Pty) Ltd',
@@ -499,12 +499,12 @@ describe('screen, signing, PDF and signed emails', () => {
     });
 
     const client = plain(buildSignedClientMessage(row as never, 'AAAA').html);
-    expect(client).toContain('Your package: Finance Team Subscription , R 7 450 a month.');
-    expect(client).toContain('Your new fee of R 7 450 a month starts on 1 March 2027. Until then your current plan continues.');
+    expect(client).toContain('Your package: Finance Team Subscription , R 7 250 a month.');
+    expect(client).toContain('Your new fee of R 7 250 a month starts on 1 March 2027. Until then your current plan continues.');
     expect(client).toContain("Any discount we've agreed with you in writing still applies.");
     const owner = plain(buildSignedOwnerMessage(row as never, 'owner@example.test').html);
     expect(owner).toContain(
-      "Update the recurring invoice in Xero from R 4 800 to R 7 450 a month, less any discount you've agreed in writing, from 1 March 2027.",
+      "Update the recurring invoice in Xero from R 4 800 to R 7 250 a month, less any discount you've agreed in writing, from 1 March 2027.",
     );
 
     const doc = pdf(row);
@@ -514,7 +514,7 @@ describe('screen, signing, PDF and signed emails', () => {
       'Your new fee starts on 1 March 2027',
       'Accepted when you signed.',
       'Terms version 2027.1',
-      'R 7 450',
+      'R 7 250',
       'Payroll and payslips for every pay run (paid every month and every week)',
     ]) {
       expect(doc).toContain(part);
@@ -525,7 +525,7 @@ describe('screen, signing, PDF and signed emails', () => {
   it('extras chosen while signing reach the price, the schedule and the duties', async () => {
     const { stored } = await issue(contractor);
     const { row } = await sign(stored, { tierSlug: 'custom', addons: ['priority-support', 'kpi-pulse', 'personal-tax:3'] });
-    expect(row.total_charge_zar).toBe(7450 + 950 + 950 + 225);
+    expect(row.total_charge_zar).toBe(7250 + 950 + 950 + 225);
     const doc = pdf(row);
     expect(doc).toContain('Reply on WhatsApp within the times in your schedule.');
     expect(doc).toContain('Personal tax returns for 3 people: one income tax return (ITR12) for each person, every year');
@@ -587,8 +587,9 @@ describe('screen, signing, PDF and signed emails', () => {
     const asked = (over: Row = {}) => {
       const { submitsVat: _s, ...accounting } = contractor.accounting;
       return {
-        accounting,
-        payroll: contractor.payroll,
+        // What the website sells since 2026-12-31: daily books, and no question about pay cycles.
+        accounting: { ...accounting, processing: 'daily' },
+        payroll: { employeesOrdinal: 2010, frequencies: [] },
         prioritySupport: false,
         kpiPulse: false,
         personalTaxPeople: 2,
@@ -619,7 +620,9 @@ describe('screen, signing, PDF and signed emails', () => {
         "Hi Thandi, here's your proposal",
         "Thanks for building your package for Example Trading . A summary of your Finance Team Subscription is below. Open your proposal to review the full details and sign online. There's no payment to get started.",
         'Finance Team Subscription A month Accounting and tax, with a monthly business review R 2 400',
-        'Total monthly charge R 7 600',
+        'Payroll for 10 employees R 1 170',
+        // 7 400 with weekly books: R1 240 for daily instead of R470.
+        'Total monthly charge R 8 170',
         'Your first payment is due on the 1st of the month after you sign: 1 February 2027 if you sign in January.',
         'Review your proposal and sign online. Valid until 5 February 2027.',
       ]) {
@@ -705,7 +708,7 @@ describe('screen, signing, PDF and signed emails', () => {
       expect(stored).toMatchObject({
         kind: 'new',
         tier_slug: 'custom',
-        monthly_total_zar: 7600,
+        monthly_total_zar: 7400,
         effective_from: null,
         previous_monthly_zar: null,
         replaces_legacy_ref: null,

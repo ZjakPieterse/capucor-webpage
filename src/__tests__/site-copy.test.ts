@@ -50,7 +50,7 @@ describe('review step and proposal fallbacks (design review F3, G3, 2026-10-25)'
   // for every package, and the modal echoes the same button.
   it('names what the calculator\'s last button does, and the form echoes it', () => {
     expect(PROPOSAL_FORM_COPY.submit).toBe(BUILDER_COPY.send);
-    const modal = src('components/pricing/ActivateProposalModal.tsx');
+    const modal = src('components/pricing/ProposalForm.tsx');
     expect(modal).not.toMatch(/proposalUrl|isAccept|isRequest|window\.location/);
   });
 
@@ -231,7 +231,7 @@ describe('after signing (full-site audit A02/A03, 2026-10-13)', () => {
   // Email-only (Zjak, 2026-12-01): the success panel never links to the
   // proposal, so its one button is Done, and it says where to look.
   it('the success panel has one button and no proposal link (F17, email-only)', () => {
-    const modal = src('components/pricing/ActivateProposalModal.tsx');
+    const modal = src('components/pricing/ProposalForm.tsx');
     expect(modal).not.toMatch(/Open your proposal/);
     expect(modal).toMatch(/Check your spam folder or email/);
     expect(PROPOSAL_FORM_COPY.sentTitle).toBe('Check your inbox');

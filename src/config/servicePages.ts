@@ -11,8 +11,7 @@
  * reword them here alone.
  */
 
-import { BOOKS_COPY, DAILY_COPY, PAGE_COPY, REVIEW_COPY, SUPPORT_COPY } from '@/config/packageBuilderCopy';
-import { PAY_FREQUENCIES, PROCESSING } from '@/config/packageParts';
+import { BOOKS_COPY, REVIEW_COPY, SUPPORT_COPY } from '@/config/packageBuilderCopy';
 
 export interface ServiceItem {
   title: string;
@@ -20,10 +19,15 @@ export interface ServiceItem {
   covered: string;
 }
 
+// One bigger Xero plan covers both, so it is said on both.
+const XERO_PLAN =
+  'Invoicing and supplier bills share one bigger Xero plan, which your fee includes when you choose either.';
+
 /** The one thing a visitor decides about this service on /pricing. */
 export interface ServiceChoice {
   title: string;
   intro: string;
+  /** Empty for payroll: nothing to choose since 2026-12-31. */
   options: { title: string; body?: string }[];
 }
 
@@ -99,8 +103,14 @@ export const ACCOUNTING: ServicePage = {
     })),
   },
   extras: [
-    { title: 'Customer invoicing from Xero', description: DAILY_COPY.invoicing.body },
-    { title: SUPPORT_COPY.tax.title, description: `${SUPPORT_COPY.tax.body} ${SUPPORT_COPY.tax.own}` },
+    {
+      title: 'Customer invoicing from Xero',
+      description: `You create and send your invoices in Xero, your accounting software, and see who still owes you. ${XERO_PLAN}`,
+    },
+    {
+      title: 'Personal tax returns',
+      description: `For you, your partner or your co-directors. We prepare and submit one income tax return for each person, every year. ${SUPPORT_COPY.tax.own}`,
+    },
   ],
 };
 
@@ -127,11 +137,18 @@ export const BOOKKEEPING: ServicePage = {
   choice: {
     title: BOOKS_COPY.title,
     intro: BOOKS_COPY.intro,
-    options: PROCESSING.map((p) => BOOKS_COPY.options[p]),
+    options: [BOOKS_COPY.options.monthly, BOOKS_COPY.options.daily],
   },
   extras: [
-    { title: 'Supplier bills', description: DAILY_COPY.suppliers.body },
-    { title: SUPPORT_COPY.pulse.title, description: `${SUPPORT_COPY.pulse.body} ${SUPPORT_COPY.pulse.locked}` },
+    {
+      title: 'Supplier bills',
+      description: `Send us the bills. We record them, match them to your payments and check supplier statements. You make the payments. ${XERO_PLAN}`,
+    },
+    {
+      title: 'Weekly KPI pulse',
+      description:
+        'A short note every week on the numbers that matter most to your business, and what to act on. You can add it when your books are updated every working day.',
+    },
   ],
   extrasOnCard: true,
 };
@@ -169,9 +186,10 @@ export const PAYROLL: ServicePage = {
     },
   ],
   choice: {
-    title: DAILY_COPY.payrollTitle,
-    intro: `${DAILY_COPY.payrollIntro} ${PAGE_COPY.payroll.filing}`,
-    options: PAY_FREQUENCIES.map((f) => ({ title: DAILY_COPY.frequencies[f] })),
+    title: 'Pay your staff as often as you need to',
+    intro:
+      'Weekly, every two weeks or monthly: the price is the same. We prepare payslips for every pay run, and file PAYE and UIF with SARS every month.',
+    options: [],
   },
   extras: [],
 };
