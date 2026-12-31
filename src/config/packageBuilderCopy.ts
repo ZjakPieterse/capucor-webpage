@@ -84,7 +84,7 @@ export const SUPPORT_COPY = {
     intro: 'Every client can email us, and we reply within 2 business days.',
     title: 'Priority support',
     body: 'Your own WhatsApp channel to your team. Message us before 15:00 and we reply the same business day.',
-    invite: { benefit: 'Get an answer the same day', name: 'Priority support on WhatsApp' },
+    invite: { benefit: 'Get a reply the same day', name: 'Priority support on WhatsApp' },
   },
   tax: {
     question: 'Should we do personal tax returns too?',

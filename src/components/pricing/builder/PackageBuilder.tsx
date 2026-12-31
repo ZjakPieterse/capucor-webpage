@@ -69,8 +69,9 @@ export function PackageBuilder({ brackets, testimonial = null }: { brackets: Bra
   }, [place]);
 
   function back() {
-    // The same step as the browser's Back, so the two never disagree.
-    if (place.depth > 0) window.history.back();
+    // The same step as the browser's Back, so the two never disagree. When an
+    // earlier screen stands in for the one asked for, Back would only show it again.
+    if (place.depth > 0 && place.screen === screen) window.history.back();
     else swap(SCREENS[index - 1]!);
   }
 

@@ -1,5 +1,7 @@
 // The wording of a package built from parts, word for word as Zjak approved it
-// on 29 December 2026 (new pricing model, Build 1). builtWording() is run once,
+// on 29 December 2026 (new pricing model, Build 1), except the lines for pay
+// cycles that were not asked and the payroll allowance (2026-12-31, for Zjak to
+// approve before release). builtWording() is run once,
 // when the proposal is sent, and its result is frozen in proposals.options
 // beside the choices and prices: the page, emails, PDF and retry job then read
 // the frozen text, so a later edit here never changes what a client signs.

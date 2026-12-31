@@ -11,7 +11,7 @@ import { SectionDivider } from '@/components/ui/SectionDivider';
 export const metadata: Metadata = {
   title: 'Monthly bookkeeping for SA businesses',
   description:
-    'Bookkeeping for owner-run South African businesses, updated every month, every week or every working day. Bank reconciliations and Xero included.',
+    'Bookkeeping for owner-run South African businesses, updated every month or every working day. Bank reconciliations and Xero included.',
   alternates: { canonical: `${siteConfig.marketingUrl}/bookkeeping` },
   openGraph: {
     type: 'website',
@@ -19,7 +19,7 @@ export const metadata: Metadata = {
     siteName: siteConfig.name,
     url: `${siteConfig.marketingUrl}/bookkeeping`,
     description:
-      'Bookkeeping for owner-run South African businesses, updated every month, every week or every working day. Bank reconciliations and Xero included.',
+      'Bookkeeping for owner-run South African businesses, updated every month or every working day. Bank reconciliations and Xero included.',
     images: [{ url: `${siteConfig.marketingUrl}/api/og`, width: 1200, height: 630 }],
   },
 };
@@ -29,7 +29,7 @@ export default function BookkeepingPage() {
     <>
       {/* Hero: text only, so the inclusions below carry the page */}
       <ServiceHero service={BOOKKEEPING} title="Know where your business really stands, every month">
-        Every transaction coded and reconciled in Xero, with your payroll in the same books and your VAT and tax returns built from them. You choose how up to date you want them: every month, every week or every working day.
+        Every transaction coded and reconciled in Xero, with your payroll in the same books and your VAT and tax returns built from them. You choose how up to date you want them: every month or every working day.
       </ServiceHero>
 
       {/* What's included: the items on the homepage card */}

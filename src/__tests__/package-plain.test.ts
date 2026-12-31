@@ -109,6 +109,11 @@ describe('what the package page and the check page say', () => {
       expect(plain).toContain(said);
     }
   });
+  // The signed schedule promises a reply, which may say when the answer comes.
+  it('promises a same-day reply, never a same-day answer', () => {
+    expect(text(everything)).toContain('Same-day replies on WhatsApp');
+    expect(text(everything) + JSON.stringify(copy)).not.toMatch(/same-day answer|answer the same day/i);
+  });
   it('names only what was chosen', () => {
     const basic = text(state({ vat: false, payroll: false }));
     expect(basic).not.toMatch(/VAT|KPI|supplier|payslips|staff|WhatsApp|Personal tax|invoices/i);

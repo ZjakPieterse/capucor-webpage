@@ -151,7 +151,7 @@ export function checkGroups(s: CalculatorState, employees: string): PlainGroup[]
       title: 'Whenever you need it',
       items: some([
         s.prioritySupport
-          ? item('chat', 'Same-day answers on WhatsApp', 'When you message us before 15:00 on a business day.')
+          ? item('chat', 'Same-day replies on WhatsApp', 'When you message us before 15:00 on a business day.')
           : item('mail', 'Answers by email', 'Within 2 business days.'),
         full &&
           (s.invoicing === true
