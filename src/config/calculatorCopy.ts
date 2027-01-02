@@ -31,7 +31,7 @@ export const PLAN_CHOICE_COPY = {
 // them (Zjak, 2026-12-31).
 export const BUSINESS_FIELD_COPY = {
   revenue: 'Annual revenue',
-  transactions: 'Monthly transactions to process',
+  transactions: 'Monthly bank transactions',
   vat: 'Are you registered for VAT?',
   payroll: 'Should we do your payroll too?',
   employees: 'Active employees',
