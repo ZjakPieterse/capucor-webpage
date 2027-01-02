@@ -271,7 +271,7 @@ export function RenewalPricer({
           {!payrollOnly && (
             <>
               <Band label="Sales in a year" slug="accounting" brackets={brackets} value={business.revenueOrdinal} onChange={(v) => answer({ revenueOrdinal: v })} />
-              <Band label="Transactions a month" slug="bookkeeping" brackets={brackets} value={business.transactionsOrdinal} onChange={(v) => answer({ transactionsOrdinal: v })} />
+              <Band label="Monthly bank transactions" slug="bookkeeping" brackets={brackets} value={business.transactionsOrdinal} onChange={(v) => answer({ transactionsOrdinal: v })} />
               <Field label="VAT registered" htmlFor="r-vat">
                 <select id="r-vat" className={selectClass} value={yesNoValue(business.vatRegistered)} onChange={(e) => answer({ vatRegistered: yesNoAnswer(e.target.value) })}>
                   <option value="">Choose…</option>
