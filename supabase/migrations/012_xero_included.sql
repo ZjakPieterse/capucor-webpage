@@ -23,17 +23,19 @@
 -- WHY NEW ROWS, NOT EDITS: see 010. Proposals already sent keep their frozen
 -- snapshot, or price from the retired rows, exactly as before.
 --
--- ORDER. 1. Deploy the code first (feat/xero-included). It refuses to price
--- accounting from v2, so until step 2 /pricing shows "unavailable": never
--- R1 500 with Xero free, and never R1 700 plus R450.
--- 2. Run this file straight after the deploy is live.
--- 3. Refresh the cached pages:
+-- ORDER.
+-- 1. Merge, then cancel the running retry job (cron-reconcile-deliveries.yml)
+--    and start it again. It runs from master, reads old and new proposals, and
+--    a run started on the older code would give up on a new one for good.
+-- 2. Deploy the code. It refuses to price accounting from v2, so until step 3
+--    /pricing shows "unavailable": never R1 500 with Xero free, and never
+--    R1 700 plus R450. Payroll on its own stays on sale.
+-- 3. Run this file straight after the deploy is live.
+-- 4. Refresh the cached pages:
 --    POST https://capucor.com/api/revalidate?secret=<REVALIDATE_SECRET>
 --    Then look at /pricing. If it still says "unavailable", dispatch the same
 --    deploy again: in December 2026 (010) only a redeploy cleared the cache.
--- 4. Restart the retry job (cron-reconcile-deliveries.yml), so a run that
---    started on the older code does not meet a proposal it cannot read.
--- Anyone on a stale page who sends a proposal is asked to reload.
+-- Anyone on a stale page who sends an accounting package is asked to reload.
 --
 -- Apply by hand in the Supabase SQL editor, as one run. An agent never applies
 -- a production migration (docs/database.md). One transaction: any failure rolls
@@ -99,8 +101,11 @@ commit;
 -- commit;
 --
 -- Keep the v3 rows; never delete them. To switch back to v3, swap the two flags.
--- ⚠️ The data goes back with the code: this code does not sell v2. Before any
--- proposal is sent on v3, run this and `wrangler rollback`. After one is sent,
--- the older code cannot read it and would block signing, so do not roll the
--- code back: fix forward.
--- Then refresh the cached pages as in ORDER step 3.
+-- ⚠️ The data goes back with the code, data FIRST: run this, then
+-- `wrangler rollback`. The other way round charges v3 fees plus R450.
+-- ⚠️ Only while the new code has sent NO proposal at all, on any price list,
+-- payroll alone and renewals included. Older code reads those as damaged and
+-- blocks signing. Check first; it must be 0:
+--   select count(*) from public.proposals where options->0->'built'->>'v' = '2';
+-- Not 0: do not roll the code back. Fix forward.
+-- Then refresh the cached pages as in ORDER step 4.

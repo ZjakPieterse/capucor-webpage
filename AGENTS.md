@@ -72,7 +72,8 @@ that bite hardest: **production ships by MANUAL DISPATCH ONLY**, so merging to `
 nothing and a merged fix is not a shipped fix; **never run `npm run deploy:cf` from the Windows
 dev box** (the worker throws `ChunkLoadError` on every server route); the build is **pinned to
 webpack** (OpenNext cannot bundle Turbopack); and Next, `@opennextjs/cloudflare` and Wrangler are
-**pinned exact and move together**. Recovery from a bad deploy is `wrangler rollback`.
+**pinned exact and move together**. Recovery from a bad deploy is `wrangler rollback`,
+but read its limits in `docs/deploy.md` first: older code can't read newer proposals.
 
 ⛔ **The `shadcn` CLI is deliberately NOT a dependency** (it carried most of the Dependabot
 advisories). Add a component with `npx shadcn@latest add`; never reinstall the package. See

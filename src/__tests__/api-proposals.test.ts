@@ -158,6 +158,13 @@ describe('POST /api/proposals', () => {
     nothingHappened();
   });
 
+  it('between the deploy and migration 012: accounting on the old list asks for a reload, never a price', async () => {
+    const res = await post({ accounting: { ...body.accounting, revenueOrdinal: 2001, transactionsOrdinal: 2001 } });
+    expect(res.status).toBe(409);
+    expect((await res.json()).error).toBe(RETIRED_BAND_ERROR);
+    nothingHappened();
+  });
+
   it('a filled honeypot looks fine and does nothing', async () => {
     expect((await post({ website: 'x' })).status).toBe(200);
     nothingHappened();
