@@ -70,7 +70,7 @@ src/
 │   ├── layout/       # Navbar, Footer
 │   └── services/     # Service page components
 ├── config/           # siteConfig, tier config, proposal terms, compliance calendar
-├── hooks/            # useCursorGlow, use3DTilt, useSectionScrollProgress
+├── hooks/            # useCursorGlow, useSectionScrollProgress
 ├── lib/              # utils, pricing logic, Supabase clients, validations
 │   ├── log.ts        # structured one-line-JSON logging into Workers Logs.
 │   │                 #   Use logError/logWarn/logInfo, not console.*; `evt` is a
