@@ -85,7 +85,7 @@ export const ACCOUNTING: ServicePage = {
     {
       title: 'Xero accounting software',
       description:
-        'We provide the right Xero subscription for your business and connect your bank feeds, so you can see your numbers without a separate software bill. You can send your own customer invoices from Xero too. Your records stay yours: if you ever leave, we hand over your Xero file.',
+        'We provide the right Xero subscription for your business, so there’s no separate software bill. Want to send your own customer invoices from Xero? Tell us, and we’ll choose a plan that does it. Your records stay yours: if you ever leave, we hand over your Xero file and you take over the subscription.',
       covered: 'One fee, software included.',
     },
   ],

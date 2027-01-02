@@ -29,6 +29,10 @@
 -- 2. Run this file straight after the deploy is live.
 -- 3. Refresh the cached pages:
 --    POST https://capucor.com/api/revalidate?secret=<REVALIDATE_SECRET>
+--    Then look at /pricing. If it still says "unavailable", dispatch the same
+--    deploy again: in December 2026 (010) only a redeploy cleared the cache.
+-- 4. Restart the retry job (cron-reconcile-deliveries.yml), so a run that
+--    started on the older code does not meet a proposal it cannot read.
 -- Anyone on a stale page who sends a proposal is asked to reload.
 --
 -- Apply by hand in the Supabase SQL editor, as one run. An agent never applies

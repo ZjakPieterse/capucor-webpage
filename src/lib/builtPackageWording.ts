@@ -173,7 +173,7 @@ export function builtFeeLine(slug: string, built: BuiltChoices, bands: BandLabel
 }
 
 // Its own words here: CORE_SERVICES also writes the schedule of older proposals.
-const XERO_SCHEDULE = 'Xero accounting software: we choose and pay for the Xero plan that fits the work in this schedule';
+const XERO_SCHEDULE = 'Xero accounting software: we choose and pay for the Xero plan that fits the work in this schedule, for as long as you\'re our client';
 const coreSchedule = CORE_SERVICES.filter((item) => !item.vatOnly).map((item) =>
   item.text === 'Xero accounting software' ? XERO_SCHEDULE : (item.scheduleText ?? item.text),
 );
@@ -197,7 +197,7 @@ function schedule(built: BuiltChoices): string[] {
       : []),
     ...(a && a.xeroInvoicing === null
       ? [
-          "Customer invoicing from Xero, if you'd like to use it: you create and send your invoices in Xero. Once we've agreed it with you, we match the payments you receive to them, at no extra fee",
+          "Customer invoicing from Xero, if you want it: tell us, and we choose a plan that lets you create and send your own invoices. We match the payments you receive to them only once we've confirmed that with you by email",
         ]
       : []),
     ...(a?.supplierManagement
@@ -303,9 +303,6 @@ function duties(built: BuiltChoices): { ours: string[]; yours: string[] } {
         : []),
       ...(a?.supplierManagement ? ['Record your supplier bills and check them against supplier statements.'] : []),
       ...(a?.xeroInvoicing ? ['Match the payments you receive to your invoices.'] : []),
-      ...(a && a.xeroInvoicing === null
-        ? ["Agree with you whether you'll send your invoices from Xero, and whether we match the payments to them."]
-        : []),
       ...(monthlyPay ? [PAYROLL_ONLY_RESPONSIBILITIES_OURS[0]!] : []),
       ...(unasked ? ['Agree your pay days with you before your first pay run.'] : []),
       ...(wages || unasked ? ['Give you payslips and a payrun report for every pay run.'] : []),
@@ -328,7 +325,7 @@ function duties(built: BuiltChoices): { ours: string[]; yours: string[] } {
           ]
         : []),
       ...(a?.xeroInvoicing ? ['Create and send your invoices in Xero.'] : []),
-      ...(a && a.xeroInvoicing === null ? ["Tell us if you'd like to send your customer invoices from Xero."] : []),
+      ...(a && a.xeroInvoicing === null ? ["Tell us if you'd like to send your customer invoices from Xero, and about how many a month."] : []),
       ...(monthlyPay ? [PAYROLL_ONLY_RESPONSIBILITIES_YOURS[0]!] : []),
       ...(wages ? ['Send us the hours for every pay run by the time we agreed with you.'] : []),
       ...(unasked

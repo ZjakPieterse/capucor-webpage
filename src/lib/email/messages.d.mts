@@ -61,6 +61,8 @@ export interface SignedProposalSource {
   previous_monthly_zar?: number | string | null;
   effective_from?: string | null;
   signature_name?: string | null;
+  /** The frozen package: says if customer invoicing is still to be agreed. */
+  options?: unknown;
 }
 export function renewalSignedSteps(monthlyZAR: number | string | null | undefined, effectiveFrom: string | null | undefined): string[];
 export const RENEWAL_SIGNED_CLOSING: string;

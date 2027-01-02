@@ -85,7 +85,7 @@ export async function signProposal(
   let signedPackage: Pick<
     ProposalForFulfilment,
     'tier_slug' | 'addons' | 'total_charge_zar' | 'signature_name'
-  > & Partial<Pick<ProposalForFulfilment, 'kind' | 'effective_from' | 'previous_monthly_zar'>> = {
+  > & Partial<Pick<ProposalForFulfilment, 'kind' | 'effective_from' | 'previous_monthly_zar' | 'options'>> = {
     tier_slug: input.tierSlug,
     addons: input.addons,
     total_charge_zar: input.expectedTotalZAR ?? null,
@@ -94,7 +94,7 @@ export async function signProposal(
   try {
     const { data } = await admin
       .from('proposals')
-      .select('tier_slug, addons, total_charge_zar, signature_name, kind, effective_from, previous_monthly_zar')
+      .select('tier_slug, addons, total_charge_zar, signature_name, kind, effective_from, previous_monthly_zar, options')
       .eq('id', proposal.id)
       .maybeSingle();
     if (data) signedPackage = data;

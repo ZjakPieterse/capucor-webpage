@@ -100,7 +100,7 @@ describe('each part changes its own words and nothing else', () => {
       fees: none,
       schedule: { gone: ['Customer invoicing from Xero: yo'], added: ["Customer invoicing from Xero, if"] },
       exclusions: none,
-      ours: { gone: ['Match the payments you receive t'], added: ["Agree with you whether you'll se"] },
+      ours: { gone: ['Match the payments you receive t'], added: [] },
       yours: { gone: ['Create and send your invoices in'], added: ["Tell us if you'd like to send yo"] },
     });
   });
