@@ -6,7 +6,8 @@ import { cn, formatZARNumber } from '@/lib/utils';
 
 interface AnimatedPriceProps {
   amount: number;
-  size?: 'lg' | 'base';
+  /** `xl` is the one fee a page is about. */
+  size?: 'xl' | 'lg' | 'base';
   className?: string;
   duration?: number;
   /** Count up from this figure on first show (the packages arriving, build-a-plan E4). */
@@ -64,13 +65,13 @@ export function AnimatedPrice({
     };
   }, [amount, duration, reduceMotion]);
 
-  if (size === 'lg') {
+  if (size !== 'base') {
     return (
       <span className={cn('inline-flex items-baseline font-sans text-foreground tracking-tight', className)}>
-        <span className="text-xl font-semibold text-muted-foreground mr-1 select-none">R</span>
+        <span className={cn('font-semibold text-muted-foreground mr-1 select-none', size === 'xl' ? 'text-xl sm:text-2xl' : 'text-xl')}>R</span>
         <span
           ref={ref}
-          className="text-[2.5rem] font-bold tracking-[-0.03em] tabular-nums leading-none"
+          className={cn('text-[2.5rem] font-bold tracking-[-0.03em] tabular-nums leading-none', size === 'xl' && 'sm:text-[3.125rem]')}
         >
           {formatZARNumber(first)}
         </span>

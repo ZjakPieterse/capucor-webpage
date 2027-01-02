@@ -1,24 +1,21 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { ArrowRight } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { formatZAR } from '@/lib/utils';
 import { glideToY } from '@/lib/pageScroll';
-import { checkGroups, feeLineName } from '@/lib/packagePlain';
 import type { CalculatorState } from '@/lib/calculatorPackage';
+import type { PackageBands } from '@/lib/packagePlain';
 import type { PackageLineSlug } from '@/lib/packagePricing';
 import { BUILDER_COPY, CHECK_COPY } from '@/config/packageBuilderCopy';
 import type { Testimonial } from '@/types';
 import { ProposalForm, type Contact, type PackageRequest, type ProposalDelivery } from '../ProposalForm';
 import { TestimonialSpotlight } from '../TestimonialSpotlight';
-import { Fold, PlainList } from './Fold';
-import { PriceFigure } from './PriceFigure';
+import { PackageOverview } from './PackageOverview';
+import { StepActions } from './StepActions';
 
-/** Page 4: what they get, in plain words, and then their details (Zjak, 2026-12-31). */
+/** Page 4: the whole package on paper, and then where to send the proposal. */
 export function CheckStep({
   state,
-  employees,
+  bands,
   total,
   lines,
   request,
@@ -29,8 +26,7 @@ export function CheckStep({
   onBack,
 }: {
   state: CalculatorState;
-  /** "10 employees" */
-  employees: string;
+  bands: PackageBands;
   total: number;
   lines: { slug: PackageLineSlug; price: number }[];
   request: PackageRequest;
@@ -44,7 +40,6 @@ export function CheckStep({
 }) {
   const [formOpen, setFormOpen] = useState(false);
   const form = useRef<HTMLDivElement>(null);
-  const full = state.plan === 'accounting';
 
   useEffect(() => {
     if (!formOpen || !form.current) return;
@@ -53,84 +48,26 @@ export function CheckStep({
     glideToY(window.scrollY + form.current.getBoundingClientRect().top - 88);
   }, [formOpen]);
 
-  const notes = [
-    { title: full ? CHECK_COPY.catchUp.books : CHECK_COPY.catchUp.payroll, body: CHECK_COPY.catchUp.body },
-    ...(full ? [CHECK_COPY.switching] : []),
-    CHECK_COPY.sars,
-  ];
-
   return (
-    <div className="mx-auto max-w-2xl">
-      <div className="space-y-3.5">
-        {checkGroups(state, employees).map((group) => (
-          <section key={group.title} className="calc-card p-4 sm:p-5">
-            <h2 className="mb-4 text-lg font-semibold">{group.title}</h2>
-            <PlainList items={group.items} />
-          </section>
-        ))}
-      </div>
-
-      <div className="calc-total">
-        <div>
-          <p className="text-sm text-foreground/80">{BUILDER_COPY.fee}</p>
-          <div className="my-1">
-            <PriceFigure amount={total} />
-          </div>
-          <p className="text-sm text-foreground/80">{CHECK_COPY.noPayment}</p>
-        </div>
-        <div className="grid shrink-0 gap-2.5 sm:w-60">
-          {!formOpen && (
-            <Button size="lg" onClick={() => setFormOpen(true)} className="gradient-cta gap-2">
-              <span className="relative z-[2] inline-flex items-center gap-2">
-                {BUILDER_COPY.confirm} <ArrowRight aria-hidden />
-              </span>
-            </Button>
-          )}
-          <Button variant="outline" size="lg" onClick={onBack}>
-            {BUILDER_COPY.changeSomething}
-          </Button>
-        </div>
-      </div>
-
-      <div className="px-4 sm:px-5">
-        <Fold title={CHECK_COPY.breakdown}>
-          <dl className="calc-fee-lines">
-            {lines.map((line) => (
-              <div key={line.slug}>
-                <dt>{feeLineName(line.slug, state, employees)}</dt>
-                <dd>{formatZAR(line.price)}</dd>
-              </div>
-            ))}
-            <div className="is-total">
-              <dt>{CHECK_COPY.total}</dt>
-              <dd>{formatZAR(total)}</dd>
-            </div>
-          </dl>
-        </Fold>
-        <div className="space-y-3 border-t border-border pt-5 text-[0.9375rem] leading-relaxed text-muted-foreground">
-          {notes.map((note) => (
-            <p key={note.title}>
-              <strong className="font-semibold text-foreground">{note.title}</strong> {note.body}
-            </p>
-          ))}
-        </div>
-      </div>
-
+    <>
+      <PackageOverview state={state} bands={bands} total={total} lines={lines} />
+      {!formOpen && <p className="mt-6 text-center text-sm text-muted-foreground">{CHECK_COPY.next}</p>}
+      <StepActions
+        back={BUILDER_COPY.changePackage}
+        onBack={onBack}
+        next={formOpen ? undefined : BUILDER_COPY.confirm}
+        onNext={() => setFormOpen(true)}
+      />
       {formOpen && (
-        <div ref={form} className="mt-10">
-          <ProposalForm
-            request={request}
-            contact={contact}
-            onContact={onContact}
-            onSent={onSent}
-          />
+        <div ref={form} className="calc-panel is-roomy mx-auto mt-6 max-w-2xl">
+          <ProposalForm request={request} contact={contact} onContact={onContact} onSent={onSent} />
         </div>
       )}
       {testimonial && (
-        <div className="mt-10">
+        <div className="mx-auto mt-10 max-w-2xl">
           <TestimonialSpotlight testimonial={testimonial} />
         </div>
       )}
-    </div>
+    </>
   );
 }

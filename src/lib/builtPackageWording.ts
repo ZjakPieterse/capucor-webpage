@@ -19,7 +19,12 @@ import {
   type Processing,
   type ReviewFrequency,
 } from '../config/packageParts.ts';
-import { ALWAYS_OUT_OF_SCOPE, SERVICE_OUT_OF_SCOPE, TRANSACTION_MEANS } from '../config/serviceScope.ts';
+import {
+  ALWAYS_OUT_OF_SCOPE,
+  PLAN_REVIEW_ALLOWANCE_NOTE,
+  SERVICE_OUT_OF_SCOPE,
+  TRANSACTION_MEANS,
+} from '../config/serviceScope.ts';
 import { CORE_SERVICES, PAYROLL_ONLY_TIER, PRICING_ADDONS } from '../config/tiers.ts';
 import {
   ACCURATE_INFORMATION,
@@ -282,10 +287,6 @@ function allowances(built: BuiltChoices, bands: BandLabels): BuiltAllowance[] {
       : []),
   ];
 }
-
-/** Under the allowances, on every proposal sent with terms 2027.1. */
-export const PLAN_REVIEW_ALLOWANCE_NOTE =
-  'We check these at your plan review against your average over the last 3 to 12 months. Your fee can go down as well as up, and we agree any change with you before it applies.';
 
 function duties(built: BuiltChoices): { ours: string[]; yours: string[] } {
   const a = built.accounting;

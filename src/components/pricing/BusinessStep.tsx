@@ -1,20 +1,24 @@
 'use client';
 
-import { useRef, useState } from 'react';
-import { ArrowRight } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { BUSINESS_FIELD_COPY, PLAN_CHOICE_COPY } from '@/config/calculatorCopy';
+import { useRef, useState, type ReactNode } from 'react';
+import { BUSINESS_FIELD_COPY } from '@/config/calculatorCopy';
 import { BUILDER_COPY } from '@/config/packageBuilderCopy';
 import { hasPayroll, missingAnswers, type BusinessField, type CalculatorState } from '@/lib/calculatorPackage';
 import type { Bracket } from '@/types';
 import { BandSelect } from './builder/BandSelect';
-import { YesNo } from './builder/ChoiceTiles';
+import { Segmented } from './builder/Choices';
+import { StepActions } from './builder/StepActions';
 
 const BANDS = {
   revenue: { slug: 'accounting', key: 'revenueOrdinal' },
   transactions: { slug: 'bookkeeping', key: 'transactionsOrdinal' },
   employees: { slug: 'payroll', key: 'employeesOrdinal' },
 } as const;
+
+const YES_NO = [
+  { value: true, label: 'Yes' },
+  { value: false, label: 'No' },
+];
 
 /** Page 2: the questions the price needs, and nothing else. Payroll only asks the headcount alone. */
 export function BusinessStep({
@@ -43,50 +47,63 @@ export function BusinessStep({
     first?.focus();
   }
 
-  const band = (field: keyof typeof BANDS) => {
-    const { slug, key } = BANDS[field];
+  /** The label left, its control right, and what is missing below. */
+  const field = (
+    name: BusinessField,
+    control: (props: {
+      error: boolean;
+      'aria-labelledby': string;
+      'aria-describedby'?: string;
+    }) => ReactNode,
+  ) => {
+    const error = bad(name);
     return (
-      <div>
-        <span id={`${field}-label`} className="mb-2 block font-medium">
-          {BUSINESS_FIELD_COPY[field]}
+      <div key={name} className="calc-field">
+        <span id={`${name}-label`} className="font-medium leading-snug">
+          {BUSINESS_FIELD_COPY[name]}
         </span>
-        <BandSelect
-          slug={slug}
-          brackets={brackets}
-          value={state[key]}
-          error={bad(field)}
-          onChange={(ordinal) => onChange({ [key]: ordinal })}
-          data-field={field}
-          aria-labelledby={`${field}-label`}
-          aria-describedby={bad(field) ? `${field}-error` : undefined}
-        />
-        {bad(field) && (
-          <p id={`${field}-error`} className="mt-1.5 text-sm text-destructive">
-            {BUSINESS_FIELD_COPY.chooseOne}
-          </p>
-        )}
+        <div>
+          {control({
+            error,
+            'aria-labelledby': `${name}-label`,
+            'aria-describedby': error ? `${name}-error` : undefined,
+          })}
+          {error && (
+            <p id={`${name}-error`} className="mt-1.5 text-sm text-destructive">
+              {name === 'vat' || name === 'payroll' ? BUSINESS_FIELD_COPY.chooseYesNo : BUSINESS_FIELD_COPY.chooseOne}
+            </p>
+          )}
+        </div>
       </div>
     );
   };
-  const yesNo = (field: 'vat' | 'payroll') => (
-    <YesNo
-      id={field}
-      question={BUSINESS_FIELD_COPY[field]}
-      value={state[field]}
-      error={bad(field) ? BUSINESS_FIELD_COPY.chooseYesNo : undefined}
-      onChoose={(answer) => onChange({ [field]: answer })}
-    />
-  );
+  const band = (name: keyof typeof BANDS) => {
+    const { slug, key } = BANDS[name];
+    return field(name, (props) => (
+      <BandSelect
+        {...props}
+        slug={slug}
+        brackets={brackets}
+        value={state[key]}
+        onChange={(ordinal) => onChange({ [key]: ordinal })}
+        data-field={name}
+      />
+    ));
+  };
+  const yesNo = (name: 'vat' | 'payroll') =>
+    field(name, (props) => (
+      <Segmented
+        {...props}
+        options={YES_NO}
+        value={state[name]}
+        onChoose={(answer) => onChange({ [name]: answer })}
+        field={name}
+      />
+    ));
 
   return (
-    <div ref={root} className="mx-auto max-w-2xl">
-      <p className="calc-recap">
-        <span>{PLAN_CHOICE_COPY.plans[state.plan ?? 'accounting'].title}</span>
-        <button type="button" onClick={onBack} className="calc-link">
-          {BUILDER_COPY.change}
-        </button>
-      </p>
-      <div className="mt-6 space-y-7">
+    <div ref={root}>
+      <div className="calc-panel">
         {state.plan === 'accounting' && (
           <>
             {band('revenue')}
@@ -97,11 +114,7 @@ export function BusinessStep({
         )}
         {hasPayroll(state) && band('employees')}
       </div>
-      <Button size="lg" onClick={next} className="gradient-cta mt-8 w-full gap-2">
-        <span className="relative z-[2] inline-flex items-center gap-2">
-          {BUILDER_COPY.seePrice} <ArrowRight aria-hidden />
-        </span>
-      </Button>
+      <StepActions back={BUILDER_COPY.back} onBack={onBack} next={BUILDER_COPY.seePrice} onNext={next} />
     </div>
   );
 }

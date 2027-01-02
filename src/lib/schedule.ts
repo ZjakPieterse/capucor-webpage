@@ -15,11 +15,11 @@ import {
 import { PAYROLL } from '@/config/servicePages';
 import { formatBandLabel, notVatRegistered } from '@/lib/pricing';
 import { EARLIER_TERMS_VERSION, termsEdition } from '@/config/proposalTerms';
-import { PLAN_REVIEW_ALLOWANCE_NOTE } from '@/lib/builtPackageWording';
 import {
   ALLOWANCE_CHANGE_NOTE,
   FAIR_USAGE,
   ALWAYS_OUT_OF_SCOPE,
+  PLAN_REVIEW_ALLOWANCE_NOTE,
   SERVICE_OUT_OF_SCOPE,
   type ServiceFairUsage,
 } from '@/config/serviceScope';

@@ -2,7 +2,7 @@ import { Check, X } from 'lucide-react';
 import { ProposalLogo } from '@/components/proposal/ProposalLogo';
 import type { AllowanceRow } from '@/lib/proposalContent';
 import type { TermsBlock } from '@/config/proposalTerms';
-import { cn } from '@/lib/utils';
+import { cn, formatZAR } from '@/lib/utils';
 
 // Building blocks for the proposal document: plain components with no state,
 // rendered inside the choose-and-sign page (ProposalSteps) and nowhere
@@ -35,7 +35,7 @@ export function DocSection({
 }
 
 /** A sub-heading inside a section ("What's included"). */
-function SubLabel({ children, className }: { children: React.ReactNode; className?: string }) {
+export function SubLabel({ children, className }: { children: React.ReactNode; className?: string }) {
   return <p className={cn('mb-3 text-[13.5px] font-semibold text-foreground', className)}>{children}</p>;
 }
 
@@ -199,6 +199,40 @@ export function ScheduleOfServices({
         updated proposal.
       </p>
     </>
+  );
+}
+
+/** What each service costs, on dotted lines. Shared with the calculator's overview. */
+export function FeeLines({ lines }: { lines: { slug: string; name: string; label?: string | null; price: number }[] }) {
+  return (
+    <ul>
+      {lines.map((item) => (
+        <li key={item.slug} className="flex items-baseline gap-2 py-2 text-[15px]">
+          <span className="min-w-0">
+            {item.name}
+            {item.label ? <span className="text-muted-foreground"> · {item.label}</span> : null}
+          </span>
+          <span aria-hidden className="min-w-4 flex-1 -translate-y-1 border-b border-dotted border-slate-300" />
+          <span className="whitespace-nowrap font-medium tabular-nums">{formatZAR(item.price)}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+export function FeeTotal({ amount }: { amount: number }) {
+  return (
+    <div className="doc-total">
+      <div className="min-w-0">
+        <p className="font-semibold text-foreground">Total monthly charge</p>
+        <p className="mt-0.5 text-[12.5px] text-muted-foreground">
+          Billed monthly in advance · cancel any time with 30 days&apos; notice
+        </p>
+      </div>
+      <span className="whitespace-nowrap text-[26px] font-bold tracking-tight text-[#00175f] tabular-nums sm:text-[30px]">
+        {formatZAR(amount)}
+      </span>
+    </div>
   );
 }
 

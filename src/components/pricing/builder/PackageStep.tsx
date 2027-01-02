@@ -1,403 +1,230 @@
 'use client';
 
-import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { ArrowRight, Check, ChevronDown, Minus, Plus } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { useId, useState, type ReactNode } from 'react';
+import { ChevronDown } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { glideToY } from '@/lib/pageScroll';
-import { hasPayroll, mayReviewYearly, type CalculatorState } from '@/lib/calculatorPackage';
-import { includedItems, type IconName, type ServiceCard } from '@/lib/packagePlain';
-import { PRIORITY_SUPPORT_FOR_NEW_CLIENTS } from '@/config/packageParts';
-import {
-  BOOKS_COPY,
-  BUILDER_COPY,
-  PACKAGE_COPY,
-  PAYROLL_COPY,
-  PULSE_COPY,
-  REVIEW_COPY,
-  SUPPLIERS_COPY,
-  SUPPORT_COPY,
-} from '@/config/packageBuilderCopy';
-import type { Bracket } from '@/types';
-import { BandSelect, bandLabel } from './BandSelect';
-import { CalcIcon, ICONS } from './CalcIcon';
-import { ChoiceTiles, SwitchTile } from './ChoiceTiles';
-import { Fold, PlainList } from './Fold';
+import { mayReviewYearly, type CalculatorState } from '@/lib/calculatorPackage';
+import { serviceGroups, type PackageBands } from '@/lib/packagePlain';
+import { PRIORITY_SUPPORT_FOR_NEW_CLIENTS, type ReviewFrequency } from '@/config/packageParts';
+import { BUILDER_COPY, PACKAGE_COPY, QUESTION_COPY } from '@/config/packageBuilderCopy';
+import { OptionSelect } from './BandSelect';
+import { Segmented, Switch } from './Choices';
 import { PriceFigure } from './PriceFigure';
+import { StepActions } from './StepActions';
 
 const MAX_PERSONAL_TAX = 10;
+const TAX_OPTIONS = Array.from({ length: MAX_PERSONAL_TAX + 1 }, (_, n) => ({
+  value: String(n),
+  label: n === 0 ? QUESTION_COPY.tax.none : `${n} ${n === 1 ? 'person' : 'people'}`,
+}));
 
-const list = (parts: string[]) =>
-  parts.length > 1 ? `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}` : (parts[0] ?? '');
-const only = <T,>(items: (T | false)[]): T[] => items.filter((x): x is T => x !== false);
-
-interface Invite {
-  icon: IconName;
-  benefit: string;
-  name: string;
-  /** Which question of the card it opens at. */
-  question: number;
-}
-interface Card {
-  id: ServiceCard;
-  icon: IconName;
+/**
+ * One question: the answer beside it, and what it means behind "Read more",
+ * which stays open while the answer changes. `wide` answers go below the
+ * question on a phone.
+ */
+function Question({
+  title,
+  more,
+  note,
+  wide = false,
+  children,
+}: {
   title: string;
-  now: string;
-  /** Nothing to add to this service: the card offers a look inside instead. */
-  extras: Invite[] | null;
-  questions: ReactNode;
-}
-/** The one open card. A question number means it was opened from an invitation. */
-interface Open {
-  id: ServiceCard;
-  question: number | null;
-  showIncluded: boolean;
-}
-
-/** A question inside a card. It takes focus when its invitation is tapped. */
-function Question({ title, intro, titleId, children }: { title: string; intro?: string; titleId?: string; children: ReactNode }) {
+  more: readonly string[];
+  /** Why the answer can't be given now. */
+  note?: string;
+  wide?: boolean;
+  children: (ids: { title: string; note?: string }) => ReactNode;
+}) {
+  const id = useId();
+  const [open, setOpen] = useState(false);
   return (
-    <div tabIndex={-1} data-question className="calc-question">
-      <h3 id={titleId} className="text-h4 font-semibold">
+    <div className={cn('calc-question', wide && 'is-wide', note && 'is-locked')}>
+      <h2 id={`${id}-title`} className="calc-question-title">
         {title}
-      </h3>
-      {intro && <p className="mt-1 text-[0.9375rem] leading-relaxed text-muted-foreground">{intro}</p>}
-      {children}
+      </h2>
+      <div className="calc-question-answer">{children({ title: `${id}-title`, note: note && `${id}-note` })}</div>
+      <div className="calc-question-help">
+        {note && <span id={`${id}-note`}>{note}</span>}
+        <button
+          type="button"
+          id={`${id}-more`}
+          aria-labelledby={`${id}-more ${id}-title`}
+          aria-expanded={open}
+          aria-controls={`${id}-text`}
+          onClick={() => setOpen((v) => !v)}
+          className="calc-more"
+        >
+          {open ? BUILDER_COPY.showLess : BUILDER_COPY.readMore}
+          <ChevronDown aria-hidden className="calc-chevron h-3.5 w-3.5" />
+        </button>
+      </div>
+      <div id={`${id}-text`} hidden={!open} className="calc-question-text">
+        {more.map((line) => (
+          <p key={line}>{line}</p>
+        ))}
+      </div>
     </div>
   );
 }
 
-/** Page 3: the full price, and one card per service with its choices inside (Zjak, 2026-12-31). */
+/** Page 3: the fee, and one question for each choice that changes it. */
 export function PackageStep({
   state,
-  brackets,
+  bands,
   total,
   onChange,
   onBack,
   onNext,
 }: {
   state: CalculatorState;
-  brackets: Bracket[];
+  bands: PackageBands;
   total: number;
   onChange: (change: Partial<CalculatorState>) => void;
   onBack: () => void;
   onNext: () => void;
 }) {
-  const root = useRef<HTMLDivElement>(null);
-  const [open, setOpen] = useState<Open | null>(null);
-
+  // Read out before the new fee when one answer changes what another can be.
+  const [note, setNote] = useState('');
+  const change = (part: Partial<CalculatorState>, say = '') => {
+    setNote(say);
+    onChange(part);
+  };
   const full = state.plan === 'accounting';
-  const pays = hasPayroll(state);
-  const staff = bandLabel(brackets, 'payroll', state.employeesOrdinal);
   const daily = state.processing === 'daily';
-
-  // Opening a card closes the one above it, so the page is put right once the
-  // new layout is there.
-  useEffect(() => {
-    if (!open || !root.current) return;
-    const card = root.current.querySelector<HTMLElement>(`[data-card="${open.id}"]`);
-    if (!card) return;
-    const bar = root.current.querySelector<HTMLElement>('.calc-price')!;
-    const phone = window.matchMedia('(max-width: 1023px)').matches;
-    // The site header (64 px), and on a phone the price under it.
-    const clear = 64 + (phone ? bar.offsetHeight : 0) + 16;
-    const toTop = (el: HTMLElement) => glideToY(window.scrollY + el.getBoundingClientRect().top - clear);
-    if (open.question === null) {
-      const { top } = card.getBoundingClientRect();
-      if (top < clear || top > window.innerHeight / 2) toTop(card);
-      return;
-    }
-    const question = card.querySelectorAll<HTMLElement>('[data-question]')[open.question];
-    question?.focus({ preventScroll: true });
-    toTop(open.question === 0 || !question ? card : question);
-  }, [open]);
-
-  const review = only<'yearly' | 'quarterly' | 'monthly'>([mayReviewYearly(state) && 'yearly', 'quarterly', 'monthly']);
-  const reviewIcons = { yearly: 'flag', quarterly: 'compass', monthly: 'trend' } as const;
-  const reviewed = { yearly: 'once a year', quarterly: 'every three months', monthly: 'every month' }[state.review];
-  const people = state.personalTaxPeople;
-
-  const cards: Card[] = only<Card>([
-    full && {
-      id: 'accounting',
-      icon: 'calculator',
-      title: 'Accounting and tax',
-      now: `Your tax and yearly statements, a business review ${reviewed}, and Xero included`,
-      extras: only<Invite>([state.review !== 'monthly' && { icon: 'trend', ...REVIEW_COPY.invite, question: 0 }]),
-      questions: (
-        <Question title={REVIEW_COPY.title} intro={REVIEW_COPY.intro}>
-          <ChoiceTiles
-            label={REVIEW_COPY.title}
-            value={state.review}
-            onChoose={(value) => onChange({ review: value })}
-            tiles={review.map((value) => ({ value, icon: reviewIcons[value], ...REVIEW_COPY.options[value] }))}
-          />
-        </Question>
-      ),
-    },
-    full && {
-      id: 'bookkeeping',
-      icon: 'books',
-      title: 'Bookkeeping',
-      now: `Your books updated every ${daily ? 'working day' : 'month'}${[
-        list(
-          only<string>([
-            state.supplierBills && 'supplier bills',
-            state.kpiPulse && 'a weekly KPI pulse',
-          ]),
-        ),
-      ]
-        .filter(Boolean)
-        .map((x) => `, with ${x}`)
-        .join('')}`,
-      extras: only<Invite>([
-        !daily && { icon: 'sun', ...BOOKS_COPY.invite, question: 0 },
-        daily && !state.kpiPulse && { icon: 'pulse', ...PULSE_COPY.invite, question: 0 },
-        !state.supplierBills && { icon: 'bill', ...SUPPLIERS_COPY.invite, question: 1 },
-      ]),
-      questions: (
-        <>
-          <Question title={BOOKS_COPY.title} intro={BOOKS_COPY.intro}>
-            <ChoiceTiles
-              label={BOOKS_COPY.title}
-              value={state.processing}
-              onChoose={(value) => onChange({ processing: value })}
-              tiles={[
-                { value: 'monthly', icon: 'calendar', ...BOOKS_COPY.options.monthly },
-                { value: 'daily', icon: 'sun', ...BOOKS_COPY.options.daily },
-              ]}
-            />
-            <div className="calc-nested">
-              <SwitchTile
-                title={PULSE_COPY.title}
-                body={daily ? PULSE_COPY.body : PULSE_COPY.locked}
-                icon="pulse"
-                on={state.kpiPulse}
-                locked={!daily}
-                onChange={(kpiPulse) => onChange({ kpiPulse })}
-              />
-            </div>
-          </Question>
-          <Question title={SUPPLIERS_COPY.question}>
-            <div className="mt-3.5">
-              <SwitchTile
-                title={SUPPLIERS_COPY.title}
-                body={SUPPLIERS_COPY.body}
-                icon="bill"
-                on={state.supplierBills}
-                onChange={(supplierBills) => onChange({ supplierBills })}
-              />
-            </div>
-          </Question>
-        </>
-      ),
-    },
-    {
-      id: 'payroll',
-      icon: 'people',
-      title: 'Payroll',
-      now: pays ? `Payslips for ${staff}, however often you pay them` : PACKAGE_COPY.noPayroll,
-      extras: pays ? null : [{ icon: 'people', ...PAYROLL_COPY.invite, question: 0 }],
-      questions: (
-        <Question
-          title={PAYROLL_COPY.question}
-          titleId="payroll-question"
-          intro={pays ? PAYROLL_COPY.body : PAYROLL_COPY.add}
-        >
-          <div className="mt-3.5">
-            <BandSelect
-              slug="payroll"
-              brackets={brackets}
-              value={pays ? state.employeesOrdinal : undefined}
-              none={full ? PAYROLL_COPY.none : undefined}
-              aria-labelledby="payroll-question"
-              onChange={(employeesOrdinal) =>
-                onChange(full ? { employeesOrdinal, payroll: employeesOrdinal !== undefined } : { employeesOrdinal })
-              }
-            />
-          </div>
-        </Question>
-      ),
-    },
-    {
-      id: 'support',
-      icon: 'help',
-      title: 'Help when you need it',
-      now: list(
-        only<string>([
-          state.prioritySupport ? 'Email support' : 'Email answers within 2 business days',
-          state.prioritySupport && 'same-day replies on WhatsApp',
-          people > 0 && `${people} personal tax ${people === 1 ? 'return' : 'returns'}`,
-        ]),
-      ),
-      extras: only<Invite>([
-        PRIORITY_SUPPORT_FOR_NEW_CLIENTS &&
-          !state.prioritySupport && { icon: 'chat', ...SUPPORT_COPY.priority.invite, question: 0 },
-        (state.prioritySupport || !PRIORITY_SUPPORT_FOR_NEW_CLIENTS) &&
-          people === 0 && {
-            icon: 'person',
-            ...SUPPORT_COPY.tax.invite,
-            question: PRIORITY_SUPPORT_FOR_NEW_CLIENTS ? 1 : 0,
-          },
-      ]),
-      questions: (
-        <>
-          {PRIORITY_SUPPORT_FOR_NEW_CLIENTS && (
-            <Question title={SUPPORT_COPY.priority.question} intro={SUPPORT_COPY.priority.intro}>
-              <div className="mt-3.5">
-                <SwitchTile
-                  title={SUPPORT_COPY.priority.title}
-                  body={SUPPORT_COPY.priority.body}
-                  icon="chat"
-                  on={state.prioritySupport}
-                  onChange={(prioritySupport) => onChange({ prioritySupport })}
-                />
-              </div>
-            </Question>
-          )}
-          <Question
-            title={SUPPORT_COPY.tax.question}
-            intro={full ? `${SUPPORT_COPY.tax.body} ${SUPPORT_COPY.tax.own}` : SUPPORT_COPY.tax.body}
-          >
-            <div className="mt-3.5 flex items-center gap-2.5">
-              <Button
-                variant="outline"
-                size="icon-lg"
-                aria-label="One person fewer"
-                aria-disabled={people === 0 || undefined}
-                onClick={() => onChange({ personalTaxPeople: Math.max(0, people - 1) })}
-              >
-                <Minus aria-hidden />
-              </Button>
-              <output className="min-w-28 text-center font-medium">
-                {people === 0 ? 'None' : `${people} ${people === 1 ? 'person' : 'people'}`}
-              </output>
-              <Button
-                variant="outline"
-                size="icon-lg"
-                aria-label="One person more"
-                aria-disabled={people === MAX_PERSONAL_TAX || undefined}
-                onClick={() => onChange({ personalTaxPeople: Math.min(MAX_PERSONAL_TAX, people + 1) })}
-              >
-                <Plus aria-hidden />
-              </Button>
-            </div>
-          </Question>
-        </>
-      ),
-    },
-  ]);
-
-  const answers = only<string>([
-    full && bandLabel(brackets, 'accounting', state.revenueOrdinal),
-    full && bandLabel(brackets, 'bookkeeping', state.transactionsOrdinal),
-    full && (state.vat ? 'VAT registered' : 'Not VAT registered'),
-    pays && staff,
-  ]);
+  const q = QUESTION_COPY;
+  const reviews: ReviewFrequency[] = mayReviewYearly(state) ? ['yearly', 'quarterly', 'monthly'] : ['quarterly', 'monthly'];
+  const taxTitle = q.tax.title[full ? 'accounting' : 'payroll'];
 
   return (
-    <div ref={root}>
-      <p className="calc-recap">
-        <span>{answers.join(' · ')}</span>
-        <button type="button" onClick={onBack} className="calc-link">
-          {BUILDER_COPY.changeAnswers}
-        </button>
+    <div>
+      <div className="calc-fee">
+        <PriceFigure amount={total} note={note} />
+      </div>
+      <p className="calc-fee-note">
+        {full && (
+          <>
+            {BUILDER_COPY.xero}
+            <span aria-hidden className="mx-2.5">
+              ·
+            </span>
+          </>
+        )}
+        {BUILDER_COPY.noVat}
       </p>
 
-      <div className="calc-columns">
-        <aside aria-label="Your price" className="calc-price">
-          <div>
-            <p className="text-sm text-foreground/80">{BUILDER_COPY.fee}</p>
-            <div aria-live="polite" aria-atomic className="calc-price-figure">
-              <PriceFigure amount={total} />
+      <div className="calc-panel">
+        {full && (
+          <>
+            <Question title={q.review.title} more={q.review.more(state.review)} wide>
+              {(ids) => (
+                <Segmented
+                  aria-labelledby={ids.title}
+                  options={reviews.map((value) => ({ value, label: q.review.options[value] }))}
+                  value={state.review}
+                  onChoose={(review) => change({ review })}
+                />
+              )}
+            </Question>
+            <Question title={q.books.title} more={q.books.more(daily, bands.transactions)} wide>
+              {(ids) => (
+                <Segmented
+                  aria-labelledby={ids.title}
+                  uneven
+                  options={[
+                    { value: 'monthly', label: q.books.options.monthly },
+                    { value: 'daily', label: q.books.options.daily },
+                  ]}
+                  value={state.processing}
+                  onChoose={(processing) => {
+                    if (processing === state.processing) return;
+                    change(
+                      { processing },
+                      processing === 'daily' ? q.pulse.available : state.kpiPulse ? q.pulse.removed : '',
+                    );
+                  }}
+                />
+              )}
+            </Question>
+            <Question title={q.pulse.title} more={q.pulse.more(daily)} note={daily ? undefined : q.pulse.locked}>
+              {(ids) => (
+                <Switch
+                  aria-labelledby={ids.title}
+                  aria-describedby={ids.note}
+                  on={state.kpiPulse}
+                  locked={!daily}
+                  onChange={(kpiPulse) => change({ kpiPulse })}
+                />
+              )}
+            </Question>
+            <Question title={q.bills.title} more={q.bills.more}>
+              {(ids) => (
+                <Switch
+                  aria-labelledby={ids.title}
+                  on={state.supplierBills}
+                  onChange={(supplierBills) => change({ supplierBills })}
+                />
+              )}
+            </Question>
+          </>
+        )}
+        {PRIORITY_SUPPORT_FOR_NEW_CLIENTS && (
+          <Question title={q.priority.title} more={q.priority.more}>
+            {(ids) => (
+              <Switch
+                aria-labelledby={ids.title}
+                on={state.prioritySupport}
+                onChange={(prioritySupport) => change({ prioritySupport })}
+              />
+            )}
+          </Question>
+        )}
+        <Question title={taxTitle} more={q.tax.more(full)}>
+          {(ids) => (
+            <div className="w-32 sm:w-40">
+              <OptionSelect
+                aria-labelledby={ids.title}
+                options={TAX_OPTIONS}
+                value={String(state.personalTaxPeople)}
+                onChange={(n) => change({ personalTaxPeople: Number(n) })}
+              />
             </div>
-            <p className="text-sm text-foreground/80">{BUILDER_COPY.noVat}</p>
-          </div>
-          <ul className="calc-price-list">
-            {cards
-              .filter((c) => c.id !== 'payroll' || pays)
-              .map((c) => (
-                <li key={c.id}>
-                  <Check aria-hidden className="mt-1 h-4 w-4 shrink-0" strokeWidth={2.5} />
-                  {c.title}
-                </li>
-              ))}
-          </ul>
-          <Button size="lg" onClick={onNext} className="gradient-cta calc-price-next gap-2">
-            <span className="relative z-[2] inline-flex items-center gap-2">
-              {BUILDER_COPY.next} <ArrowRight aria-hidden />
-            </span>
-          </Button>
-        </aside>
+          )}
+        </Question>
+      </div>
 
-        <div className="space-y-3.5">
-          {cards.map((card) => {
-            const isOpen = open?.id === card.id;
-            const show = (question: number, showIncluded = false) => setOpen({ id: card.id, question, showIncluded });
-            return (
-              <section key={card.id} data-card={card.id} className="calc-card">
-                <h2>
-                  <button
-                    type="button"
-                    aria-expanded={isOpen}
-                    aria-controls={`choices-${card.id}`}
-                    onClick={() => setOpen(isOpen ? null : { id: card.id, question: null, showIncluded: false })}
-                    className="calc-card-head"
-                  >
-                    <CalcIcon name={card.icon} />
-                    <span className="min-w-0 flex-1">
-                      <span className="block text-lg font-semibold leading-snug">{card.title}</span>
-                      <span className="mt-1 block text-[0.9375rem] leading-normal text-foreground/90">{card.now}</span>
-                    </span>
-                    <ChevronDown aria-hidden className="calc-chevron mt-2.5 h-5 w-5" />
-                  </button>
-                </h2>
-                {!isOpen && (
-                  <div className="grid gap-2 px-4 pb-4 sm:px-5 sm:pb-5">
-                    {card.extras === null ? (
-                      <button type="button" onClick={() => show(0, true)} className="calc-link calc-card-link">
-                        {PACKAGE_COPY.included}
-                      </button>
-                    ) : card.extras.length === 0 ? (
-                      <button type="button" onClick={() => show(0)} className="calc-link calc-card-link">
-                        {PACKAGE_COPY.changeChoices}
-                      </button>
-                    ) : (
-                      <>
-                        <p className="text-[0.8125rem] font-medium text-muted-foreground">{PACKAGE_COPY.extras}</p>
-                        {card.extras.map((x) => {
-                          const Icon = ICONS[x.icon];
-                          return (
-                            <button key={x.name} type="button" onClick={() => show(x.question)} className="calc-invite">
-                              <Icon aria-hidden className="h-5 w-5 shrink-0" strokeWidth={1.75} />
-                              <span className="min-w-0">
-                                <span className="block font-semibold leading-snug">{x.benefit}</span>
-                                <span className="calc-invite-name">{x.name}</span>
-                              </span>
-                            </button>
-                          );
-                        })}
-                      </>
-                    )}
-                  </div>
-                )}
-                <div id={`choices-${card.id}`} hidden={!isOpen} className={cn(isOpen && 'px-4 pb-2 sm:px-5')}>
-                  {isOpen && (
-                    <>
-                      {card.questions}
-                      <Fold title={PACKAGE_COPY.included} startOpen={open.showIncluded}>
-                        <PlainList items={includedItems(card.id, state)} />
-                        {card.id === 'accounting' && (
-                          <p className="mt-3.5 text-sm text-muted-foreground">{PACKAGE_COPY.sarsQuoted}</p>
-                        )}
-                      </Fold>
-                    </>
-                  )}
+      <Included state={state} bands={bands} />
+      <StepActions back={BUILDER_COPY.editBusiness} onBack={onBack} next={BUILDER_COPY.next} onNext={onNext} />
+    </div>
+  );
+}
+
+/** The same rows as the overview on the next page, by name and rhythm only. */
+function Included({ state, bands }: { state: CalculatorState; bands: PackageBands }) {
+  const id = useId();
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="mt-2">
+      <button type="button" aria-expanded={open} aria-controls={id} onClick={() => setOpen((v) => !v)} className="calc-more is-centred">
+        {PACKAGE_COPY.included}
+        <ChevronDown aria-hidden className="calc-chevron h-4 w-4" />
+      </button>
+      <div id={id} hidden={!open} className="calc-panel calc-included">
+        {serviceGroups(state, bands).map((group) => (
+          <section key={group.id}>
+            <h2>{group.title}</h2>
+            <dl>
+              {group.rows.map((row) => (
+                <div key={row.title}>
+                  <dt>{row.title}</dt>
+                  <dd>{row.when}</dd>
                 </div>
-              </section>
-            );
-          })}
-        </div>
+              ))}
+            </dl>
+          </section>
+        ))}
+        <p>{PACKAGE_COPY.includedNext}</p>
       </div>
     </div>
   );

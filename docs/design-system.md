@@ -207,23 +207,31 @@ never narrow the content inside it without narrowing the bar too.
 ### Repeated component treatments
 
 - When a visual element appears on some cards in a set, give it to **all** peers for rhythm;
-  vary only the icon and copy, keep the styling byte-identical. Example: the calculator's choice cards
-  (`components/pricing/builder/`) each carry the same `.svc-icon` lockup, differing
-  only in icon and name. No choice carries a "Recommended" badge (parked by the owner, 2026-12-31).
+  vary only the icon and copy, keep the styling byte-identical. No choice in the calculator carries a
+  "Recommended" badge (parked by the owner, 2026-12-31).
 - **A card with content is an `article`, never a `<button>` wrapping content** (design
   review D2, 2026-10-25): a `<button>` may hold phrasing content only, and its name hides
   everything inside it from screen readers. A selectable card keeps one real button whose
   `::after` covers the card.
-- **Calculator (`components/pricing/builder/PackageBuilder.tsx`, owner, 2026-12-31):** four pages:
-  what they need, one form about the business, the whole package with its full price, then a check
-  page and their details. Every page opens with a centred heading and the progress bar (`IntroHeading.tsx`); no step names. On the package page each service is one card; its optional extras are
-  inviting lines (the benefit in bold, the extra's name below) that open the choices in place. What
-  the pages say in plain words (`lib/packagePlain.ts`) must match the signed schedule
-  (`lib/builtPackageWording.ts`): change both together. Styles: the `calc-*` classes in `globals.css`.
-  Facts are dropdowns or yes/no, choices are cards or switches. ⛔ No price and no price difference
-  sits on a choice: only the total changes. The fee per service shows on the check page alone. The browser sends answers, never prices; `/api/proposals` prices and freezes them.
-  Dropdown lists render in a portal so they sit above the buttons and the next section. Priority
-  support is offered to new clients while `PRIORITY_SUPPORT_FOR_NEW_CLIENTS` (`packageParts.ts`) is on.
+- **Calculator (`components/pricing/builder/PackageBuilder.tsx`, owner, 2026-12-31; questions, 2027-01-02):**
+  four pages: what they need, their business, the fee, and the package on paper before their details.
+  Every page opens with a centred heading and the progress bar (`IntroHeading.tsx`), as wide as the
+  page's panel; no step names. One calm panel (`.calc-panel`) holds rows with hairlines between:
+  **the question left, its answer right**; answers of two or three words go below the question on a phone.
+  No category headings, cards or lines of text under an answer: what it means is behind that question's own
+  "Read more", which follows the selection. Yes/no facts start with neither chosen; extras are switches;
+  two or three options are segments (`Choices.tsx`: cyan outline, light tint, tick). An answer that can't
+  be given yet stays in place, muted, with its reason tied to the control (`aria-describedby`).
+  The fee stays under the site header while the answers change. ⛔ No price and no price difference sits on
+  a choice: the fee per service shows on the last page alone.
+- **The last page is the proposal's own paper** (`PackageOverview.tsx`): `.document-paper`, `DocSection`,
+  `FeeLines` and `FeeTotal` are shared with the proposal (`ProposalSections.tsx`), so change them for both.
+  The "What's included" list and this page read the same rows (`lib/packagePlain.ts`), which must match the
+  signed schedule (`lib/builtPackageWording.ts`): change both together. The browser sends answers, never
+  prices; `/api/proposals` prices and freezes them. Dropdown lists render in a portal so they sit above the
+  buttons. Priority support is offered to new clients while `PRIORITY_SUPPORT_FOR_NEW_CLIENTS`
+  (`packageParts.ts`) is on. The button into the fee reads "See my price"; links from the rest of the site
+  keep "See your price".
 
 ### Price display
 

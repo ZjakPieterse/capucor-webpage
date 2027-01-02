@@ -35,6 +35,10 @@ export interface ServiceFairUsage {
 export const ALLOWANCE_CHANGE_NOTE =
   "If your business grows beyond your band, we'll agree any change in fees with you at your review before it applies.";
 
+/** Under the allowances, on every proposal sent with terms 2027.1. */
+export const PLAN_REVIEW_ALLOWANCE_NOTE =
+  'We check these at your plan review against your average over the last 3 to 12 months. Your fee can go down as well as up, and we agree any change with you before it applies.';
+
 /** What counts as a transaction (decision 11, Zjak 2026-12-28; terms 2027.1). */
 export const TRANSACTION_MEANS =
   'A transaction is a line on your business bank or card statement, or a purchase you pay for in cash that never goes through the bank.';
