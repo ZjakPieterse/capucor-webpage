@@ -1,7 +1,8 @@
 // The wording of a package built from parts, word for word as Zjak approved it
 // on 29 December 2026 (new pricing model, Build 1), except the lines for pay
 // cycles that were not asked and the payroll allowance (Zjak's go, 2026-12-31),
-// and the lines for Xero and customer invoicing (2027-01-02, Zjak to approve).
+// for Xero and customer invoicing (2027-01-02, Zjak to approve), and for daily
+// books (asked for and released by Zjak, 2027-01-02).
 // builtWording() is run once,
 // when the proposal is sent, and its result is frozen in proposals.options
 // beside the choices and prices: the page, emails, PDF and retry job then read

@@ -82,7 +82,11 @@ function EditorForm({ field, state, brackets, onChange, onDone }: EditorProps & 
   const [changes, setChanges] = useState<Partial<CalculatorState>>({});
   const [tried, setTried] = useState(false);
   const draft = settle({ ...state, ...changes });
-  const change = (part: Partial<CalculatorState>) => setChanges((c) => ({ ...c, ...part }));
+  const change = (part: Partial<CalculatorState>) =>     setChanges((c) => {
+      const next = { ...c, ...part };
+      // Once monthly books have ruled the KPI pulse out, daily books don't bring it back.
+      return { ...next, kpiPulse: settle({ ...state, ...next }).kpiPulse };
+    });
 
   const missing = missingAnswers(draft);
   const request = buildPackage(draft);

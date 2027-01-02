@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import { glideToY } from '@/lib/pageScroll';
 import type { CalculatorState } from '@/lib/calculatorPackage';
 import type { PackageBands } from '@/lib/packagePlain';
@@ -44,6 +44,7 @@ export function CheckStep({
   onBack: () => void;
 }) {
   const form = useRef<HTMLDivElement>(null);
+  const [sending, setSending] = useState(false);
 
   function toForm() {
     if (!form.current) return;
@@ -54,22 +55,24 @@ export function CheckStep({
 
   return (
     <>
-      <PackageOverview
-        state={state}
-        bands={bands}
-        total={total}
-        lines={lines}
-        actions={
-          <>
-            <StepActions back={BUILDER_COPY.changePackage} onBack={onBack} next={BUILDER_COPY.confirm} onNext={toForm} />
-            <p className="mt-5 text-[13px] text-muted-foreground">{CHECK_COPY.next}</p>
-          </>
-        }
-      >
-        <Selections state={state} brackets={brackets} bands={bands} onChange={onChange} />
-      </PackageOverview>
+      <div inert={sending}>
+        <PackageOverview
+          state={state}
+          bands={bands}
+          total={total}
+          lines={lines}
+          actions={
+            <>
+              <StepActions back={BUILDER_COPY.changePackage} onBack={onBack} next={BUILDER_COPY.confirm} onNext={toForm} />
+              <p className="mt-5 text-[13px] text-muted-foreground">{CHECK_COPY.next}</p>
+            </>
+          }
+        >
+          <Selections state={state} brackets={brackets} bands={bands} onChange={onChange} />
+        </PackageOverview>
+      </div>
       <div ref={form} className="calc-panel is-roomy mx-auto mt-8 max-w-2xl">
-        <ProposalForm request={request} contact={contact} onContact={onContact} onSent={onSent} />
+        <ProposalForm request={request} contact={contact} onContact={onContact} onSending={setSending} onSent={onSent} />
       </div>
       {testimonial && (
         <div className="mx-auto mt-10 max-w-2xl">

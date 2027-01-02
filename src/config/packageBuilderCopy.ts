@@ -56,7 +56,7 @@ export const QUESTION_COPY = {
   priority: {
     title: 'Would you like priority support on WhatsApp?',
     info: [
-      'A dedicated WhatsApp channel to your team. Message us before 15:00 on a business day and we reply the same day, or from 15:00 and we reply by 12:00 the next business day.',
+      'A dedicated WhatsApp channel to your team. Message us before 15:00 on a business day and we reply the same day, or from 15:00 and we reply by 12:00 the next business day. A reply is the answer, or when you can expect it.',
       'Without it, you email us and we reply within 2 business days.',
     ],
   },

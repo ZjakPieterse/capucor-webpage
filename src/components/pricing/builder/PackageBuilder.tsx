@@ -42,8 +42,9 @@ export function PackageBuilder({ brackets, testimonial = null }: { brackets: Bra
   const { place, open, swap } = useScreenHistory('plan');
   const [state, setState] = useState<CalculatorState>(EMPTY_STATE);
   const [contact, setContact] = useState<Contact>(NO_CONTACT);
-  // Kept until an answer changes, so Back and Forward can't send the same proposal twice.
-  const [sent, setSent] = useState<ProposalDelivery | null>(null);
+  // Kept until an answer changes, so Back and Forward can't send the same proposal twice. `of` is the
+  // package that went: one that lands after the answers changed is never shown as the one on screen.
+  const [sent, setSent] = useState<{ delivery: ProposalDelivery; of: string } | null>(null);
   const change = (part: Partial<CalculatorState>) => {
     setState((s) => settle({ ...s, ...part }));
     setSent(null);
@@ -60,7 +61,7 @@ export function PackageBuilder({ brackets, testimonial = null }: { brackets: Bra
   const screen: Screen =
     state.plan === null ? 'plan' : answered || place.screen === 'plan' ? place.screen : 'business';
   const index = SCREENS.indexOf(screen);
-  const done = screen === 'check' ? sent : null;
+  const done = screen === 'check' && sent?.of === JSON.stringify(request) ? sent.delivery : null;
   const { width, ...top } = PAGES[screen];
   if (screen === 'business' && state.plan === 'payroll') top.intro = INTRO_COPY.business.payrollIntro;
   const bands: PackageBands = {
@@ -148,7 +149,7 @@ export function PackageBuilder({ brackets, testimonial = null }: { brackets: Bra
             contact={contact}
             onContact={setContact}
             onSent={(delivery) => {
-              setSent(delivery);
+              setSent({ delivery, of: JSON.stringify(request) });
               jumpToTop();
             }}
             testimonial={testimonial}
