@@ -35,7 +35,7 @@ export const BUSINESS_FIELD_COPY = {
   vat: 'Are you registered for VAT?',
   payroll: 'Should we do your payroll too?',
   employees: 'Active employees',
-  placeholder: 'Choose',
+  placeholder: 'Choose an option',
   chooseOne: 'Please choose one.',
   chooseYesNo: 'Please choose yes or no.',
 } as const;

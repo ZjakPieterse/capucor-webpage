@@ -145,7 +145,7 @@ export function payCycles(frequencies: readonly PayFrequency[]): string {
 const BOOKS_FEE: Record<Processing, string> = {
   monthly: 'Bookkeeping, updated every month',
   weekly: 'Bookkeeping, updated every week',
-  daily: 'Bookkeeping, updated every working day',
+  daily: 'Bookkeeping, updated daily',
 };
 const BOOKS_SCHEDULE: Record<Processing, string> = {
   monthly:
@@ -153,7 +153,7 @@ const BOOKS_SCHEDULE: Record<Processing, string> = {
   weekly:
     'Books updated every week: we process what has reached us each week, and reconcile in full after month-end',
   daily:
-    'Books updated every working day: we process what has reached us each working day, and reconcile in full after month-end',
+    'Books updated daily: on working days (Monday to Friday, not public holidays) we process the information already available in Xero or sent to us, and reconcile in full after month-end',
 };
 const REVIEW_NAME: Record<ReviewFrequency, string> = { yearly: 'Yearly', quarterly: 'Quarterly', monthly: 'Monthly' };
 const people = (n: number) => `${n} ${n === 1 ? 'person' : 'people'}`;

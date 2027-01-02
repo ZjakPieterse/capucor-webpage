@@ -1,4 +1,5 @@
-import { ArrowRight, BadgeCheck } from 'lucide-react';
+import { BadgeCheck, Calendar } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 import { SectionDivider } from '@/components/ui/SectionDivider';
 import { PRICING_TRUST_ITEMS } from '@/config/calculatorCopy';
 import { siteConfig } from '@/config/site';
@@ -27,12 +28,9 @@ export function BottomCTA() {
         <p className="text-sm text-muted-foreground mb-6">
           Book a call and we&rsquo;ll walk you through which services fit your business.
         </p>
-        <a
-          href={siteConfig.links.fitCall}
-          className="premium-button btn-quiet btn-outline-hover inline-flex items-center gap-2 rounded-lg border border-input bg-input/30 backdrop-blur-md h-11 px-5 text-sm font-medium transition-all"
-        >
-          Book a call <ArrowRight className="h-4 w-4" aria-hidden />
-        </a>
+        <Button variant="outline" size="lg" nativeButton={false} render={<a href={siteConfig.links.fitCall} />} className="gap-2">
+          <Calendar className="h-4 w-4" aria-hidden /> Book a call
+        </Button>
       </div>
     </section>
   );

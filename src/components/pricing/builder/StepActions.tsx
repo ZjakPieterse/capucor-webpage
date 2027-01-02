@@ -16,11 +16,11 @@ export function StepActions({
 }) {
   return (
     <div className="calc-actions">
-      <button type="button" onClick={onBack} className="calc-back">
-        <ArrowLeft aria-hidden className="h-4 w-4" /> {back}
-      </button>
+      <Button type="button" variant="outline" size="lg" onClick={onBack} className="gap-2 max-sm:w-full">
+        <ArrowLeft className="h-4 w-4" aria-hidden /> {back}
+      </Button>
       {next && (
-        <Button size="lg" onClick={onNext} className="gradient-cta gap-2 max-sm:w-full sm:min-w-52">
+        <Button type="button" size="lg" onClick={onNext} className="gradient-cta gap-2 max-sm:w-full sm:min-w-52">
           <span className="relative z-[2] inline-flex items-center gap-2">
             {next} <ArrowRight aria-hidden />
           </span>

@@ -29,7 +29,6 @@ export function Segmented<T extends string | boolean>({
   value,
   onChoose,
   error = false,
-  uneven = false,
   field,
   ...label
 }: {
@@ -37,8 +36,6 @@ export function Segmented<T extends string | boolean>({
   value: T | null;
   onChoose: (value: T) => void;
   error?: boolean;
-  /** The last answer is much longer than the others. */
-  uneven?: boolean;
   /** Marks the first answer, so a missed question can take focus. */
   field?: string;
   'aria-labelledby': string;
@@ -46,7 +43,7 @@ export function Segmented<T extends string | boolean>({
 }) {
   const keys = useRadioKeys(options.map((o) => o.value), onChoose);
   return (
-    <div role="radiogroup" {...label} aria-invalid={error || undefined} className={cn('calc-segments', uneven && 'is-uneven', error && 'is-missing')}>
+    <div role="radiogroup" {...label} aria-invalid={error || undefined} className={cn('calc-segments', error && 'is-missing')}>
       {options.map((option, index) => {
         const checked = option.value === value;
         return (

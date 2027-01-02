@@ -15,8 +15,10 @@ export function setPageScroller(instance: Lenis | null) {
  */
 export function jumpToTop() {
   if (typeof window === 'undefined') return;
-  if (lenis) lenis.scrollTo(0, { immediate: true, force: true });
-  else window.scrollTo({ top: 0, behavior: 'auto' });
+  lenis?.scrollTo(0, { immediate: true, force: true });
+  // Lenis does nothing when it believes the page is already at the top, which
+  // it can after a scroll it didn't make (keyboard, scrollbar), so set it too.
+  window.scrollTo({ top: 0, behavior: 'instant' });
 }
 
 /** Glides the page to a scroll position in px. Same reason as jumpToTop. */

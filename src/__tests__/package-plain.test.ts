@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { buildPackage, EMPTY_STATE, missingAnswers, settle, type CalculatorState } from '@/lib/calculatorPackage';
-import { clientDuties, feeLineName, feeReview, feeStart, packageBasis, packageLimits, packageName, serviceGroups } from '@/lib/packagePlain';
-import { builtFeeLine } from '@/lib/builtPackageWording';
+import { clientDuties, feeCategories, feeReview, feeStart, packageLimits, packageName, serviceGroups } from '@/lib/packagePlain';
+import { packageSelections, QUESTIONS_OPENED } from '@/lib/packageSelections';
 import { buildOption } from '@/lib/builtOption';
 import { priceBuiltPackage } from '@/lib/packagePricing';
 import * as copy from '@/config/packageBuilderCopy';
@@ -108,7 +108,9 @@ describe('what the calculator says the package holds', () => {
       ['CIPC annual return', 'CIPC annual return'],
       ['beneficial ownership filing', 'Beneficial ownership filing'],
       ['we choose and pay for the Xero plan', 'We choose and pay for the Xero plan'],
-      ['Books updated every working day', 'Updated books | Every working day'],
+      ['Books updated daily', 'Updated books | Daily'],
+      ['on working days (Monday to Friday, not public holidays)', 'On working days (Monday to Friday, not public holidays)'],
+      ['the information already available in Xero or sent to us', 'the information already available in Xero or sent to us'],
       ['reconcile in full after month-end', 'Bank reconciliation | After month-end'],
       ['Monthly business review', 'Business review | Monthly'],
       ['You can ask for a call to talk it through', 'You can ask for a call to talk it through'],
@@ -182,24 +184,46 @@ describe('what the calculator says the package holds', () => {
   it('promises a reply, never an answer, on the same day', () => {
     expect(services(everything) + JSON.stringify(copy)).not.toMatch(/same-day answer|answer the same day/i);
   });
-  it('carries the name, basis and fee lines of the proposal', () => {
+  it('carries the name, basis and total of the proposal', () => {
     for (const s of [everything, state(), basic, payrollOnly]) {
-      const { choices, wording } = signed(s);
+      const { wording } = signed(s);
       const r = priceBuiltPackage(buildPackage(s)!, ladder);
       if (!r.ok) throw new Error(r.error);
-      expect(packageBasis(s, bands)).toHaveLength(wording.chips.length);
-      for (const line of r.lines) {
-        const token = line.slug === 'personal-tax' ? `personal-tax:${s.personalTaxPeople}` : line.slug;
-        expect(feeLineName(line.slug, s, bands.employees)).toBe(
-          wording.extraLines[token]?.fee ?? builtFeeLine(line.slug, choices, bands),
-        );
-      }
-      expect(r.lines.reduce((t, l) => t + l.price, 0)).toBe(r.totalMonthlyZAR);
+      const answers = packageSelections(s, bands)[0]!.items.filter((i) => !i.off).map((i) => i.label);
+      expect(answers).toHaveLength(wording.chips.length);
+      expect(feeCategories(r.lines).reduce((t, l) => t + l.price, 0)).toBe(r.totalMonthlyZAR);
       expect(feeReview(s)).toContain('Your fee can go down as well as up');
       expect(feeReview(s)).toContain('from 1 March, with at least 30 days');
       expect(feeStart(s)).toBe(wording.feeNotes[0]);
     }
     expect([packageName(state()), packageName(payrollOnly)]).toEqual(['Finance Team Subscription', 'Payroll']);
+  });
+  it('lets every answer be changed from the overview', () => {
+    const fields = (s: CalculatorState) => packageSelections(s, bands).flatMap((g) => g.items.map((i) => i.field));
+    const opened = (s: CalculatorState) => new Set(fields(s).flatMap((f) => QUESTIONS_OPENED[f]));
+    for (const s of [everything, basic]) {
+      expect([...opened(s)].sort()).toEqual(Object.keys(QUESTIONS_OPENED).sort());
+    }
+    expect(fields(payrollOnly)).toEqual(['employees', 'priority', 'tax']);
+    const off = packageSelections(basic, bands).flatMap((g) => g.items.filter((i) => i.off).map((i) => i.label));
+    expect(off).toEqual(['No payroll', 'No supplier bills', 'No weekly KPI pulse', 'No priority support', 'No personal tax returns']);
+  });
+  it('groups the fee into accounting, bookkeeping, payroll and add-ons', () => {
+    const fees = (s: CalculatorState) => {
+      const r = priceBuiltPackage(buildPackage(s)!, ladder);
+      if (!r.ok) throw new Error(r.error);
+      const of = (...slugs: string[]) => r.lines.filter((l) => slugs.includes(l.slug)).reduce((t, l) => t + l.price, 0);
+      return { shown: feeCategories(r.lines).map((c) => [c.name, c.price]), of };
+    };
+    const all = fees(everything);
+    expect(all.shown).toEqual([
+      ['Accounting', all.of('accounting', 'vat')],
+      ['Bookkeeping', all.of('bookkeeping', 'suppliers', 'kpi-pulse')],
+      ['Payroll', all.of('payroll')],
+      ['Add-ons', all.of('priority-support', 'personal-tax')],
+    ]);
+    expect(fees(basic).shown.map(([name]) => name)).toEqual(['Accounting', 'Bookkeeping']);
+    expect(fees(payrollOnly).shown.map(([name]) => name)).toEqual(['Payroll']);
   });
   it('keeps the limits the signed terms put on the work', () => {
     const yearly = state({ vat: false, payroll: false, review: 'yearly' });
@@ -210,9 +234,8 @@ describe('what the calculator says the package holds', () => {
     expect(duties(everything)).toContain('weekly or two-weekly pay, the time we agreed');
   });
   it('puts no rand figure on a choice, recommends nothing, and offers no weekly books', () => {
-    const more = copy.QUESTION_COPY;
-    const words = JSON.stringify([copy, more.books.more(true, ''), more.books.more(false, ''), more.pulse.more(true), more.tax.more(true)]);
+    const words = JSON.stringify([copy, copy.QUESTION_COPY.tax.info(true)]);
     expect(words).not.toMatch(/R ?\d|recommended|more than before/i);
-    expect(Object.keys(more.books.options)).toEqual(['monthly', 'daily']);
+    expect(Object.keys(copy.QUESTION_COPY.books.options)).toEqual(['monthly', 'daily']);
   });
 });

@@ -10,76 +10,89 @@ export const BUILDER_COPY = {
   seePrice: 'See my price',
   back: 'Back',
   next: 'Review my package',
+  /** In the bar on a phone, where the fee needs the room. */
+  nextShort: 'Review',
   editBusiness: 'Edit business details',
   confirm: 'This looks right',
   changePackage: 'Change my package',
   send: 'Send my proposal',
   perMonth: 'per month',
-  xero: 'Xero included',
-  /** Capucor is not VAT-registered, so the price is final. Change this line if that changes. */
-  noVat: 'No VAT is added',
-  readMore: 'Read more',
-  showLess: 'Show less',
 } as const;
 
 export const PACKAGE_COPY = {
-  title: 'Your monthly fee',
-  included: 'What’s included in my fee?',
-  includedNext: 'The full schedule and its limits are on the next page.',
+  title: 'Build your package',
+  fee: 'Your monthly fee',
 } as const;
 
-/** The questions beside the fee. Each answer is behind "Read more", and follows what is chosen. */
+/** The questions beside the fee. `info` is behind each question's icon: short, since the overview has the detail. */
 export const QUESTION_COPY = {
   review: {
     title: 'How often would you like a business review?',
     options: { yearly: 'Yearly', quarterly: 'Quarterly', monthly: 'Monthly' } satisfies Record<ReviewFrequency, string>,
-    more: (review: ReviewFrequency) => [
-      `${{ yearly: 'Once a year', quarterly: 'Every three months', monthly: 'Every month' }[review]}, a senior accountant sends you a report on your key numbers and writes to you in plain words: what’s going well, what needs attention and what to do next. You can ask for a call to talk it through.`,
+    info: [
+      'A senior accountant sends you a report on your key numbers and tells you, in plain words, what’s going well, what needs attention and what to do next.',
     ],
   },
   books: {
     title: 'How often should we update your books?',
-    options: { monthly: 'Monthly', daily: 'Every working day' },
-    more: (daily: boolean, transactions: string) => [
-      daily
-        ? 'We process what has reached us each working day, so you see where you stand during the month. We still check your books against your bank after every month-end.'
-        : 'We record your bank transactions and cash purchases every month, and check your books against your bank after month-end. Choose every working day to see where you stand during the month.',
-      `Your fee covers ${transactions} a month. We count bank and card statement lines, and purchases you pay for in cash. Invoices, supplier bills and journals don’t count.`,
+    options: { monthly: 'Monthly', daily: 'Daily' },
+    info: [
+      'Monthly: you see the full picture after month-end.',
+      'Daily: on working days, we process the information already available in Xero or sent to us, so you see where you stand during the month.',
     ],
   },
   pulse: {
     title: 'Would you like a weekly update on your key numbers?',
     /** While the books are updated once a month. */
     locked: 'Available with daily bookkeeping.',
-    more: (daily: boolean) => [
-      `The Weekly KPI pulse is a short note every week on the numbers that matter most to your business, and what to act on. We agree the numbers with you at the start.${
-        daily ? '' : ' It needs books that are up to date, so it comes with updates every working day.'
-      }`,
-    ],
+    info: ['The Weekly KPI pulse: a short note on the numbers that matter most to your business, and what to act on. We agree the numbers with you at the start.'],
     removed: 'Weekly KPI pulse removed.',
     available: 'The weekly update is now available.',
   },
   bills: {
     title: 'Should we record your supplier bills?',
-    more: [
-      'You send us your bills as they arrive, and supplier statements every month. We record the bills, match them to your payments and check them against the statements. You still make the payments.',
-    ],
+    info: ['You send us your bills and supplier statements. We record the bills, match them to your payments and check them against the statements. You still make the payments.'],
   },
   priority: {
     title: 'Would you like priority support on WhatsApp?',
-    more: [
-      'Every client can email us, and we reply within 2 business days.',
-      'With priority support you also get a dedicated WhatsApp channel to your team. Message us before 15:00 on a business day and we reply the same day, or from 15:00 and we reply by 12:00 the next business day. A reply is the answer, or when you can expect it.',
+    info: [
+      'A dedicated WhatsApp channel to your team. Message us before 15:00 on a business day and we reply the same day, or from 15:00 and we reply by 12:00 the next business day.',
+      'Without it, you email us and we reply within 2 business days.',
     ],
   },
   tax: {
     title: { accounting: 'How many personal tax returns should we add?', payroll: 'How many personal tax returns should we file?' },
     none: 'None',
-    more: (full: boolean) => [
-      `For you, your partner or your co-directors. We prepare and submit one income tax return for each person, every year. Personal provisional tax returns are quoted separately.${
-        full ? ' If you trade in your own name, your own returns are already included, so count other people only.' : ''
-      }`,
+    info: (full: boolean) => [
+      'One income tax return a year for each person: you, your partner or your co-directors. Provisional tax is quoted separately.',
+      ...(full ? ['If you trade in your own name, your own returns are already included, so count other people only.'] : []),
     ],
+  },
+} as const;
+
+/** The answers on the overview, and the pop-up that changes one. `labels` pairs are chosen, then not chosen. */
+export const SELECTION_COPY = {
+  hint: 'Select any answer to change it.',
+  business: 'Your business',
+  package: 'Your package',
+  change: 'Change',
+  title: 'Change your selection',
+  description: 'Your package changes once you save.',
+  fee: 'Your monthly fee',
+  reviewMoved: 'Your business review changes to quarterly, because a yearly review doesn’t fit this answer.',
+  cancel: 'Cancel',
+  save: 'Save change',
+  labels: {
+    vat: 'VAT registered',
+    noVat: 'Not VAT registered',
+    noPayroll: 'No payroll',
+    review: { yearly: 'Yearly review', quarterly: 'Quarterly review', monthly: 'Monthly review' } satisfies Record<ReviewFrequency, string>,
+    books: { monthly: 'Books updated monthly', daily: 'Books updated daily' },
+    bills: ['Supplier bills', 'No supplier bills'],
+    pulse: ['Weekly KPI pulse', 'No weekly KPI pulse'],
+    priority: ['Priority support', 'No priority support'],
+    tax: (people: number) => `${people} personal tax return${people === 1 ? '' : 's'}`,
+    noTax: 'No personal tax returns',
   },
 } as const;
 
@@ -87,7 +100,7 @@ export const CHECK_COPY = {
   title: 'Check your package',
   label: 'Proposal overview',
   fee: 'Your monthly fee',
-  /** As on the proposal. Goes with BUILDER_COPY.noVat. */
+  /** As on the proposal. Capucor is not VAT-registered, so the price is final: change this line if that changes. */
   feeNote: 'This is the full monthly price. No VAT is added.',
   schedule: 'Schedule of services',
   columns: { service: 'Service', what: 'What you get', when: 'When' },
@@ -103,8 +116,11 @@ export const BOOKS_COPY = {
   title: 'How often should we update your books?',
   intro: 'We record what moves through your bank account, and check it after every month-end.',
   options: {
-    monthly: { title: 'Every month', body: 'You see the full picture after month-end.' },
-    daily: { title: 'Every working day', body: 'You see where you stand during the month.' },
+    monthly: { title: 'Monthly', body: 'You see the full picture after month-end.' },
+    daily: {
+      title: 'Daily',
+      body: 'On working days, we process the information already available in Xero or sent to us. You see where you stand during the month.',
+    },
   },
 } as const;
 
