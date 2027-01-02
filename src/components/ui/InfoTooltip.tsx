@@ -1,12 +1,14 @@
 'use client';
 
-import { useState, useRef, useEffect, useLayoutEffect, useId } from 'react';
+import { useState, useRef, useEffect, useLayoutEffect, useId, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Info } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 interface InfoTooltipProps {
-  content: string;
+  content: ReactNode;
+  /** What it explains, for screen readers. */
+  label?: string;
 }
 
 // Keeps the bubble this far from the viewport edges.
@@ -24,7 +26,7 @@ interface Placement {
 // The bubble renders in a portal on document.body with fixed positioning, so
 // a parent with overflow hidden (the comparison table's rounded box and
 // scroll wrapper) cannot clip it, and it sits above every other layer.
-export function InfoTooltip({ content }: InfoTooltipProps) {
+export function InfoTooltip({ content, label = 'More information' }: InfoTooltipProps) {
   const [open, setOpen] = useState(false);
   const [placement, setPlacement] = useState<Placement | null>(null);
   const id = useId();
@@ -87,13 +89,11 @@ export function InfoTooltip({ content }: InfoTooltipProps) {
         ref={btnRef}
         type="button"
         aria-describedby={open ? id : undefined}
-        aria-label="More information"
+        aria-label={label}
         className={cn(
-          // 24x24 hit area (WCAG 2.5.8) around the 12px icon: 6px padding on
-          // every side, cancelled by negative margins on top, right and bottom
-          // so the line box and the icon's position stay as they were. The
-          // left gap keeps its old 6px from the padding (ml-1.5 → ml-0).
-          'ml-0 -mr-1.5 -my-1.5 p-1.5 inline-flex items-center rounded-sm transition-colors',
+          // 40x40 hit area around the 16px icon, cancelled by negative margins
+          // so the line box stays as it was.
+          '-m-3 p-3 inline-flex shrink-0 cursor-pointer items-center rounded-full transition-colors',
           // /60 is 3.3:1 on the page background, clearing SC 1.4.11's 3:1 for a
           // control's icon (/40 was 2.1:1). See contrast.test.ts.
           'text-muted-foreground/60 hover:text-muted-foreground/80',
@@ -106,12 +106,13 @@ export function InfoTooltip({ content }: InfoTooltipProps) {
         onBlur={() => { if (!clickOpenRef.current) setOpen(false); }}
         onClick={(e) => {
           e.stopPropagation();
-          const next = !open;
+          // A tap also fires hover and focus first, so only a second tap closes it.
+          const next = !clickOpenRef.current;
           clickOpenRef.current = next;
           setOpen(next);
         }}
       >
-        <Info className="h-3 w-3" />
+        <Info className="h-4 w-4" />
       </button>
 
       {open && typeof document !== 'undefined' &&
@@ -128,8 +129,8 @@ export function InfoTooltip({ content }: InfoTooltipProps) {
             }}
             className={cn(
               'fixed z-[1000]',
-              'w-max max-w-[min(260px,calc(100vw-16px))] rounded-md px-3 py-2',
-              'bg-foreground text-background text-xs leading-relaxed shadow-lg',
+              'w-max max-w-[min(320px,calc(100vw-16px))] space-y-1.5 rounded-xl px-4 py-3',
+              'bg-foreground text-background text-sm leading-relaxed shadow-lg',
               'pointer-events-none select-none'
             )}
           >

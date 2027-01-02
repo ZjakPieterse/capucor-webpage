@@ -1,7 +1,8 @@
 // The wording of a package built from parts, word for word as Zjak approved it
 // on 29 December 2026 (new pricing model, Build 1), except the lines for pay
 // cycles that were not asked and the payroll allowance (Zjak's go, 2026-12-31),
-// and the lines for Xero and customer invoicing (2027-01-02, Zjak to approve).
+// for Xero and customer invoicing (2027-01-02, Zjak to approve), and for daily
+// books (asked for and released by Zjak, 2027-01-02).
 // builtWording() is run once,
 // when the proposal is sent, and its result is frozen in proposals.options
 // beside the choices and prices: the page, emails, PDF and retry job then read
@@ -145,7 +146,7 @@ export function payCycles(frequencies: readonly PayFrequency[]): string {
 const BOOKS_FEE: Record<Processing, string> = {
   monthly: 'Bookkeeping, updated every month',
   weekly: 'Bookkeeping, updated every week',
-  daily: 'Bookkeeping, updated every working day',
+  daily: 'Bookkeeping, updated daily',
 };
 const BOOKS_SCHEDULE: Record<Processing, string> = {
   monthly:
@@ -153,7 +154,7 @@ const BOOKS_SCHEDULE: Record<Processing, string> = {
   weekly:
     'Books updated every week: we process what has reached us each week, and reconcile in full after month-end',
   daily:
-    'Books updated every working day: we process what has reached us each working day, and reconcile in full after month-end',
+    'Books updated daily: on working days (Monday to Friday, not public holidays) we process the information already available in Xero or sent to us, and reconcile in full after month-end',
 };
 const REVIEW_NAME: Record<ReviewFrequency, string> = { yearly: 'Yearly', quarterly: 'Quarterly', monthly: 'Monthly' };
 const people = (n: number) => `${n} ${n === 1 ? 'person' : 'people'}`;

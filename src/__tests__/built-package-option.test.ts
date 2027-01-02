@@ -122,7 +122,7 @@ describe('each part changes its own words and nothing else', () => {
   });
   it.each([
     ['monthly', 'Bookkeeping, updated every month', 'Books updated every month: we re'],
-    ['daily', 'Bookkeeping, updated every worki', 'Books updated every working day:'],
+    ['daily', 'Bookkeeping, updated daily', 'Books updated daily: on working '],
   ] as const)('%s books', (processing, fee, line) => {
     const c = change({ processing });
     expect(c.fees.added.map((x) => x.slice(0, 32))).toEqual([fee.slice(0, 32)]);

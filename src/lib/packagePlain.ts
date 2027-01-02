@@ -1,6 +1,5 @@
-// What the package holds, in plain words, for the calculator: the "What's
-// included in my fee?" list, and the overview a visitor checks before asking
-// for the proposal. Both read the same rows, so they cannot disagree. The facts
+// What the package holds, in plain words, for the calculator: the overview a
+// visitor checks before asking for the proposal. The facts
 // are those of the approved schedule (builtPackageWording.ts), which is what a
 // client signs. Change both together: package-plain.test.ts checks them.
 
@@ -46,22 +45,11 @@ const WORK_HOURS = 'Monday to Friday, 08:00 to 17:00';
 export const packageName = (s: CalculatorState) =>
   tierDisplayName(s.plan === 'payroll' ? PAYROLL_ONLY_TIER : BUILT_PACKAGE_TIER);
 
-/** What the fee is based on, as the proposal's own chips. */
-export function packageBasis(s: CalculatorState, bands: PackageBands): string[] {
-  const full = s.plan === 'accounting';
-  return some([
-    full && bands.revenue,
-    full && bands.transactions,
-    full && (s.vat ? 'VAT registered' : 'Not VAT registered'),
-    hasPayroll(s) && bands.employees,
-  ]);
-}
-
 /** Everything the fee covers, by service. */
 export function serviceGroups(s: CalculatorState, bands: PackageBands): ServiceGroup[] {
   const full = s.plan === 'accounting';
   const daily = s.processing === 'daily';
-  const books = daily ? 'Every working day' : 'Monthly';
+  const books = daily ? 'Daily' : 'Monthly';
   const personalTax = s.personalTaxPeople > 0;
   const groups: ServiceGroup[] = [
     {
@@ -109,7 +97,7 @@ export function serviceGroups(s: CalculatorState, bands: PackageBands): ServiceG
               books,
               `${
                 daily
-                  ? 'We process what has reached us each working day'
+                  ? 'On working days (Monday to Friday, not public holidays) we process the information already available in Xero or sent to us'
                   : 'We record your bank transactions and cash purchases'
               }, ${bands.transactions} a month.`,
             ),
@@ -308,24 +296,18 @@ export function packageLimits(s: CalculatorState): LimitGroup[] {
   return groups.filter((g) => g.notes.length > 0);
 }
 
-/** A line of the fee, in the words the proposal uses for it. */
-export function feeLineName(slug: PackageLineSlug, s: CalculatorState, employees: string): string {
-  switch (slug) {
-    case 'accounting':
-      return `Accounting and tax, with a ${s.review} business review`;
-    case 'bookkeeping':
-      return `Bookkeeping, updated every ${s.processing === 'daily' ? 'working day' : 'month'}`;
-    case 'vat':
-      return 'VAT returns';
-    case 'suppliers':
-      return 'Supplier bills';
-    case 'payroll':
-      return `Payroll for ${employees}`;
-    case 'priority-support':
-      return 'Priority support';
-    case 'kpi-pulse':
-      return 'Weekly KPI pulse';
-    case 'personal-tax':
-      return `Personal tax returns for ${people(s.personalTaxPeople)}`;
-  }
+// Where each priced line sits on the overview (owner, 2027-01-02). The proposal itself lists every line.
+const FEE_CATEGORIES: { slug: string; name: string; holds: PackageLineSlug[] }[] = [
+  { slug: 'accounting', name: 'Accounting', holds: ['accounting', 'vat'] },
+  { slug: 'bookkeeping', name: 'Bookkeeping', holds: ['bookkeeping', 'suppliers', 'kpi-pulse'] },
+  { slug: 'payroll', name: 'Payroll', holds: ['payroll'] },
+  { slug: 'add-ons', name: 'Add-ons', holds: ['priority-support', 'personal-tax'] },
+];
+
+/** The fee in four categories at most; one with nothing in it is left out. */
+export function feeCategories(lines: { slug: PackageLineSlug; price: number }[]) {
+  return FEE_CATEGORIES.map(({ slug, name, holds }) => {
+    const held = lines.filter((line) => holds.includes(line.slug));
+    return { slug, name, price: held.reduce((sum, line) => sum + line.price, 0), empty: held.length === 0 };
+  }).filter((category) => !category.empty);
 }

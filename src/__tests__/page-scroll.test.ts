@@ -17,19 +17,22 @@ afterEach(() => {
 });
 
 describe('page scroll helpers', () => {
-  it('jumpToTop goes through Lenis, immediately and forced', () => {
+  // Lenis first, so it stops gliding; then the window, because Lenis skips the
+  // jump when it wrongly believes the page is already at the top (2027-01-02).
+  it('jumpToTop goes through Lenis, immediately and forced, and then sets the window', () => {
     const native = stubWindow();
     const scrollTo = vi.fn();
     setPageScroller({ scrollTo } as unknown as Lenis);
     jumpToTop();
     expect(scrollTo).toHaveBeenCalledWith(0, { immediate: true, force: true });
-    expect(native).not.toHaveBeenCalled();
+    expect(native).toHaveBeenCalledWith({ top: 0, behavior: 'instant' });
+    expect(scrollTo.mock.invocationCallOrder[0]).toBeLessThan(native.mock.invocationCallOrder[0]!);
   });
 
   it('jumpToTop falls back to the window without Lenis (reduced motion)', () => {
     const native = stubWindow();
     jumpToTop();
-    expect(native).toHaveBeenCalledWith({ top: 0, behavior: 'auto' });
+    expect(native).toHaveBeenCalledWith({ top: 0, behavior: 'instant' });
   });
 
   it('jumpToTop does nothing on the server', () => {

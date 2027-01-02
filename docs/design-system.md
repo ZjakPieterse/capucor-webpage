@@ -218,15 +218,25 @@ never narrow the content inside it without narrowing the bar too.
   Every page opens with a centred heading and the progress bar (`IntroHeading.tsx`), as wide as the
   page's panel; no step names. One calm panel (`.calc-panel`) holds rows with hairlines between:
   **the question left, its answer right**; answers of two or three words go below the question on a phone.
-  No category headings, cards or lines of text under an answer: what it means is behind that question's own
-  "Read more", which follows the selection. Yes/no facts start with neither chosen; extras are switches;
+  No category headings, cards or lines of text under an answer: what a question means is a short text behind its
+  info icon (`InfoTooltip`), and the full detail is on the overview (owner, 2027-01-02: "Read more" folds and an
+  always-open explanation section were both tried and dropped). Yes/no facts start with neither chosen; extras are
+  switches; the headcount stays in view, greyed out, until payroll is a yes;
   two or three options are segments (`Choices.tsx`: cyan outline, light tint, tick). An answer that can't
   be given yet stays in place, muted, with its reason tied to the control (`aria-describedby`).
-  The fee stays under the site header while the answers change. ⛔ No price and no price difference sits on
-  a choice: the fee per service shows on the last page alone.
+  The fee has one home per screen size (`Fee.tsx`, owner, 2027-01-02): from 1120 px a card beside the questions that
+  stays in view, below that the proposal's bottom bar. It lights up once on each change.
+  Every button in the calculator is the homepage's pair: `Button` `lg` with `gradient-cta`, or `variant="outline"`.
+  ⛔ No price and no price difference sits on a choice: the fee shows in four categories on the last page alone
+  (`feeCategories`: accounting, bookkeeping, payroll, add-ons). The proposal lists every line.
+- **Every answer can be changed on the last page** (`SelectionEditor.tsx`, owner, 2027-01-02): each is a button under the
+  package's name and opens its own question in a pop-up, with the new total. It uses the same questions as the earlier pages
+  (`BusinessFields`, `PackageQuestions`), and nothing changes until it is saved.
+- **The last page's way on sits right under the total** (owner, 2027-01-02), above the schedule, and jumps to the details
+  form, which is always open below the paper.
 - **The last page is the proposal's own paper** (`PackageOverview.tsx`): `.document-paper`, `DocSection`,
   `FeeLines` and `FeeTotal` are shared with the proposal (`ProposalSections.tsx`), so change them for both.
-  The "What's included" list and this page read the same rows (`lib/packagePlain.ts`), which must match the
+  Its rows (`lib/packagePlain.ts`) must match the
   signed schedule (`lib/builtPackageWording.ts`): change both together. The browser sends answers, never
   prices; `/api/proposals` prices and freezes them. Dropdown lists render in a portal so they sit above the
   buttons. Priority support is offered to new clients while `PRIORITY_SUPPORT_FOR_NEW_CLIENTS`
@@ -237,8 +247,9 @@ never narrow the content inside it without narrowing the bar too.
 
 - Show the amount and the period (`/month`) on one baseline-aligned row: the period is a
   small `whitespace-nowrap` subtext to the right of the price, never stacked below it and
-  never allowed to wrap. Use `AnimatedPrice` for ZAR amounts (handles the animated count-up,
-  the `R` glyph, tabular nums, and reduced-motion). See `PriceFigure.tsx`.
+  never allowed to wrap. The calculator's fee card shows the amount alone, because its title says
+  "Your monthly fee" (owner, 2027-01-02); its bottom bar has no title, so it keeps "per month". Use `AnimatedPrice` for ZAR amounts (handles the animated count-up,
+  the `R` glyph, tabular nums, and reduced-motion). See `Fee.tsx`.
 - Prices read **"R 5 750"**: a space between thousands, no cents (decided 2026-10-13, on
   every surface). Never format a price by hand: use `formatZAR` / `formatZARNumber`
   (`src/lib/utils.ts`), or `formatZAR` in `src/lib/email/messages.mjs` for emails. Both

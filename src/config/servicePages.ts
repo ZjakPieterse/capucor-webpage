@@ -140,7 +140,7 @@ export const BOOKKEEPING: ServicePage = {
     {
       title: 'Weekly KPI pulse',
       description:
-        'A short note every week on the numbers that matter most to your business, and what to act on. You can add it when your books are updated every working day.',
+        'A short note every week on the numbers that matter most to your business, and what to act on. You can add it when your books are updated daily.',
     },
   ],
   extrasOnCard: true,

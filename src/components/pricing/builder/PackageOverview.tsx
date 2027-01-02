@@ -1,12 +1,12 @@
+import type { ReactNode } from 'react';
 import { BookOpen, Calculator, MessageCircle, Users } from 'lucide-react';
 import { DocSection, FeeLines, FeeTotal, SubLabel } from '@/components/proposal/ProposalSections';
 import { ProposalLogo } from '@/components/proposal/ProposalLogo';
 import {
   clientDuties,
-  feeLineName,
+  feeCategories,
   feeReview,
   feeStart,
-  packageBasis,
   packageLimits,
   packageName,
   serviceGroups,
@@ -29,11 +29,17 @@ export function PackageOverview({
   bands,
   total,
   lines,
+  children,
+  actions,
 }: {
   state: CalculatorState;
   bands: PackageBands;
   total: number;
   lines: { slug: PackageLineSlug; price: number }[];
+  /** What was chosen, under the package's name. */
+  children: ReactNode;
+  /** The way back and on, right under the total, where the eye lands. */
+  actions: ReactNode;
 }) {
   const columns = CHECK_COPY.columns;
   return (
@@ -46,19 +52,14 @@ export function PackageOverview({
         <h2 className="mt-7 text-[26px] font-semibold leading-tight tracking-tight text-[#00175f] sm:mt-9 sm:text-[32px]">
           {packageName(state)}
         </h2>
-        <ul className="mt-4 flex flex-wrap gap-2">
-          {packageBasis(state, bands).map((chip) => (
-            <li key={chip} className="rounded-full border border-border bg-card px-3 py-1 text-[13px] text-muted-foreground">
-              {chip}
-            </li>
-          ))}
-        </ul>
+        {children}
       </header>
 
       <DocSection number={1} title={CHECK_COPY.fee}>
-        <FeeLines lines={lines.map((line) => ({ ...line, name: feeLineName(line.slug, state, bands.employees) }))} />
+        <FeeLines lines={feeCategories(lines)} />
         <FeeTotal amount={total} />
-        <p className="mt-4 text-[13px] text-muted-foreground">{feeStart(state)} {CHECK_COPY.feeNote}</p>
+        {actions}
+        <p className="mt-5 text-[13px] text-muted-foreground">{feeStart(state)} {CHECK_COPY.feeNote}</p>
       </DocSection>
 
       <DocSection number={2} title={CHECK_COPY.schedule}>

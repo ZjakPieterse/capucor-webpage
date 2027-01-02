@@ -18,6 +18,7 @@ import { BottomCTA, TrustBar } from '../PricingFooter';
 import { ProposalSent, type Contact, type ProposalDelivery } from '../ProposalForm';
 import { bandLabel } from './BandSelect';
 import { CheckStep } from './CheckStep';
+import { FeeBar } from './Fee';
 import { PackageStep } from './PackageStep';
 import { useScreenHistory, type Screen } from './useScreenHistory';
 
@@ -25,8 +26,8 @@ const SCREENS: Screen[] = ['plan', 'business', 'package', 'check'];
 /** Each page's heading, and the width its heading, bar and panel share. */
 const PAGES: Record<Screen, { heading: string; intro?: string; width: string }> = {
   plan: { ...INTRO_COPY.plan, width: 'max-w-2xl' },
-  business: { heading: INTRO_COPY.business.heading, intro: INTRO_COPY.business.intro, width: 'max-w-2xl' },
-  package: { heading: PACKAGE_COPY.title, width: 'max-w-[46rem]' },
+  business: { heading: INTRO_COPY.business.heading, intro: INTRO_COPY.business.intro, width: 'max-w-[50rem]' },
+  package: { heading: PACKAGE_COPY.title, width: 'max-w-[50rem] min-[1120px]:max-w-[72rem]' },
   check: { heading: CHECK_COPY.title, width: 'max-w-[55rem]' },
 };
 const NO_CONTACT: Contact = { firstName: '', lastName: '', businessName: '', email: '', website: '' };
@@ -41,8 +42,9 @@ export function PackageBuilder({ brackets, testimonial = null }: { brackets: Bra
   const { place, open, swap } = useScreenHistory('plan');
   const [state, setState] = useState<CalculatorState>(EMPTY_STATE);
   const [contact, setContact] = useState<Contact>(NO_CONTACT);
-  // Kept until an answer changes, so Back and Forward can't send the same proposal twice.
-  const [sent, setSent] = useState<ProposalDelivery | null>(null);
+  // Kept until an answer changes, so Back and Forward can't send the same proposal twice. `of` is the
+  // package that went: one that lands after the answers changed is never shown as the one on screen.
+  const [sent, setSent] = useState<{ delivery: ProposalDelivery; of: string } | null>(null);
   const change = (part: Partial<CalculatorState>) => {
     setState((s) => settle({ ...s, ...part }));
     setSent(null);
@@ -59,7 +61,7 @@ export function PackageBuilder({ brackets, testimonial = null }: { brackets: Bra
   const screen: Screen =
     state.plan === null ? 'plan' : answered || place.screen === 'plan' ? place.screen : 'business';
   const index = SCREENS.indexOf(screen);
-  const done = screen === 'check' ? sent : null;
+  const done = screen === 'check' && sent?.of === JSON.stringify(request) ? sent.delivery : null;
   const { width, ...top } = PAGES[screen];
   if (screen === 'business' && state.plan === 'payroll') top.intro = INTRO_COPY.business.payrollIntro;
   const bands: PackageBands = {
@@ -128,7 +130,6 @@ export function PackageBuilder({ brackets, testimonial = null }: { brackets: Bra
         {screen === 'package' && priced && (
           <PackageStep
             state={state}
-            bands={bands}
             total={priced.totalMonthlyZAR}
             onChange={change}
             onBack={back}
@@ -139,6 +140,8 @@ export function PackageBuilder({ brackets, testimonial = null }: { brackets: Bra
         {screen === 'check' && priced && !done && (
           <CheckStep
             state={state}
+            brackets={brackets}
+            onChange={change}
             bands={bands}
             total={priced.totalMonthlyZAR}
             lines={priced.lines}
@@ -146,7 +149,7 @@ export function PackageBuilder({ brackets, testimonial = null }: { brackets: Bra
             contact={contact}
             onContact={setContact}
             onSent={(delivery) => {
-              setSent(delivery);
+              setSent({ delivery, of: JSON.stringify(request) });
               jumpToTop();
             }}
             testimonial={testimonial}
@@ -155,6 +158,9 @@ export function PackageBuilder({ brackets, testimonial = null }: { brackets: Bra
         )}
         {screen === 'plan' && <TrustBar />}
       </div>
+      {screen === 'package' && priced && (
+        <FeeBar total={priced.totalMonthlyZAR} width={width} onBack={back} onNext={() => open('check')} />
+      )}
       {/* Not after the proposal is on its way: there is nothing left to commit to. */}
       {!done && <BottomCTA />}
     </>

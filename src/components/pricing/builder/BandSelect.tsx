@@ -11,11 +11,11 @@ import type { Bracket } from '@/types';
 // The list always opens downwards; when it would run off the screen the page
 // glides up only until the list's bottom edge is in view, never further
 // (Zjak, 3 Dec: it used to bring the whole field to the top). The list's real
-// height comes from its row count (SelectItem py-2.5 + text-base = 44 px,
+// height comes from its row count (SelectItem py-3 + text-base = 48 px,
 // p-1.5 list padding, max-h-80), so the glide starts at once: the open list
 // locks page scrolling, and a glide started a frame later stalls.
 // EDGE_PX is the gap kept under the list.
-const ITEM_PX = 44;
+const ITEM_PX = 48;
 const LIST_PAD_PX = 12;
 const LIST_MAX_PX = 320;
 const LIST_GAP_PX = 6; // SelectContent sideOffset
@@ -38,6 +38,10 @@ const UNIT = / (transactions|employees?)$/;
 
 interface FieldProps {
   error?: boolean;
+  /** Stays in place, greyed out. */
+  disabled?: boolean;
+  /** In a pop-up the page behind can't move, so the list opens upwards when there is no room below. */
+  inDialog?: boolean;
   'aria-labelledby': string;
   'aria-describedby'?: string;
   'data-field'?: string;
@@ -48,6 +52,8 @@ export function OptionSelect({
   options,
   value,
   error,
+  disabled,
+  inDialog,
   onChange,
   ...trigger
 }: FieldProps & {
@@ -59,10 +65,11 @@ export function OptionSelect({
   const button = useRef<HTMLButtonElement>(null);
   return (
     <Select
+      disabled={disabled}
       value={value}
       onValueChange={(v) => v !== null && onChange(v)}
       onOpenChange={(open) => {
-        if (open && button.current) revealList(button.current, options.length);
+        if (open && !inDialog && button.current) revealList(button.current, options.length);
       }}
       items={Object.fromEntries(options.map((o) => [o.value, o.label]))}
     >
@@ -71,7 +78,7 @@ export function OptionSelect({
         {...trigger}
         aria-invalid={error ? true : undefined}
         className={cn(
-          'field-trigger w-full data-[size=default]:h-12 rounded-xl border pl-3.5 pr-3 text-base [&_svg:not([class*=size-])]:size-5',
+          'field-trigger w-full data-[size=default]:h-[3.375rem] rounded-xl border pl-4.5 pr-4 text-base [&_svg:not([class*=size-])]:size-5',
           value ? 'is-set font-medium' : 'border-border bg-background/60',
         )}
       >
@@ -82,12 +89,12 @@ export function OptionSelect({
       <SelectContent
         align="start"
         alignItemWithTrigger={false}
-        collisionAvoidance={{ side: 'none' }}
+        collisionAvoidance={{ side: inDialog ? 'flip' : 'none' }}
         sideOffset={LIST_GAP_PX}
         className="max-h-80 rounded-xl p-1.5"
       >
         {options.map((o) => (
-          <SelectItem key={o.value} value={o.value} className="rounded-lg py-2.5 pl-3 pr-9 text-base">
+          <SelectItem key={o.value} value={o.value} className="rounded-lg py-3 pl-3.5 pr-9 text-base">
             {o.label}
           </SelectItem>
         ))}

@@ -43,12 +43,15 @@ export function ProposalForm({
   request,
   contact,
   onContact,
+  onSending,
   onSent,
 }: {
   request: PackageRequest;
   /** Kept by the calculator, so going back to change the package loses nothing typed. */
   contact: Contact;
   onContact: (contact: Contact) => void;
+  /** While it is on its way, so the package can't be changed under it. */
+  onSending: (sending: boolean) => void;
   onSent: (delivery: ProposalDelivery) => void;
 }) {
   const [serverError, setServerError] = useState<string | null>(null);
@@ -81,6 +84,7 @@ export function ProposalForm({
       return;
     }
 
+    onSending(true);
     try {
       const res = await fetch('/api/proposals', {
         method: 'POST',
@@ -105,6 +109,8 @@ export function ProposalForm({
       });
     } catch (err) {
       setServerError(err instanceof Error ? err.message : 'Something went wrong. Please try again.');
+    } finally {
+      onSending(false);
     }
   }
 
