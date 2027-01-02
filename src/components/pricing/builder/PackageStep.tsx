@@ -122,7 +122,7 @@ export function PackageStep({
       id: 'accounting',
       icon: 'calculator',
       title: 'Accounting and tax',
-      now: `Your tax and yearly statements, and a business review ${reviewed}`,
+      now: `Your tax and yearly statements, a business review ${reviewed}, and Xero included`,
       extras: only<Invite>([state.review !== 'monthly' && { icon: 'trend', ...REVIEW_COPY.invite, question: 0 }]),
       questions: (
         <Question title={REVIEW_COPY.title} intro={REVIEW_COPY.intro}>
@@ -142,7 +142,6 @@ export function PackageStep({
       now: `Your books updated every ${daily ? 'working day' : 'month'}${[
         list(
           only<string>([
-            state.invoicing === true && 'customer invoicing',
             state.supplierBills && 'supplier bills',
             state.kpiPulse && 'a weekly KPI pulse',
           ]),
@@ -293,7 +292,6 @@ export function PackageStep({
     full && bandLabel(brackets, 'accounting', state.revenueOrdinal),
     full && bandLabel(brackets, 'bookkeeping', state.transactionsOrdinal),
     full && (state.vat ? 'VAT registered' : 'Not VAT registered'),
-    full && state.invoicing === true && 'Invoices from Xero',
     pays && staff,
   ]);
 

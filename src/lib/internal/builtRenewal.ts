@@ -45,7 +45,7 @@ export const BuiltRenewalSchema = z
         submitsVat: z.boolean().optional(),
         processing: z.enum(PROCESSING),
         review: z.enum(REVIEW_FREQUENCIES),
-        xeroInvoicing: z.boolean(),
+        xeroInvoicing: z.boolean().nullable(),
         supplierManagement: z.boolean(),
       })
       .strict()
@@ -146,7 +146,7 @@ export async function prepareBuiltRenewal(
 
   const a = input.accounting;
   const choices: BuiltChoices = {
-    v: 1,
+    v: 2,
     accounting: a && {
       revenueOrdinal: a.revenueOrdinal,
       transactionsOrdinal: a.transactionsOrdinal,

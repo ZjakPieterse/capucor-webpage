@@ -1,5 +1,6 @@
-// Made-up clients on packages built from parts, priced on the live ladder
-// (migration 010). Shared by the built-package tests.
+// Made-up clients on packages built from parts, priced on the ladder with Xero
+// included: accounting and bookkeeping of migration 012 (worked out here from
+// the decision, 2027-01-02), payroll of 010. Shared by the built-package tests.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { buildOption, type BuiltExtrasChosen } from '@/lib/builtOption';
@@ -11,10 +12,11 @@ const TRANSACTIONS = ['Dormant', 'Up to 50', 'Up to 75', 'Up to 100', 'Up to 125
 
 export const ladder = [...sql.matchAll(/^\s+\('(\w+)', (\d+), (\d+), \d+, \d+\)/gm)].map((m) => {
   const n = Number(m[2]);
+  const step = { accounting: 250, bookkeeping: 200 }[m[1]!];
   return {
     service_slug: m[1]!,
-    ordinal: 2000 + n,
-    basic_price: Number(m[3]),
+    ordinal: (step ? 3000 : 2000) + n,
+    basic_price: step && n > 0 ? 850 + step * (n - 1) : Number(m[3]),
     active: true,
     label:
       m[1] === 'payroll' ? `Employees: ${n}` : m[1] === 'accounting' ? (REVENUE[n] ?? `Band ${n}`) : (TRANSACTIONS[n] ?? `Up to ${n}`),
@@ -24,8 +26,8 @@ export const ladder = [...sql.matchAll(/^\s+\('(\w+)', (\d+), (\d+), \d+, \d+\)/
 type Accounting = NonNullable<BuiltChoices['accounting']>;
 
 export const accounting = (over: Partial<Accounting> = {}): Accounting => ({
-  revenueOrdinal: 2004,
-  transactionsOrdinal: 2005,
+  revenueOrdinal: 3004,
+  transactionsOrdinal: 3005,
   vatRegistered: true,
   processing: 'weekly',
   review: 'monthly',
@@ -34,9 +36,9 @@ export const accounting = (over: Partial<Accounting> = {}): Accounting => ({
   ...over,
 });
 
-/** The contractor of the approved wording: R7 400 with two personal tax returns. */
+/** The contractor of the approved wording: R7 280 with two personal tax returns. */
 export const contractor = (over: Partial<BuiltChoices> = {}): BuiltChoices => ({
-  v: 1,
+  v: 2,
   accounting: accounting(),
   payroll: { employeesOrdinal: 2010, frequencies: ['monthly', 'weekly'] },
   party: { legalForm: 'company', legalName: 'Example Trading (Pty) Ltd' },

@@ -7,6 +7,7 @@
 
 import { PRICING_ADDONS } from '../config/tiers.ts';
 import {
+  FIRST_LIST_WITH_XERO,
   PART_RATES,
   PAY_FREQUENCIES,
   PROCESSING,
@@ -32,7 +33,6 @@ export interface BuiltPackage {
     vatRegistered: boolean;
     processing: Processing;
     review: ReviewFrequency;
-    xeroInvoicing: boolean;
     supplierManagement: boolean;
   } | null;
   /** Every cycle the client pays staff on; empty when not asked. It never changes the fee. */
@@ -48,7 +48,6 @@ export type PackagePart =
   | 'bookkeeping'
   | 'processing'
   | 'vat'
-  | 'xero'
   | 'suppliers'
   | 'payroll'
   | 'payrollMinimum';
@@ -57,7 +56,6 @@ export type PackageLineSlug =
   | 'accounting'
   | 'bookkeeping'
   | 'vat'
-  | 'xero'
   | 'suppliers'
   | 'payroll'
   | 'priority-support'
@@ -87,6 +85,11 @@ const band = (ordinal: number) => ordinal % 1000;
 const addon = (slug: string) => PRICING_ADDONS.find((a) => a.slug === slug)!;
 const oneOf = (list: readonly string[], value: unknown) => typeof value === 'string' && list.includes(value);
 
+/** Whether a band can still be sold: see FIRST_LIST_WITH_XERO. Payroll has no Xero in it. */
+export function onSale(slug: string, ordinal: number): boolean {
+  return slug === 'payroll' || ordinal >= FIRST_LIST_WITH_XERO * 1000;
+}
+
 export function yearlyReviewAllowed(revenueOrdinal: number, vatRegistered: boolean): boolean {
   const b = band(revenueOrdinal);
   return !vatRegistered && b >= 1 && b <= YEARLY_REVIEW_MAX_BAND;
@@ -104,7 +107,7 @@ export function priceBuiltPackage(pkg: BuiltPackage, brackets: PackageBracket[])
   const yesNo = [
     pkg.prioritySupport,
     pkg.kpiPulse,
-    ...(accounting ? [accounting.vatRegistered, accounting.xeroInvoicing, accounting.supplierManagement] : []),
+    ...(accounting ? [accounting.vatRegistered, accounting.supplierManagement] : []),
   ];
   if (
     yesNo.some((answer) => typeof answer !== 'boolean') ||
@@ -117,7 +120,7 @@ export function priceBuiltPackage(pkg: BuiltPackage, brackets: PackageBracket[])
   // Current price list only. Band 0 is Dormant, which has no place in the new
   // model until Zjak decides it.
   const baseFee = (slug: string, ordinal: number): number | null => {
-    if (band(ordinal) === 0) return null;
+    if (band(ordinal) === 0 || !onSale(slug, ordinal)) return null;
     const fee = brackets.find((b) => b.service_slug === slug && b.ordinal === ordinal && b.active === true)?.basic_price;
     return typeof fee === 'number' && Number.isFinite(fee) && fee > 0 ? fee : null;
   };
@@ -146,7 +149,6 @@ export function priceBuiltPackage(pkg: BuiltPackage, brackets: PackageBracket[])
       const rate = PART_RATES.processing[accounting.processing];
       parts.processing = upToTen(Math.max(rate.min * 100, pctCents(books, rate.pct)));
     }
-    if (accounting.xeroInvoicing || accounting.supplierManagement) parts.xero = PART_RATES.xeroUpgrade;
     if (accounting.supplierManagement) {
       const { fixed, pct, min } = PART_RATES.suppliers;
       parts.suppliers = upToTen(fixed * 100 + Math.max(min * 100, pctCents(books, pct)));
@@ -182,7 +184,6 @@ export function priceBuiltPackage(pkg: BuiltPackage, brackets: PackageBracket[])
     lines.push({ slug: 'accounting', price: sum('accounting', 'review') });
     lines.push({ slug: 'bookkeeping', price: sum('bookkeeping', 'processing') });
     if (parts.vat) lines.push({ slug: 'vat', price: parts.vat });
-    if (parts.xero) lines.push({ slug: 'xero', price: parts.xero });
     if (parts.suppliers) lines.push({ slug: 'suppliers', price: parts.suppliers });
   }
   if (payroll) lines.push({ slug: 'payroll', price: sum('payroll', 'payrollMinimum') });

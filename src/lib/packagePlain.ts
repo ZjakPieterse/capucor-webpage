@@ -23,7 +23,6 @@ export type IconName =
   | 'person'
   | 'pulse'
   | 'screen'
-  | 'send'
   | 'sun'
   | 'trend';
 
@@ -51,18 +50,12 @@ export function includedItems(card: ServiceCard, s: CalculatorState): PlainItem[
         item('calculator', 'Income tax and provisional tax', 'We prepare your returns and submit them on time.'),
         s.vat === true && item('bill', 'VAT returns', 'Prepared and sent to SARS every VAT period.'),
         item('bank', 'CIPC annual return', 'For a company or close corporation, with the beneficial ownership filing.'),
-        item('screen', 'Xero accounting software', 'Your subscription is part of the fee.'),
+        item('screen', 'Xero accounting software', 'We set you up on the right plan, and it’s part of your fee.'),
       ]);
     case 'bookkeeping':
       return some([
         item('books', 'Your bank and cash transactions', 'Each one recorded in the right place in your books.'),
         item('bank', 'A check against your bank', 'After every month-end, so your books and your bank agree.'),
-        s.invoicing === true &&
-          item(
-            'send',
-            'Customer payments matched to your invoices',
-            'You create and send your invoices in Xero, and can see who still owes you.',
-          ),
       ]);
     case 'payroll':
       return [
@@ -153,14 +146,7 @@ export function checkGroups(s: CalculatorState, employees: string): PlainGroup[]
         s.prioritySupport
           ? item('chat', 'Same-day replies on WhatsApp', 'When you message us before 15:00 on a business day.')
           : item('mail', 'Answers by email', 'Within 2 business days.'),
-        full &&
-          (s.invoicing === true
-            ? item(
-                'send',
-                'Your invoices, from Xero',
-                'You send them. We match the payments, so you can see who still owes you. Xero is included.',
-              )
-            : item('screen', 'Your Xero accounting software', 'Included in your fee.')),
+        full && item('screen', 'Your Xero accounting software', 'The right plan for your business, included in your fee.'),
       ]),
     },
   ];
@@ -176,9 +162,6 @@ export function feeLineName(slug: PackageLineSlug, s: CalculatorState, employees
       return 'Bookkeeping';
     case 'vat':
       return 'VAT returns';
-    case 'xero':
-      // One Xero upgrade covers both.
-      return s.invoicing ? 'Customer invoicing from Xero' : 'Xero plan for supplier bills';
     case 'suppliers':
       return 'Supplier bills';
     case 'payroll':

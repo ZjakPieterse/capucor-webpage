@@ -125,8 +125,9 @@ export async function POST(req: NextRequest) {
   }
   const built = buildOption(
     {
-      v: 1,
-      accounting,
+      v: 2,
+      // Not asked here: onboarding agrees it, and it never changes the fee.
+      accounting: accounting && { ...accounting, xeroInvoicing: null },
       payroll,
       // The business named in the proposal is the party bound (Zjak,
       // 2026-11-07); onboarding checks its registered details.

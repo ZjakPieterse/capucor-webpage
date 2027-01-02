@@ -32,13 +32,18 @@ export const PART_RATES = {
   review: { yearly: -40, quarterly: 0, monthly: 60 },
   /** On the bookkeeping fee, with a minimum. Monthly is included. */
   processing: { weekly: { pct: 30, min: 250 }, daily: { pct: 80, min: 1200 } },
-  /** Charged once for invoicing, supplier management or both. */
-  xeroUpgrade: 450,
   /** Fixed, plus a share of the bookkeeping fee with a minimum. */
   suppliers: { fixed: 350, pct: 20, min: 300 },
   /** Payroll without accounting. How often staff are paid never changes the fee (Zjak, 2026-12-31). */
   payrollOnlyMinimum: 750,
 } as const;
+
+/**
+ * The first price list whose accounting fee includes the Xero plan, whatever
+ * plan the client needs (Zjak, 2027-01-02). Older lists were priced with Xero
+ * upgrades on top, so a new package is never priced from them.
+ */
+export const FIRST_LIST_WITH_XERO = 3;
 
 /** The last revenue band (up to R2.5m) that may choose a yearly review. */
 export const YEARLY_REVIEW_MAX_BAND = 2;

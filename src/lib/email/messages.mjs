@@ -11,7 +11,7 @@
  * (2026-10-07) no other repository reads this file.
  */
 
-import { tierDisplayName } from '../../config/tiers.ts';
+import { PAYROLL_ONLY_TIER, tierDisplayName } from '../../config/tiers.ts';
 import { addonSummary } from '../proposalOptions.ts';
 import { dayMonth, feeChangeText, longDay, saDay } from '../renewals.ts';
 
@@ -772,7 +772,12 @@ export function renderSignedOwnerEmail(d) {
       <ol style="margin:0 0 20px;padding-left:18px;font-size:14px;line-height:1.7;color:#1f2937;">
         <li>Create the Xero contact for ${escapeHtml(d.businessName)} and set up the recurring invoice.</li>
         <li>Send the first invoice, payable by EFT.</li>
-        <li>After onboarding has checked CIPC and the signer&rsquo;s identity, mark the plan verified on internal.capucor.com. If the client says they didn&rsquo;t sign, void it there.</li>
+        ${
+          d.payrollOnly
+            ? ''
+            : `<li>At onboarding, ask if they&rsquo;ll send customer invoices from Xero, and agree whether we match the payments. Then choose their Xero plan. It&rsquo;s in the fee.</li>
+        `
+        }<li>After onboarding has checked CIPC and the signer&rsquo;s identity, mark the plan verified on internal.capucor.com. If the client says they didn&rsquo;t sign, void it there.</li>
       </ol>
       ${ownerDetails(d)}
       ${
@@ -801,6 +806,7 @@ function signedPackage(p) {
     monthlyZAR:
       p.total_charge_zar === undefined || p.total_charge_zar === null ? null : Number(p.total_charge_zar),
     extras: addonSummary(addons, p.tier_slug),
+    payrollOnly: p.tier_slug === PAYROLL_ONLY_TIER,
   };
 }
 

@@ -1,0 +1,848 @@
+{
+  "invoicing": {
+    "tier_slug": "custom",
+    "base_monthly_zar": 1950,
+    "vat_rate": 0,
+    "line_items": [
+      {
+        "slug": "accounting",
+        "name": "Accounting and tax, with a quarterly business review",
+        "bracket_label": null,
+        "price_zar": 750
+      },
+      {
+        "slug": "bookkeeping",
+        "name": "Bookkeeping, updated every month",
+        "bracket_label": null,
+        "price_zar": 750
+      },
+      {
+        "slug": "xero",
+        "name": "Customer invoicing from Xero",
+        "bracket_label": null,
+        "price_zar": 450
+      }
+    ],
+    "addon_prices": {
+      "priority-support": 950,
+      "personal-tax:1": 75,
+      "personal-tax:2": 150,
+      "personal-tax:3": 225,
+      "personal-tax:4": 300,
+      "personal-tax:5": 375,
+      "personal-tax:6": 450,
+      "personal-tax:7": 525,
+      "personal-tax:8": 600,
+      "personal-tax:9": 675,
+      "personal-tax:10": 750
+    },
+    "default_addons": [],
+    "preselected": true,
+    "terms_version": "2027.1",
+    "model": "built-1",
+    "built": {
+      "v": 1,
+      "accounting": {
+        "revenueOrdinal": 2001,
+        "transactionsOrdinal": 2001,
+        "vatRegistered": false,
+        "processing": "monthly",
+        "review": "quarterly",
+        "xeroInvoicing": true,
+        "supplierManagement": false
+      },
+      "payroll": null,
+      "party": {
+        "legalForm": "not-asked",
+        "legalName": "Old invoicing"
+      }
+    },
+    "wording": {
+      "chips": [
+        "R0 to R1m",
+        "up to 50 transactions",
+        "Not VAT registered"
+      ],
+      "schedule": [
+        "Dedicated finance team",
+        "Year-round support (email to team@capucor.com, Monday to Friday 08:00 to 17:00, reply within 2 business days; calls by appointment)",
+        "Annual financial statements",
+        "SARS & CIPC submission (income tax and provisional tax returns, CIPC annual return and beneficial ownership filing)",
+        "Xero accounting software",
+        "Books updated every month: we record your bank transactions and cash purchases, and reconcile your bank after month-end",
+        "Quarterly business review: a report on your key numbers, with a senior accountant's written view of what's going well, what needs attention and what to do next. You can ask for a call to talk it through",
+        "Customer invoicing from Xero: you create and send your invoices in Xero, and we match the payments you receive to them, so you can see who still owes you"
+      ],
+      "exclusions": [
+        "Supplier bills (not part of this package)",
+        "Payroll (not part of this package)",
+        "VAT returns, because you told us you're not registered for VAT. Tell us if your taxable sales come close to R2.3 million in any 12 months, because you must then register",
+        "Independent audits or assurance engagements (we act as your accountants, not auditors)",
+        "Catch-up or prior-period work older than the 3 months before your plan starts, unless we've agreed it with you in writing",
+        "VAT registration itself",
+        "Paying your suppliers, your staff or SARS. You make every payment",
+        "Budgets, cash-flow forecasts and tax strategy, which we quote on request",
+        "Provisional tax returns for directors, partners or family members in their own names, which we quote on request. If you trade in your own name, your own are included.",
+        "COIDA / Workmen’s Compensation registration",
+        "PAYE, UIF or SDL employer registration with SARS",
+        "SARS audits, verifications, objections and disputes",
+        "CIPC or SARS change requests (director, member, address, name or public-officer changes)",
+        "Company or trust registrations and deregistrations, and any other regulatory registrations",
+        "Once-off or ad-hoc projects, and any work not listed in your schedule above"
+      ],
+      "allowances": [
+        {
+          "slug": "accounting",
+          "name": "Accounting, tax and compliance",
+          "band": "R0 to R1m",
+          "text": "Your fee is based on your annual turnover band."
+        },
+        {
+          "slug": "bookkeeping",
+          "name": "Bookkeeping",
+          "band": "up to 50 transactions a month",
+          "text": "A transaction is a line on your business bank or card statement, or a purchase you pay for in cash that never goes through the bank. Invoices, supplier bills and journals don't count."
+        }
+      ],
+      "allowanceNote": "We check these at your plan review against your average over the last 3 to 12 months. Your fee can go down as well as up, and we agree any change with you before it applies.",
+      "feeNotes": [
+        "Billed monthly in advance. Your first close runs in the following new month.",
+        "This is the full monthly price. No VAT is added.",
+        "Work for the 3 months before your plan starts is included, provided it would have been in scope then. Older periods are catch-up work, which we quote before we begin."
+      ],
+      "ours": [
+        "Do the work in your schedule as often as it says, and submit your SARS and CIPC filings on time.",
+        "Keep your books up to date as often as your package says, reconcile them after month-end and give you your business review.",
+        "Match the payments you receive to your invoices.",
+        "Tell you in good time about payments that fall due, and flag anything that needs a decision.",
+        "Reply to your emails to team@capucor.com within 2 business days (we work Monday to Friday, 08:00 to 17:00), and set up a call by appointment when a question needs one.",
+        "Reply times are our service standards, not guarantees. We meet them in the normal course and tell you when something will take longer.",
+        "Act with reasonable care and skill, in line with the SAICA code we work under."
+      ],
+      "yours": [
+        "Give us your bank statements, invoices and supporting documents in good time each cycle.",
+        "Send us the slips for anything you pay for in cash.",
+        "Create and send your invoices in Xero.",
+        "Make sure the information you give us is complete and accurate, and tell us when things change.",
+        "Approve returns and reports before we submit or file them where we ask you to.",
+        "Keep your own copies of your records. We work mainly in the cloud (Xero), and the originals stay yours."
+      ],
+      "extras": [
+        {
+          "slug": "priority-support",
+          "name": "Priority support",
+          "description": "A dedicated WhatsApp channel to your accountant and team. Message us before 15:00 and we reply the same business day.",
+          "ours": [
+            "Reply on WhatsApp within the times in your schedule."
+          ],
+          "yours": [
+            "Use the WhatsApp channel we set up for you, so your messages reach the whole team."
+          ]
+        },
+        {
+          "slug": "personal-tax",
+          "name": "Personal tax returns",
+          "description": "For you, your partner or your co-directors. We prepare and submit one income tax return for each person, every year. If you trade in your own name, your own return is already in your package.",
+          "max": 10,
+          "ours": [
+            "Prepare and submit each person's income tax return."
+          ],
+          "yours": [
+            "Send us each person's tax documents when we ask for them."
+          ]
+        }
+      ],
+      "extraLines": {
+        "priority-support": {
+          "fee": "Priority support",
+          "schedule": "Priority support: a dedicated WhatsApp channel to your accountant and team, Monday to Friday, 08:00 to 17:00. Messages before 15:00 get a reply the same business day, and messages from 15:00 by 12:00 the next business day. A reply is the answer, or when you can expect it"
+        },
+        "personal-tax:1": {
+          "fee": "Personal tax returns for 1 person",
+          "schedule": "Personal tax returns for 1 person: one income tax return (ITR12) for each person, every year"
+        },
+        "personal-tax:2": {
+          "fee": "Personal tax returns for 2 people",
+          "schedule": "Personal tax returns for 2 people: one income tax return (ITR12) for each person, every year"
+        },
+        "personal-tax:3": {
+          "fee": "Personal tax returns for 3 people",
+          "schedule": "Personal tax returns for 3 people: one income tax return (ITR12) for each person, every year"
+        },
+        "personal-tax:4": {
+          "fee": "Personal tax returns for 4 people",
+          "schedule": "Personal tax returns for 4 people: one income tax return (ITR12) for each person, every year"
+        },
+        "personal-tax:5": {
+          "fee": "Personal tax returns for 5 people",
+          "schedule": "Personal tax returns for 5 people: one income tax return (ITR12) for each person, every year"
+        },
+        "personal-tax:6": {
+          "fee": "Personal tax returns for 6 people",
+          "schedule": "Personal tax returns for 6 people: one income tax return (ITR12) for each person, every year"
+        },
+        "personal-tax:7": {
+          "fee": "Personal tax returns for 7 people",
+          "schedule": "Personal tax returns for 7 people: one income tax return (ITR12) for each person, every year"
+        },
+        "personal-tax:8": {
+          "fee": "Personal tax returns for 8 people",
+          "schedule": "Personal tax returns for 8 people: one income tax return (ITR12) for each person, every year"
+        },
+        "personal-tax:9": {
+          "fee": "Personal tax returns for 9 people",
+          "schedule": "Personal tax returns for 9 people: one income tax return (ITR12) for each person, every year"
+        },
+        "personal-tax:10": {
+          "fee": "Personal tax returns for 10 people",
+          "schedule": "Personal tax returns for 10 people: one income tax return (ITR12) for each person, every year"
+        }
+      }
+    }
+  },
+  "suppliers": {
+    "tier_slug": "custom",
+    "base_monthly_zar": 2600,
+    "vat_rate": 0,
+    "line_items": [
+      {
+        "slug": "accounting",
+        "name": "Accounting and tax, with a quarterly business review",
+        "bracket_label": null,
+        "price_zar": 750
+      },
+      {
+        "slug": "bookkeeping",
+        "name": "Bookkeeping, updated every month",
+        "bracket_label": null,
+        "price_zar": 750
+      },
+      {
+        "slug": "xero",
+        "name": "Xero plan for supplier bills",
+        "bracket_label": null,
+        "price_zar": 450
+      },
+      {
+        "slug": "suppliers",
+        "name": "Supplier bills",
+        "bracket_label": null,
+        "price_zar": 650
+      }
+    ],
+    "addon_prices": {
+      "priority-support": 950,
+      "personal-tax:1": 75,
+      "personal-tax:2": 150,
+      "personal-tax:3": 225,
+      "personal-tax:4": 300,
+      "personal-tax:5": 375,
+      "personal-tax:6": 450,
+      "personal-tax:7": 525,
+      "personal-tax:8": 600,
+      "personal-tax:9": 675,
+      "personal-tax:10": 750
+    },
+    "default_addons": [],
+    "preselected": true,
+    "terms_version": "2027.1",
+    "model": "built-1",
+    "built": {
+      "v": 1,
+      "accounting": {
+        "revenueOrdinal": 2001,
+        "transactionsOrdinal": 2001,
+        "vatRegistered": false,
+        "processing": "monthly",
+        "review": "quarterly",
+        "xeroInvoicing": false,
+        "supplierManagement": true
+      },
+      "payroll": null,
+      "party": {
+        "legalForm": "not-asked",
+        "legalName": "Old suppliers"
+      }
+    },
+    "wording": {
+      "chips": [
+        "R0 to R1m",
+        "up to 50 transactions",
+        "Not VAT registered"
+      ],
+      "schedule": [
+        "Dedicated finance team",
+        "Year-round support (email to team@capucor.com, Monday to Friday 08:00 to 17:00, reply within 2 business days; calls by appointment)",
+        "Annual financial statements",
+        "SARS & CIPC submission (income tax and provisional tax returns, CIPC annual return and beneficial ownership filing)",
+        "Xero accounting software",
+        "Books updated every month: we record your bank transactions and cash purchases, and reconcile your bank after month-end",
+        "Quarterly business review: a report on your key numbers, with a senior accountant's written view of what's going well, what needs attention and what to do next. You can ask for a call to talk it through",
+        "Supplier bills: we record the bills you send us, match them to your payments and check them against the supplier statements you send. You make the payments"
+      ],
+      "exclusions": [
+        "Customer invoicing from Xero (not part of this package)",
+        "Payroll (not part of this package)",
+        "VAT returns, because you told us you're not registered for VAT. Tell us if your taxable sales come close to R2.3 million in any 12 months, because you must then register",
+        "Independent audits or assurance engagements (we act as your accountants, not auditors)",
+        "Catch-up or prior-period work older than the 3 months before your plan starts, unless we've agreed it with you in writing",
+        "VAT registration itself",
+        "Paying your suppliers, your staff or SARS. You make every payment",
+        "Budgets, cash-flow forecasts and tax strategy, which we quote on request",
+        "Provisional tax returns for directors, partners or family members in their own names, which we quote on request. If you trade in your own name, your own are included.",
+        "COIDA / Workmen’s Compensation registration",
+        "PAYE, UIF or SDL employer registration with SARS",
+        "SARS audits, verifications, objections and disputes",
+        "CIPC or SARS change requests (director, member, address, name or public-officer changes)",
+        "Company or trust registrations and deregistrations, and any other regulatory registrations",
+        "Once-off or ad-hoc projects, and any work not listed in your schedule above"
+      ],
+      "allowances": [
+        {
+          "slug": "accounting",
+          "name": "Accounting, tax and compliance",
+          "band": "R0 to R1m",
+          "text": "Your fee is based on your annual turnover band."
+        },
+        {
+          "slug": "bookkeeping",
+          "name": "Bookkeeping",
+          "band": "up to 50 transactions a month",
+          "text": "A transaction is a line on your business bank or card statement, or a purchase you pay for in cash that never goes through the bank. Invoices, supplier bills and journals don't count."
+        }
+      ],
+      "allowanceNote": "We check these at your plan review against your average over the last 3 to 12 months. Your fee can go down as well as up, and we agree any change with you before it applies.",
+      "feeNotes": [
+        "Billed monthly in advance. Your first close runs in the following new month.",
+        "This is the full monthly price. No VAT is added.",
+        "Work for the 3 months before your plan starts is included, provided it would have been in scope then. Older periods are catch-up work, which we quote before we begin."
+      ],
+      "ours": [
+        "Do the work in your schedule as often as it says, and submit your SARS and CIPC filings on time.",
+        "Keep your books up to date as often as your package says, reconcile them after month-end and give you your business review.",
+        "Record your supplier bills and check them against supplier statements.",
+        "Tell you in good time about payments that fall due, and flag anything that needs a decision.",
+        "Reply to your emails to team@capucor.com within 2 business days (we work Monday to Friday, 08:00 to 17:00), and set up a call by appointment when a question needs one.",
+        "Reply times are our service standards, not guarantees. We meet them in the normal course and tell you when something will take longer.",
+        "Act with reasonable care and skill, in line with the SAICA code we work under."
+      ],
+      "yours": [
+        "Give us your bank statements, invoices and supporting documents in good time each cycle.",
+        "Send us the slips for anything you pay for in cash.",
+        "Send us your supplier bills as they arrive and supplier statements every month, and pay your suppliers yourself.",
+        "Make sure the information you give us is complete and accurate, and tell us when things change.",
+        "Approve returns and reports before we submit or file them where we ask you to.",
+        "Keep your own copies of your records. We work mainly in the cloud (Xero), and the originals stay yours."
+      ],
+      "extras": [
+        {
+          "slug": "priority-support",
+          "name": "Priority support",
+          "description": "A dedicated WhatsApp channel to your accountant and team. Message us before 15:00 and we reply the same business day.",
+          "ours": [
+            "Reply on WhatsApp within the times in your schedule."
+          ],
+          "yours": [
+            "Use the WhatsApp channel we set up for you, so your messages reach the whole team."
+          ]
+        },
+        {
+          "slug": "personal-tax",
+          "name": "Personal tax returns",
+          "description": "For you, your partner or your co-directors. We prepare and submit one income tax return for each person, every year. If you trade in your own name, your own return is already in your package.",
+          "max": 10,
+          "ours": [
+            "Prepare and submit each person's income tax return."
+          ],
+          "yours": [
+            "Send us each person's tax documents when we ask for them."
+          ]
+        }
+      ],
+      "extraLines": {
+        "priority-support": {
+          "fee": "Priority support",
+          "schedule": "Priority support: a dedicated WhatsApp channel to your accountant and team, Monday to Friday, 08:00 to 17:00. Messages before 15:00 get a reply the same business day, and messages from 15:00 by 12:00 the next business day. A reply is the answer, or when you can expect it"
+        },
+        "personal-tax:1": {
+          "fee": "Personal tax returns for 1 person",
+          "schedule": "Personal tax returns for 1 person: one income tax return (ITR12) for each person, every year"
+        },
+        "personal-tax:2": {
+          "fee": "Personal tax returns for 2 people",
+          "schedule": "Personal tax returns for 2 people: one income tax return (ITR12) for each person, every year"
+        },
+        "personal-tax:3": {
+          "fee": "Personal tax returns for 3 people",
+          "schedule": "Personal tax returns for 3 people: one income tax return (ITR12) for each person, every year"
+        },
+        "personal-tax:4": {
+          "fee": "Personal tax returns for 4 people",
+          "schedule": "Personal tax returns for 4 people: one income tax return (ITR12) for each person, every year"
+        },
+        "personal-tax:5": {
+          "fee": "Personal tax returns for 5 people",
+          "schedule": "Personal tax returns for 5 people: one income tax return (ITR12) for each person, every year"
+        },
+        "personal-tax:6": {
+          "fee": "Personal tax returns for 6 people",
+          "schedule": "Personal tax returns for 6 people: one income tax return (ITR12) for each person, every year"
+        },
+        "personal-tax:7": {
+          "fee": "Personal tax returns for 7 people",
+          "schedule": "Personal tax returns for 7 people: one income tax return (ITR12) for each person, every year"
+        },
+        "personal-tax:8": {
+          "fee": "Personal tax returns for 8 people",
+          "schedule": "Personal tax returns for 8 people: one income tax return (ITR12) for each person, every year"
+        },
+        "personal-tax:9": {
+          "fee": "Personal tax returns for 9 people",
+          "schedule": "Personal tax returns for 9 people: one income tax return (ITR12) for each person, every year"
+        },
+        "personal-tax:10": {
+          "fee": "Personal tax returns for 10 people",
+          "schedule": "Personal tax returns for 10 people: one income tax return (ITR12) for each person, every year"
+        }
+      }
+    }
+  },
+  "both": {
+    "tier_slug": "custom",
+    "base_monthly_zar": 5880,
+    "vat_rate": 0,
+    "line_items": [
+      {
+        "slug": "accounting",
+        "name": "Accounting and tax, with a quarterly business review",
+        "bracket_label": null,
+        "price_zar": 1500
+      },
+      {
+        "slug": "bookkeeping",
+        "name": "Bookkeeping, updated every month",
+        "bracket_label": null,
+        "price_zar": 1550
+      },
+      {
+        "slug": "vat",
+        "name": "VAT returns",
+        "bracket_label": null,
+        "price_zar": 550
+      },
+      {
+        "slug": "xero",
+        "name": "Customer invoicing from Xero",
+        "bracket_label": null,
+        "price_zar": 450
+      },
+      {
+        "slug": "suppliers",
+        "name": "Supplier bills",
+        "bracket_label": null,
+        "price_zar": 660
+      },
+      {
+        "slug": "payroll",
+        "name": "Payroll for 10 employees",
+        "bracket_label": null,
+        "price_zar": 1170
+      }
+    ],
+    "addon_prices": {
+      "priority-support": 950,
+      "personal-tax:1": 75,
+      "personal-tax:2": 150,
+      "personal-tax:3": 225,
+      "personal-tax:4": 300,
+      "personal-tax:5": 375,
+      "personal-tax:6": 450,
+      "personal-tax:7": 525,
+      "personal-tax:8": 600,
+      "personal-tax:9": 675,
+      "personal-tax:10": 750
+    },
+    "default_addons": [],
+    "preselected": true,
+    "terms_version": "2027.1",
+    "model": "built-1",
+    "built": {
+      "v": 1,
+      "accounting": {
+        "revenueOrdinal": 2004,
+        "transactionsOrdinal": 2005,
+        "vatRegistered": true,
+        "processing": "monthly",
+        "review": "quarterly",
+        "xeroInvoicing": true,
+        "supplierManagement": true
+      },
+      "payroll": {
+        "employeesOrdinal": 2010,
+        "frequencies": []
+      },
+      "party": {
+        "legalForm": "not-asked",
+        "legalName": "Old both VAT"
+      }
+    },
+    "wording": {
+      "chips": [
+        "R5m to R10m",
+        "up to 150 transactions",
+        "VAT registered",
+        "10 employees"
+      ],
+      "schedule": [
+        "Dedicated finance team",
+        "Year-round support (email to team@capucor.com, Monday to Friday 08:00 to 17:00, reply within 2 business days; calls by appointment)",
+        "Annual financial statements",
+        "SARS & CIPC submission (income tax and provisional tax returns, CIPC annual return and beneficial ownership filing)",
+        "Xero accounting software",
+        "Books updated every month: we record your bank transactions and cash purchases, and reconcile your bank after month-end",
+        "Quarterly business review: a report on your key numbers, with a senior accountant's written view of what's going well, what needs attention and what to do next. You can ask for a call to talk it through",
+        "VAT returns (VAT201), prepared and submitted for every VAT period",
+        "Customer invoicing from Xero: you create and send your invoices in Xero, and we match the payments you receive to them, so you can see who still owes you",
+        "Supplier bills: we record the bills you send us, match them to your payments and check them against the supplier statements you send. You make the payments",
+        "Payroll and payslips for every pay run (every month, every two weeks, every week or a mix, as you pay your staff)",
+        "PAYE and UIF, and SDL if it applies to you, filed with SARS every month (EMP201)",
+        "UIF employee declaration every month",
+        "EMP501 reconciliations twice a year, and IRP5 certificates",
+        "COIDA Return of Earnings every year"
+      ],
+      "exclusions": [
+        "Independent audits or assurance engagements (we act as your accountants, not auditors)",
+        "Drafting employment contracts or handling CCMA / labour disputes",
+        "Catch-up or prior-period work older than the 3 months before your plan starts, unless we've agreed it with you in writing",
+        "VAT registration itself",
+        "Paying your suppliers, your staff or SARS. You make every payment",
+        "Budgets, cash-flow forecasts and tax strategy, which we quote on request",
+        "Provisional tax returns for directors, partners or family members in their own names, which we quote on request. If you trade in your own name, your own are included.",
+        "COIDA / Workmen’s Compensation registration",
+        "PAYE, UIF or SDL employer registration with SARS",
+        "SARS audits, verifications, objections and disputes",
+        "CIPC or SARS change requests (director, member, address, name or public-officer changes)",
+        "Company or trust registrations and deregistrations, and any other regulatory registrations",
+        "Once-off or ad-hoc projects, and any work not listed in your schedule above"
+      ],
+      "allowances": [
+        {
+          "slug": "accounting",
+          "name": "Accounting, tax and compliance",
+          "band": "R5m to R10m",
+          "text": "Your fee is based on your annual turnover band."
+        },
+        {
+          "slug": "bookkeeping",
+          "name": "Bookkeeping",
+          "band": "up to 150 transactions a month",
+          "text": "A transaction is a line on your business bank or card statement, or a purchase you pay for in cash that never goes through the bank. Invoices, supplier bills and journals don't count."
+        },
+        {
+          "slug": "payroll",
+          "name": "Payroll",
+          "band": "10 employees",
+          "text": "Your fee is based on everyone on your payroll. It stays the same however often you pay them."
+        }
+      ],
+      "allowanceNote": "We check these at your plan review against your average over the last 3 to 12 months. Your fee can go down as well as up, and we agree any change with you before it applies.",
+      "feeNotes": [
+        "Billed monthly in advance. Your first close runs in the following new month.",
+        "This is the full monthly price. No VAT is added.",
+        "Work for the 3 months before your plan starts is included, provided it would have been in scope then. Older periods are catch-up work, which we quote before we begin."
+      ],
+      "ours": [
+        "Do the work in your schedule as often as it says, and submit your SARS and CIPC filings on time.",
+        "Keep your books up to date as often as your package says, reconcile them after month-end and give you your business review.",
+        "Record your supplier bills and check them against supplier statements.",
+        "Match the payments you receive to your invoices.",
+        "Agree your pay days with you before your first pay run.",
+        "Give you payslips and a payrun report for every pay run.",
+        "Submit your EMP201 every month, your EMP501 reconciliations twice a year and your COIDA Return of Earnings every year on time, and issue IRP5 certificates at year-end.",
+        "Tell you in good time about PAYE and UIF payments (and SDL if it applies to you) that fall due, and flag anything that needs a decision.",
+        "Tell you in good time about payments that fall due, and flag anything that needs a decision.",
+        "Reply to your emails to team@capucor.com within 2 business days (we work Monday to Friday, 08:00 to 17:00), and set up a call by appointment when a question needs one.",
+        "Reply times are our service standards, not guarantees. We meet them in the normal course and tell you when something will take longer.",
+        "Act with reasonable care and skill, in line with the SAICA code we work under."
+      ],
+      "yours": [
+        "Give us your bank statements, invoices and supporting documents in good time each cycle.",
+        "Send us the slips for anything you pay for in cash.",
+        "Send us your supplier bills as they arrive and supplier statements every month, and pay your suppliers yourself.",
+        "Create and send your invoices in Xero.",
+        "Tell us how often you pay your staff, and on which days.",
+        "Send us your payroll changes (hours, overtime, commission, leave taken and leavers) for every pay run: for monthly pay by 17:00, two business days before pay day, and for weekly or two-weekly pay by the time we agreed with you.",
+        "Give us each new starter's details (ID number, tax number, start date and pay terms) before the cut-off for their first pay run.",
+        "Check the payslips and payrun report for every pay run when we send them, and tell us before pay day if anything is wrong. Approve returns before we submit them where we ask you to.",
+        "Pay your staff and SARS yourself.",
+        "Make sure the information you give us is complete and accurate, and tell us when things change.",
+        "Approve returns and reports before we submit or file them where we ask you to.",
+        "Keep your own copies of your records. We work mainly in the cloud (Xero), and the originals stay yours."
+      ],
+      "extras": [
+        {
+          "slug": "priority-support",
+          "name": "Priority support",
+          "description": "A dedicated WhatsApp channel to your accountant and team. Message us before 15:00 and we reply the same business day.",
+          "ours": [
+            "Reply on WhatsApp within the times in your schedule."
+          ],
+          "yours": [
+            "Use the WhatsApp channel we set up for you, so your messages reach the whole team."
+          ]
+        },
+        {
+          "slug": "personal-tax",
+          "name": "Personal tax returns",
+          "description": "For you, your partner or your co-directors. We prepare and submit one income tax return for each person, every year. If you trade in your own name, your own return is already in your package.",
+          "max": 10,
+          "ours": [
+            "Prepare and submit each person's income tax return."
+          ],
+          "yours": [
+            "Send us each person's tax documents when we ask for them."
+          ]
+        }
+      ],
+      "extraLines": {
+        "priority-support": {
+          "fee": "Priority support",
+          "schedule": "Priority support: a dedicated WhatsApp channel to your accountant and team, Monday to Friday, 08:00 to 17:00. Messages before 15:00 get a reply the same business day, and messages from 15:00 by 12:00 the next business day. A reply is the answer, or when you can expect it"
+        },
+        "personal-tax:1": {
+          "fee": "Personal tax returns for 1 person",
+          "schedule": "Personal tax returns for 1 person: one income tax return (ITR12) for each person, every year"
+        },
+        "personal-tax:2": {
+          "fee": "Personal tax returns for 2 people",
+          "schedule": "Personal tax returns for 2 people: one income tax return (ITR12) for each person, every year"
+        },
+        "personal-tax:3": {
+          "fee": "Personal tax returns for 3 people",
+          "schedule": "Personal tax returns for 3 people: one income tax return (ITR12) for each person, every year"
+        },
+        "personal-tax:4": {
+          "fee": "Personal tax returns for 4 people",
+          "schedule": "Personal tax returns for 4 people: one income tax return (ITR12) for each person, every year"
+        },
+        "personal-tax:5": {
+          "fee": "Personal tax returns for 5 people",
+          "schedule": "Personal tax returns for 5 people: one income tax return (ITR12) for each person, every year"
+        },
+        "personal-tax:6": {
+          "fee": "Personal tax returns for 6 people",
+          "schedule": "Personal tax returns for 6 people: one income tax return (ITR12) for each person, every year"
+        },
+        "personal-tax:7": {
+          "fee": "Personal tax returns for 7 people",
+          "schedule": "Personal tax returns for 7 people: one income tax return (ITR12) for each person, every year"
+        },
+        "personal-tax:8": {
+          "fee": "Personal tax returns for 8 people",
+          "schedule": "Personal tax returns for 8 people: one income tax return (ITR12) for each person, every year"
+        },
+        "personal-tax:9": {
+          "fee": "Personal tax returns for 9 people",
+          "schedule": "Personal tax returns for 9 people: one income tax return (ITR12) for each person, every year"
+        },
+        "personal-tax:10": {
+          "fee": "Personal tax returns for 10 people",
+          "schedule": "Personal tax returns for 10 people: one income tax return (ITR12) for each person, every year"
+        }
+      }
+    }
+  },
+  "neither": {
+    "tier_slug": "custom",
+    "base_monthly_zar": 1500,
+    "vat_rate": 0,
+    "line_items": [
+      {
+        "slug": "accounting",
+        "name": "Accounting and tax, with a quarterly business review",
+        "bracket_label": null,
+        "price_zar": 750
+      },
+      {
+        "slug": "bookkeeping",
+        "name": "Bookkeeping, updated every month",
+        "bracket_label": null,
+        "price_zar": 750
+      }
+    ],
+    "addon_prices": {
+      "priority-support": 950,
+      "personal-tax:1": 75,
+      "personal-tax:2": 150,
+      "personal-tax:3": 225,
+      "personal-tax:4": 300,
+      "personal-tax:5": 375,
+      "personal-tax:6": 450,
+      "personal-tax:7": 525,
+      "personal-tax:8": 600,
+      "personal-tax:9": 675,
+      "personal-tax:10": 750
+    },
+    "default_addons": [],
+    "preselected": true,
+    "terms_version": "2027.1",
+    "model": "built-1",
+    "built": {
+      "v": 1,
+      "accounting": {
+        "revenueOrdinal": 2001,
+        "transactionsOrdinal": 2001,
+        "vatRegistered": false,
+        "processing": "monthly",
+        "review": "quarterly",
+        "xeroInvoicing": false,
+        "supplierManagement": false
+      },
+      "payroll": null,
+      "party": {
+        "legalForm": "not-asked",
+        "legalName": "Old plain"
+      }
+    },
+    "wording": {
+      "chips": [
+        "R0 to R1m",
+        "up to 50 transactions",
+        "Not VAT registered"
+      ],
+      "schedule": [
+        "Dedicated finance team",
+        "Year-round support (email to team@capucor.com, Monday to Friday 08:00 to 17:00, reply within 2 business days; calls by appointment)",
+        "Annual financial statements",
+        "SARS & CIPC submission (income tax and provisional tax returns, CIPC annual return and beneficial ownership filing)",
+        "Xero accounting software",
+        "Books updated every month: we record your bank transactions and cash purchases, and reconcile your bank after month-end",
+        "Quarterly business review: a report on your key numbers, with a senior accountant's written view of what's going well, what needs attention and what to do next. You can ask for a call to talk it through"
+      ],
+      "exclusions": [
+        "Supplier bills (not part of this package)",
+        "Customer invoicing from Xero (not part of this package)",
+        "Payroll (not part of this package)",
+        "VAT returns, because you told us you're not registered for VAT. Tell us if your taxable sales come close to R2.3 million in any 12 months, because you must then register",
+        "Independent audits or assurance engagements (we act as your accountants, not auditors)",
+        "Catch-up or prior-period work older than the 3 months before your plan starts, unless we've agreed it with you in writing",
+        "VAT registration itself",
+        "Paying your suppliers, your staff or SARS. You make every payment",
+        "Budgets, cash-flow forecasts and tax strategy, which we quote on request",
+        "Provisional tax returns for directors, partners or family members in their own names, which we quote on request. If you trade in your own name, your own are included.",
+        "COIDA / Workmen’s Compensation registration",
+        "PAYE, UIF or SDL employer registration with SARS",
+        "SARS audits, verifications, objections and disputes",
+        "CIPC or SARS change requests (director, member, address, name or public-officer changes)",
+        "Company or trust registrations and deregistrations, and any other regulatory registrations",
+        "Once-off or ad-hoc projects, and any work not listed in your schedule above"
+      ],
+      "allowances": [
+        {
+          "slug": "accounting",
+          "name": "Accounting, tax and compliance",
+          "band": "R0 to R1m",
+          "text": "Your fee is based on your annual turnover band."
+        },
+        {
+          "slug": "bookkeeping",
+          "name": "Bookkeeping",
+          "band": "up to 50 transactions a month",
+          "text": "A transaction is a line on your business bank or card statement, or a purchase you pay for in cash that never goes through the bank. Invoices, supplier bills and journals don't count."
+        }
+      ],
+      "allowanceNote": "We check these at your plan review against your average over the last 3 to 12 months. Your fee can go down as well as up, and we agree any change with you before it applies.",
+      "feeNotes": [
+        "Billed monthly in advance. Your first close runs in the following new month.",
+        "This is the full monthly price. No VAT is added.",
+        "Work for the 3 months before your plan starts is included, provided it would have been in scope then. Older periods are catch-up work, which we quote before we begin."
+      ],
+      "ours": [
+        "Do the work in your schedule as often as it says, and submit your SARS and CIPC filings on time.",
+        "Keep your books up to date as often as your package says, reconcile them after month-end and give you your business review.",
+        "Tell you in good time about payments that fall due, and flag anything that needs a decision.",
+        "Reply to your emails to team@capucor.com within 2 business days (we work Monday to Friday, 08:00 to 17:00), and set up a call by appointment when a question needs one.",
+        "Reply times are our service standards, not guarantees. We meet them in the normal course and tell you when something will take longer.",
+        "Act with reasonable care and skill, in line with the SAICA code we work under."
+      ],
+      "yours": [
+        "Give us your bank statements, invoices and supporting documents in good time each cycle.",
+        "Send us the slips for anything you pay for in cash.",
+        "Make sure the information you give us is complete and accurate, and tell us when things change.",
+        "Approve returns and reports before we submit or file them where we ask you to.",
+        "Keep your own copies of your records. We work mainly in the cloud (Xero), and the originals stay yours."
+      ],
+      "extras": [
+        {
+          "slug": "priority-support",
+          "name": "Priority support",
+          "description": "A dedicated WhatsApp channel to your accountant and team. Message us before 15:00 and we reply the same business day.",
+          "ours": [
+            "Reply on WhatsApp within the times in your schedule."
+          ],
+          "yours": [
+            "Use the WhatsApp channel we set up for you, so your messages reach the whole team."
+          ]
+        },
+        {
+          "slug": "personal-tax",
+          "name": "Personal tax returns",
+          "description": "For you, your partner or your co-directors. We prepare and submit one income tax return for each person, every year. If you trade in your own name, your own return is already in your package.",
+          "max": 10,
+          "ours": [
+            "Prepare and submit each person's income tax return."
+          ],
+          "yours": [
+            "Send us each person's tax documents when we ask for them."
+          ]
+        }
+      ],
+      "extraLines": {
+        "priority-support": {
+          "fee": "Priority support",
+          "schedule": "Priority support: a dedicated WhatsApp channel to your accountant and team, Monday to Friday, 08:00 to 17:00. Messages before 15:00 get a reply the same business day, and messages from 15:00 by 12:00 the next business day. A reply is the answer, or when you can expect it"
+        },
+        "personal-tax:1": {
+          "fee": "Personal tax returns for 1 person",
+          "schedule": "Personal tax returns for 1 person: one income tax return (ITR12) for each person, every year"
+        },
+        "personal-tax:2": {
+          "fee": "Personal tax returns for 2 people",
+          "schedule": "Personal tax returns for 2 people: one income tax return (ITR12) for each person, every year"
+        },
+        "personal-tax:3": {
+          "fee": "Personal tax returns for 3 people",
+          "schedule": "Personal tax returns for 3 people: one income tax return (ITR12) for each person, every year"
+        },
+        "personal-tax:4": {
+          "fee": "Personal tax returns for 4 people",
+          "schedule": "Personal tax returns for 4 people: one income tax return (ITR12) for each person, every year"
+        },
+        "personal-tax:5": {
+          "fee": "Personal tax returns for 5 people",
+          "schedule": "Personal tax returns for 5 people: one income tax return (ITR12) for each person, every year"
+        },
+        "personal-tax:6": {
+          "fee": "Personal tax returns for 6 people",
+          "schedule": "Personal tax returns for 6 people: one income tax return (ITR12) for each person, every year"
+        },
+        "personal-tax:7": {
+          "fee": "Personal tax returns for 7 people",
+          "schedule": "Personal tax returns for 7 people: one income tax return (ITR12) for each person, every year"
+        },
+        "personal-tax:8": {
+          "fee": "Personal tax returns for 8 people",
+          "schedule": "Personal tax returns for 8 people: one income tax return (ITR12) for each person, every year"
+        },
+        "personal-tax:9": {
+          "fee": "Personal tax returns for 9 people",
+          "schedule": "Personal tax returns for 9 people: one income tax return (ITR12) for each person, every year"
+        },
+        "personal-tax:10": {
+          "fee": "Personal tax returns for 10 people",
+          "schedule": "Personal tax returns for 10 people: one income tax return (ITR12) for each person, every year"
+        }
+      }
+    }
+  }
+}

@@ -13,30 +13,30 @@ import {
   readOptions,
 } from '@/lib/proposalOptions';
 import { extrasOffered, readStepState, signSelection, stepQuery, stepsFor } from '@/lib/proposalThread';
+import v1Options from './fixtures/built-v1-options.json';
 import { NO_EXTRAS, accounting, contractor, ladder, option } from './helpers/built-package';
 
 const json = <T,>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
 const names = (o: ReturnType<typeof option>, addons = o.default_addons) =>
   optionLineItems(o, addons).map((l) => [l.name, l.price]);
 
-describe('the R7 400 example', () => {
+describe('the R7 280 example', () => {
   const o = option(contractor(), { personalTaxPeople: 2 });
 
   it('stores only the service parts in the base, and shows every line once', () => {
-    expect(o.base_monthly_zar).toBe(7250);
+    expect(o.base_monthly_zar).toBe(7130);
     expect(names(o)).toEqual([
-      ['Accounting and tax, with a monthly business review', 2400],
-      ['Bookkeeping, updated every week', 2020],
-      ['VAT returns', 550],
-      ['Customer invoicing from Xero', 450],
-      ['Supplier bills', 660],
+      ['Accounting and tax, with a monthly business review', 2560],
+      ['Bookkeeping, updated every week', 2150],
+      ['VAT returns', 570],
+      ['Supplier bills', 680],
       ['Payroll for 10 employees, paid every month and every week', 1170],
       ['Personal tax returns for 2 people', 150],
     ]);
-    expect(optionMonthly(o, o.default_addons)).toBe(7400);
+    expect(optionMonthly(o, o.default_addons)).toBe(7280);
     expect(createdEmailContent([o])).toMatchObject({
-      totalChargeZAR: 7400,
-      options: [{ tierName: 'Finance Team Subscription', monthlyZAR: 7400 }],
+      totalChargeZAR: 7280,
+      options: [{ tierName: 'Finance Team Subscription', monthlyZAR: 7280 }],
     });
   });
 
@@ -85,14 +85,31 @@ describe('each part changes its own words and nothing else', () => {
       yours: { gone: ['Send us your supplier bills as t'], added: [] },
     });
   });
-  it('no invoicing: the Xero line stays, named for supplier bills', () => {
+  // Customer invoicing is recorded, never priced (Zjak, 2027-01-02).
+  it('no payment matching', () => {
     expect(change({ xeroInvoicing: false })).toEqual({
-      fees: { gone: ['Customer invoicing from Xero'], added: ['Xero plan for supplier bills'] },
+      fees: none,
       schedule: { gone: ['Customer invoicing from Xero: yo'], added: [] },
-      exclusions: { gone: [], added: ['Customer invoicing from Xero (no'] },
+      exclusions: { gone: [], added: ['Matching customer payments to yo'] },
       ours: { gone: ['Match the payments you receive t'], added: [] },
       yours: { gone: ['Create and send your invoices in'], added: [] },
     });
+  });
+  it('invoicing not agreed yet, as from the website: no promise to match before it is', () => {
+    expect(change({ xeroInvoicing: null })).toEqual({
+      fees: none,
+      schedule: { gone: ['Customer invoicing from Xero: yo'], added: ["Customer invoicing from Xero, if"] },
+      exclusions: none,
+      ours: { gone: ['Match the payments you receive t'], added: ["Agree with you whether you'll se"] },
+      yours: { gone: ['Create and send your invoices in'], added: ["Tell us if you'd like to send yo"] },
+    });
+  });
+  it('whatever was agreed, sending invoices and collecting debt stay with the client', () => {
+    for (const xeroInvoicing of [true, false, null]) {
+      const o = option(contractor({ accounting: accounting({ xeroInvoicing }) }));
+      expect(o.wording.exclusions).toContain('Creating or sending invoices to your customers, and collecting what they owe you');
+      expect(o.base_monthly_zar).toBe(full.base_monthly_zar);
+    }
   });
   it('not VAT registered', () => {
     expect(change({ vatRegistered: false })).toEqual({
@@ -184,7 +201,7 @@ describe('payroll on its own', () => {
 
 describe('a one-person business on a yearly review', () => {
   const solo = contractor({
-    accounting: accounting({ revenueOrdinal: 2001, transactionsOrdinal: 2001, vatRegistered: false, processing: 'monthly', review: 'yearly', xeroInvoicing: false, supplierManagement: false }),
+    accounting: accounting({ revenueOrdinal: 3001, transactionsOrdinal: 3001, vatRegistered: false, processing: 'monthly', review: 'yearly', xeroInvoicing: false, supplierManagement: false }),
     payroll: null,
     party: { legalForm: 'sole-proprietor', legalName: 'Sam Example' },
   });
@@ -213,15 +230,15 @@ describe('a one-person business on a yearly review', () => {
 describe('extras', () => {
   const o = option(contractor(), { personalTaxPeople: 2 });
   it('all on, all off, one and ten people', () => {
-    expect(optionMonthly(o, [])).toBe(7250);
-    expect(optionMonthly(o, ['priority-support', 'kpi-pulse', 'personal-tax:10'])).toBe(9900);
+    expect(optionMonthly(o, [])).toBe(7130);
+    expect(optionMonthly(o, ['priority-support', 'kpi-pulse', 'personal-tax:10'])).toBe(9780);
     expect(names(o, ['personal-tax:1']).at(-1)).toEqual(['Personal tax returns for 1 person', 75]);
   });
   it('a reload keeps the choice and the total', () => {
     const state = { step: 'extras' as const, tierSlug: 'custom', ticks: { 'priority-support': 1, 'kpi-pulse': 1, 'personal-tax': 3 } };
     const again = readStepState(new URLSearchParams(stepQuery('', state)), [{ option: o }]);
     expect(again).toEqual(state);
-    expect(optionMonthly(o, signSelection({ option: o }, again.ticks).addons)).toBe(7250 + 950 + 950 + 225);
+    expect(optionMonthly(o, signSelection({ option: o }, again.ticks).addons)).toBe(7130 + 950 + 950 + 225);
   });
   it('a direct link to Sign opens there with the extras in the proposal', () => {
     const state = readStepState(new URLSearchParams('step=sign'), [{ option: o }]);
@@ -239,6 +256,39 @@ describe('extras', () => {
     for (const bad of [['whatsapp-support'], ['personal-tax:11'], ['personal-tax:1', 'personal-tax:2'], ['kpi-pulse', 'kpi-pulse']]) {
       expect(builtAddonsToSign(o, bad)).toBeNull();
     }
+  });
+});
+
+// Issued by the code before Xero was included (made-up clients, v1, price list
+// 2000+n): they must show, and sign, exactly as they were sent.
+describe('proposals sent before Xero was included', () => {
+  it.each([
+    ['invoicing', 1950, 'Customer invoicing from Xero'],
+    ['suppliers', 2600, 'Xero plan for supplier bills'],
+    ['both', 5880, 'Customer invoicing from Xero'],
+    ['neither', 1500, null],
+  ] as const)('%s: still R%i, with its own Xero line', (key, total, xeroLine) => {
+    const stored = v1Options[key];
+    const read = readOptions([stored], 'custom');
+    if (read.kind !== 'ok') throw new Error(read.kind);
+    const o = read.options[0]!;
+    expect(o).toEqual(stored);
+    expect(optionMonthly(o, o.default_addons)).toBe(total);
+    const line = optionLineItems(o, []).find((l) => l.slug === 'xero');
+    expect(line && [line.name, line.price]).toEqual(xeroLine ? [xeroLine, 450] : undefined);
+  });
+  it('a v1 package with the Xero line missing, or a new one with it, is damaged', () => {
+    const v1 = json(v1Options.suppliers);
+    v1.line_items = v1.line_items.filter((l) => l.slug !== 'xero');
+    v1.base_monthly_zar -= 450;
+    expect(readOptions([v1], 'custom').kind).toBe('damaged');
+    expect(readOptions([{ ...v1Options.suppliers, built: { ...v1Options.suppliers.built, v: 2 } }], 'custom').kind).toBe('damaged');
+  });
+  it('an unanswered invoicing question is damage in v1, and allowed since', () => {
+    const v1 = v1Options.neither;
+    const unasked = (v: number) => [{ ...v1, built: { ...v1.built, v, accounting: { ...v1.built.accounting, xeroInvoicing: null } } }];
+    expect(readOptions(unasked(1), 'custom').kind).toBe('damaged');
+    expect(readOptions(unasked(2), 'custom').kind).toBe('ok');
   });
 });
 

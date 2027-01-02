@@ -6,7 +6,7 @@ const MARKETING_URL = process.env.NEXT_PUBLIC_MARKETING_URL ?? 'https://capucor.
 export const siteConfig = {
   name: 'Capucor Business Solutions',
   description:
-    'Monthly accounting, bookkeeping, payroll and SARS work for owner-run South African businesses with staff. One predictable monthly fee, with your books in Xero.',
+    'Monthly accounting, bookkeeping, payroll and SARS work for owner-run South African businesses with staff. One predictable monthly fee, with Xero included.',
   // Public site: canonicals, sitemap, OG tags, proposal + POPIA email links.
   marketingUrl: MARKETING_URL,
   ogImage: '/api/og',
