@@ -2,3 +2,5 @@
 # tests read scripts/*.mjs as source; CRLF breaks them on a Windows checkout. The blobs are already LF, so this changes no content.
 *.mjs text eol=lf
 *.sql text eol=lf
+# Vitest rewrites snapshots with LF, which shows them as modified on a Windows checkout.
+*.snap text eol=lf
