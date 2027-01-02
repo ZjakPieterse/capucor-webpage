@@ -38,7 +38,7 @@ export type PackageRequest = Pick<
   'accounting' | 'payroll' | 'prioritySupport' | 'kpiPulse' | 'personalTaxPeople'
 >;
 
-/** The last step of the calculator: who the proposal goes to, under the finished check. */
+/** The last step of the calculator: who the proposal goes to, under the finished overview. */
 export function ProposalForm({
   request,
   contact,
@@ -197,7 +197,7 @@ export function ProposalForm({
       <PrivacyNotice purpose="prepare and send your proposal" />
 
       {serverError && (
-        <p className="rounded-md border border-destructive/20 bg-destructive/10 p-3 text-sm text-destructive">
+        <p role="alert" className="rounded-md border border-destructive/20 bg-destructive/10 p-3 text-sm text-destructive">
           {serverError}
         </p>
       )}
@@ -233,7 +233,7 @@ export function ProposalSent({ delivery }: { delivery: ProposalDelivery }) {
   useEffect(() => heading.current?.focus({ preventScroll: true }), []);
   const address = <span className="font-medium text-foreground">{delivery.email}</span>;
   return (
-    <div className="calc-card px-5 py-10 text-center sm:px-10">
+    <div className="calc-panel is-roomy text-center">
       <span aria-hidden className="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-full bg-primary/10 text-primary">
         <MailCheck className="h-7 w-7" />
       </span>

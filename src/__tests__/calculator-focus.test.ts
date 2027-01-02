@@ -34,8 +34,9 @@ const brackets = [
   { service_slug: 'bookkeeping', ordinal: 0, label: 'Dormant', basic_price: 0, pro_price: 0, premium_price: 0, active: true },
 ] as unknown as Bracket[];
 
-const top = (heading: string, intro: string) =>
-  renderToStaticMarkup(createElement(IntroHeading, { heading, intro, progress: 0.5 }));
+const bands = { revenue: 'up to R1m', transactions: 'no transactions', employees: '' };
+
+const top = (heading: string) => renderToStaticMarkup(createElement(IntroHeading, { heading, progress: 0.5 }));
 // The one h1 on a screen, as rendered.
 const headingOf = (html: string) => html.match(/<h1[^>]*>/g) ?? [];
 
@@ -61,16 +62,16 @@ describe('every calculator screen has a focusable, marked heading', () => {
     ],
     [
       'package',
-      top(PACKAGE_COPY.title, PACKAGE_COPY.intro) + renderToStaticMarkup(
-        createElement(PackageStep, { brackets, state, total: 1275, onChange: noop, onBack: noop, onNext: noop }),
+      top(PACKAGE_COPY.title) + renderToStaticMarkup(
+        createElement(PackageStep, { bands, state, total: 1275, onChange: noop, onBack: noop, onNext: noop }),
       ),
     ],
     [
       'check',
-      top(CHECK_COPY.title, CHECK_COPY.intro) + renderToStaticMarkup(
+      top(CHECK_COPY.title) + renderToStaticMarkup(
         createElement(CheckStep, {
           state,
-          employees: '',
+          bands,
           total: 1275,
           lines: [{ slug: 'accounting', price: 725 }],
           request: { accounting: null, payroll: null, prioritySupport: false, kpiPulse: false, personalTaxPeople: 0 },
@@ -114,5 +115,40 @@ describe('the calculator wires focus and the live region', () => {
     expect(src).toMatch(/role="status" aria-live="polite" className="sr-only"/);
     expect(src).toContain('stepAnnouncement(index + 1, SCREENS.length)');
     expect(stepAnnouncement(2, 7)).toBe('Step 2 of 7');
+  });
+});
+
+describe('the questions beside the fee', () => {
+  const render = (over: Partial<CalculatorState> = {}) =>
+    renderToStaticMarkup(
+      createElement(PackageStep, { bands, state: { ...state, ...over }, total: 1275, onChange: noop, onBack: noop, onNext: noop }),
+    );
+  const switches = (html: string) => html.match(/<button[^>]*role="switch"[^>]*>/g) ?? [];
+
+  it('keeps the weekly update in view but locked, with its reason, until the books are daily', () => {
+    const [locked] = switches(render());
+    expect(locked).toContain('aria-disabled="true"');
+    const reason = locked!.match(/aria-describedby="([^"]+)"/)![1];
+    expect(render()).toContain(`id="${reason}">Available with daily bookkeeping.<`);
+    const [free] = switches(render({ processing: 'daily' }));
+    expect(free).not.toMatch(/aria-disabled|aria-describedby/);
+    expect(free).toContain('aria-checked="false"');
+  });
+  it('offers a yearly review only where the price allows it', () => {
+    expect(render()).toContain('>Yearly<');
+    expect(render({ vat: true })).not.toContain('>Yearly<');
+  });
+  it('asks a payroll-only client nothing about the books', () => {
+    const html = render({ plan: 'payroll', employeesOrdinal: 1 });
+    expect(html).not.toMatch(/business review|update your books|key numbers|supplier bills|Xero/);
+    expect(switches(html)).toHaveLength(1);
+  });
+  it('starts the business form with neither yes nor no chosen', () => {
+    const html = renderToStaticMarkup(
+      createElement(BusinessStep, { brackets, state: { ...state, vat: null, payroll: null }, onChange: noop, onBack: noop, onNext: noop }),
+    );
+    const radios = html.match(/<button[^>]*role="radio"[^>]*>/g) ?? [];
+    expect(radios).toHaveLength(4);
+    expect(radios.join()).not.toContain('aria-checked="true"');
   });
 });

@@ -1,11 +1,11 @@
 import { CalculatorProgress } from './CalculatorProgress';
 
 /**
- * The top of every page, in the look the first two already had (Zjak,
- * 2026-12-31): a centred heading and the progress bar. It stays mounted, so the
- * bar glides; the new h1 takes focus after a move (lib/stepFocus.ts).
+ * The top of every page (Zjak, 2026-12-31): a centred heading and the progress
+ * bar, as wide as the page's own panel. It stays mounted, so the bar glides;
+ * the new h1 takes focus after a move (lib/stepFocus.ts).
  */
-export function IntroHeading({ heading, intro, progress }: { heading: string; intro: string; progress: number }) {
+export function IntroHeading({ heading, intro, progress }: { heading: string; intro?: string; progress: number }) {
   return (
     <>
       <div className="mb-6 text-center">
@@ -17,7 +17,7 @@ export function IntroHeading({ heading, intro, progress }: { heading: string; in
         >
           {heading}
         </h1>
-        <p className="mx-auto mt-2 max-w-2xl text-sm text-muted-foreground">{intro}</p>
+        {intro && <p className="mx-auto mt-2 max-w-2xl text-sm text-muted-foreground">{intro}</p>}
       </div>
       <CalculatorProgress value={progress} />
     </>

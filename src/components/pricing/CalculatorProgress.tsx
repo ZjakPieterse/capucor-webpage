@@ -16,7 +16,7 @@ export function CalculatorProgress({ value }: CalculatorProgressProps) {
       aria-valuemin={0}
       aria-valuemax={100}
       aria-valuenow={percent}
-      className="mx-auto mb-8 h-1.5 w-full max-w-2xl overflow-hidden rounded-full bg-border/70"
+      className="mb-8 h-1.5 w-full overflow-hidden rounded-full bg-border/70"
     >
       <div
         className="h-full rounded-full bg-primary origin-left will-change-transform"

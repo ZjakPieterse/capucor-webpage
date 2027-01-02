@@ -27,46 +27,40 @@ function revealList(trigger: HTMLElement, items: number) {
   if (over > 0) glideToY(window.scrollY + over);
 }
 
-/** "R10m to R15m", "Up to 200 transactions" (F17). The rows in brackets.label are unchanged. */
+/** "R10m to R15m", "up to 200 transactions", "13 employees" (F17). The rows in brackets.label are unchanged. */
 export function bandLabel(brackets: Bracket[], slug: string, ordinal: number | undefined): string {
   const row = brackets.find((b) => b.service_slug === slug && b.ordinal === ordinal);
-  if (!row) return '';
-  const label = formatBandLabel(slug, row.label) ?? row.label;
-  return label.charAt(0).toUpperCase() + label.slice(1);
+  return row ? (formatBandLabel(slug, row.label) ?? row.label) : '';
 }
 
-/** One band of a service, picked from a list. */
-export function BandSelect({
-  slug,
-  brackets,
-  value,
-  none,
-  error,
-  onChange,
-  ...trigger
-}: {
-  slug: 'accounting' | 'bookkeeping' | 'payroll';
-  brackets: Bracket[];
-  value: number | undefined;
-  /** A first row that means "none of these". */
-  none?: string;
+// The question beside the list already names the unit.
+const UNIT = / (transactions|employees?)$/;
+
+interface FieldProps {
   error?: boolean;
-  onChange: (ordinal: number | undefined) => void;
   'aria-labelledby': string;
   'aria-describedby'?: string;
   'data-field'?: string;
+}
+
+/** One answer from a list. */
+export function OptionSelect({
+  options,
+  value,
+  error,
+  onChange,
+  ...trigger
+}: FieldProps & {
+  options: { value: string; label: string }[];
+  /** '' while nothing is chosen. */
+  value: string;
+  onChange: (value: string) => void;
 }) {
   const button = useRef<HTMLButtonElement>(null);
-  const options = brackets
-    .filter((b) => b.service_slug === slug && !b.is_enterprise)
-    .sort((a, b) => a.display_order - b.display_order)
-    .map((b) => ({ value: String(b.ordinal), label: bandLabel(brackets, slug, b.ordinal) }));
-  if (none) options.unshift({ value: 'none', label: none });
-  const current = value !== undefined ? String(value) : none ? 'none' : '';
   return (
     <Select
-      value={current}
-      onValueChange={(v) => onChange(v === 'none' ? undefined : Number(v))}
+      value={value}
+      onValueChange={(v) => v !== null && onChange(v)}
       onOpenChange={(open) => {
         if (open && button.current) revealList(button.current, options.length);
       }}
@@ -77,8 +71,8 @@ export function BandSelect({
         {...trigger}
         aria-invalid={error ? true : undefined}
         className={cn(
-          'field-trigger w-full data-[size=default]:h-14 rounded-xl border-2 pl-4 pr-3.5 text-base shadow-sm [&_svg:not([class*=size-])]:size-5',
-          value !== undefined ? 'is-set font-medium' : 'border-border bg-background/60',
+          'field-trigger w-full data-[size=default]:h-12 rounded-xl border pl-3.5 pr-3 text-base [&_svg:not([class*=size-])]:size-5',
+          value ? 'is-set font-medium' : 'border-border bg-background/60',
         )}
       >
         <SelectValue placeholder={BUSINESS_FIELD_COPY.placeholder} />
@@ -99,5 +93,30 @@ export function BandSelect({
         ))}
       </SelectContent>
     </Select>
+  );
+}
+
+/** One band of a service, picked from a list. */
+export function BandSelect({
+  slug,
+  brackets,
+  value,
+  onChange,
+  ...field
+}: FieldProps & {
+  slug: 'accounting' | 'bookkeeping' | 'payroll';
+  brackets: Bracket[];
+  value: number | undefined;
+  onChange: (ordinal: number) => void;
+}) {
+  const options = brackets
+    .filter((b) => b.service_slug === slug && !b.is_enterprise)
+    .sort((a, b) => a.display_order - b.display_order)
+    .map((b) => {
+      const label = bandLabel(brackets, slug, b.ordinal).replace(UNIT, '');
+      return { value: String(b.ordinal), label: label.charAt(0).toUpperCase() + label.slice(1) };
+    });
+  return (
+    <OptionSelect {...field} options={options} value={value === undefined ? '' : String(value)} onChange={(v) => onChange(Number(v))} />
   );
 }

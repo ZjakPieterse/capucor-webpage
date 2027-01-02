@@ -3,6 +3,8 @@ import {
   DocSection,
   DocumentHeader,
   ScheduleOfServices,
+  FeeLines,
+  FeeTotal,
   FeesNotes,
   FeeChangesSection,
   ResponsibilitiesSection,
@@ -11,7 +13,6 @@ import {
 import { INLINE_TERM_IDS } from '@/config/proposalTerms';
 import type { ProposalLineItem } from '@/lib/pricing';
 import type { ProposalContent } from '@/lib/proposalContent';
-import { formatZAR } from '@/lib/utils';
 
 export interface DocumentHeaderData {
   businessName: string;
@@ -121,29 +122,8 @@ export function ProposalDocument({
       {/* Your fees: dotted lines to the total, then the notes and the first
           payment, all open (decision 1). */}
       <DocSection number={1} title="Your fees">
-        <ul>
-          {lines.map((item) => (
-            <li key={item.slug} className="flex items-baseline gap-2 py-2 text-[15px]">
-              <span className="min-w-0">
-                {item.name}
-                {item.label ? <span className="text-muted-foreground"> · {item.label}</span> : null}
-              </span>
-              <span aria-hidden className="min-w-4 flex-1 -translate-y-1 border-b border-dotted border-slate-300" />
-              <span className="whitespace-nowrap font-medium tabular-nums">{formatZAR(item.price)}</span>
-            </li>
-          ))}
-        </ul>
-        <div className="doc-total">
-          <div className="min-w-0">
-            <p className="font-semibold text-foreground">Total monthly charge</p>
-            <p className="mt-0.5 text-[12.5px] text-muted-foreground">
-              Billed monthly in advance · cancel any time with 30 days&apos; notice
-            </p>
-          </div>
-          <span className="whitespace-nowrap text-[26px] font-bold tracking-tight text-[#00175f] tabular-nums sm:text-[30px]">
-            {formatZAR(monthly)}
-          </span>
-        </div>
+        <FeeLines lines={lines} />
+        <FeeTotal amount={monthly} />
         {/* A renewal built from parts says when its fee starts in the first note. */}
         {renewalStart ? (
           content.built ? null : <p className="mt-4 text-[13px] text-muted-foreground">

@@ -3,6 +3,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { jumpToTop } from '@/lib/pageScroll';
 import { focusStepHeading } from '@/lib/stepFocus';
+import type { PackageBands } from '@/lib/packagePlain';
+import { cn } from '@/lib/utils';
 import { parsePlan } from '@/lib/calculatorFlow';
 import { priceBuiltPackage } from '@/lib/packagePricing';
 import { buildPackage, EMPTY_STATE, missingAnswers, settle, type CalculatorState } from '@/lib/calculatorPackage';
@@ -20,17 +22,19 @@ import { PackageStep } from './PackageStep';
 import { useScreenHistory, type Screen } from './useScreenHistory';
 
 const SCREENS: Screen[] = ['plan', 'business', 'package', 'check'];
-const HEADINGS: Record<Screen, { heading: string; intro: string }> = {
-  ...INTRO_COPY,
-  package: { heading: PACKAGE_COPY.title, intro: PACKAGE_COPY.intro },
-  check: { heading: CHECK_COPY.title, intro: CHECK_COPY.intro },
+/** Each page's heading, and the width its heading, bar and panel share. */
+const PAGES: Record<Screen, { heading: string; intro?: string; width: string }> = {
+  plan: { ...INTRO_COPY.plan, width: 'max-w-2xl' },
+  business: { heading: INTRO_COPY.business.heading, intro: INTRO_COPY.business.intro, width: 'max-w-2xl' },
+  package: { heading: PACKAGE_COPY.title, width: 'max-w-[46rem]' },
+  check: { heading: CHECK_COPY.title, width: 'max-w-[55rem]' },
 };
 const NO_CONTACT: Contact = { firstName: '', lastName: '', businessName: '', email: '', website: '' };
 
 /**
  * The /pricing calculator (Zjak, 2026-12-31): what they need, their business,
- * the whole package with its full price on one page, and a check before their
- * details. One monthly fee shows; no choice carries a price of its own.
+ * the fee with one question per choice, and the whole package on paper before
+ * their details. One monthly fee shows; no choice carries a price of its own.
  */
 export function PackageBuilder({ brackets, testimonial = null }: { brackets: Bracket[]; testimonial?: Testimonial | null }) {
   const root = useRef<HTMLDivElement>(null);
@@ -56,6 +60,13 @@ export function PackageBuilder({ brackets, testimonial = null }: { brackets: Bra
     state.plan === null ? 'plan' : answered || place.screen === 'plan' ? place.screen : 'business';
   const index = SCREENS.indexOf(screen);
   const done = screen === 'check' ? sent : null;
+  const { width, ...top } = PAGES[screen];
+  if (screen === 'business' && state.plan === 'payroll') top.intro = INTRO_COPY.business.payrollIntro;
+  const bands: PackageBands = {
+    revenue: bandLabel(brackets, 'accounting', state.revenueOrdinal),
+    transactions: bandLabel(brackets, 'bookkeeping', state.transactionsOrdinal),
+    employees: bandLabel(brackets, 'payroll', state.employeesOrdinal),
+  };
 
   // The site's links /pricing?plan=accounting|payroll open that plan's form.
   // Read once on mount from the URL, not through useSearchParams, so the page
@@ -89,8 +100,8 @@ export function PackageBuilder({ brackets, testimonial = null }: { brackets: Bra
 
   return (
     <>
-      <div ref={root} className="mx-auto max-w-[1090px] px-6 pb-4 pt-16 sm:pt-20 lg:pb-6">
-        {!done && <IntroHeading {...HEADINGS[screen]} progress={(index + 1) / SCREENS.length} />}
+      <div ref={root} className={cn('mx-auto box-content px-4 pb-4 pt-12 sm:px-6 sm:pt-16 lg:pb-6', done ? 'max-w-2xl' : width)}>
+        {!done && <IntroHeading {...top} progress={(index + 1) / SCREENS.length} />}
         <p role="status" aria-live="polite" className="sr-only">
           {place.depth > 0 ? stepAnnouncement(index + 1, SCREENS.length) : ''}
         </p>
@@ -117,22 +128,18 @@ export function PackageBuilder({ brackets, testimonial = null }: { brackets: Bra
         {screen === 'package' && priced && (
           <PackageStep
             state={state}
-            brackets={brackets}
+            bands={bands}
             total={priced.totalMonthlyZAR}
             onChange={change}
             onBack={back}
             onNext={() => open('check')}
           />
         )}
-        {done && (
-          <div className="mx-auto max-w-2xl">
-            <ProposalSent delivery={done} />
-          </div>
-        )}
+        {done && <ProposalSent delivery={done} />}
         {screen === 'check' && priced && !done && (
           <CheckStep
             state={state}
-            employees={bandLabel(brackets, 'payroll', state.employeesOrdinal)}
+            bands={bands}
             total={priced.totalMonthlyZAR}
             lines={priced.lines}
             request={request!}
@@ -146,9 +153,10 @@ export function PackageBuilder({ brackets, testimonial = null }: { brackets: Bra
             onBack={back}
           />
         )}
-        <TrustBar />
+        {screen === 'plan' && <TrustBar />}
       </div>
-      <BottomCTA />
+      {/* Not after the proposal is on its way: there is nothing left to commit to. */}
+      {!done && <BottomCTA />}
     </>
   );
 }

@@ -11,8 +11,9 @@ export const INTRO_COPY = {
     intro: "Select what you need help with. We'll shape the rest around you.",
   },
   business: {
-    heading: 'Build your subscription',
-    intro: 'Tell us more about your business, so your price fits you.',
+    heading: 'Tell us about your business',
+    intro: 'Choose the range your business falls in.',
+    payrollIntro: 'How many people do you pay?',
   },
 } as const;
 
@@ -34,7 +35,7 @@ export const BUSINESS_FIELD_COPY = {
   vat: 'Are you registered for VAT?',
   payroll: 'Should we do your payroll too?',
   employees: 'Active employees',
-  placeholder: 'Choose an option',
+  placeholder: 'Choose',
   chooseOne: 'Please choose one.',
   chooseYesNo: 'Please choose yes or no.',
 } as const;
