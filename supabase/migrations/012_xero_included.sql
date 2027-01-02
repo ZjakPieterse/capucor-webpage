@@ -29,7 +29,8 @@
 --    a run started on the older code would give up on a new one for good.
 -- 2. Deploy the code. It refuses to price accounting from v2, so until step 3
 --    /pricing shows "unavailable": never R1 500 with Xero free, and never
---    R1 700 plus R450. Payroll on its own stays on sale.
+--    R1 700 plus R450. Staff can
+--    still send payroll on its own.
 -- 3. Run this file straight after the deploy is live.
 -- 4. Refresh the cached pages:
 --    POST https://capucor.com/api/revalidate?secret=<REVALIDATE_SECRET>
@@ -107,5 +108,6 @@ commit;
 -- payroll alone and renewals included. Older code reads those as damaged and
 -- blocks signing. Check first; it must be 0:
 --   select count(*) from public.proposals where options->0->'built'->>'v' = '2';
--- Not 0: do not roll the code back. Fix forward.
+-- Not 0: do not roll the code back. Fix forward. Payroll alone can still be
+-- sent meanwhile, so count again right before `wrangler rollback`.
 -- Then refresh the cached pages as in ORDER step 4.
