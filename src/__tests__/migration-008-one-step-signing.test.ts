@@ -313,12 +313,11 @@ describe('migration 008: one-step signing', () => {
     const priced = priceBuiltPackage(
       {
         accounting: {
-          revenueOrdinal: 2002,
-          transactionsOrdinal: 2004,
+          revenueOrdinal: 3002,
+          transactionsOrdinal: 3004,
           vatRegistered: false,
           processing: 'weekly',
           review: 'yearly',
-          xeroInvoicing: false,
           supplierManagement: true,
         },
         payroll: null,
@@ -327,8 +326,8 @@ describe('migration 008: one-step signing', () => {
         personalTaxPeople: 2,
       },
       [
-        { service_slug: 'accounting', ordinal: 2002, basic_price: 1000, active: true },
-        { service_slug: 'bookkeeping', ordinal: 2004, basic_price: 1350, active: true },
+        { service_slug: 'accounting', ordinal: 3002, basic_price: 1000, active: true },
+        { service_slug: 'bookkeeping', ordinal: 3004, basic_price: 1350, active: true },
       ],
     );
     if (!priced.ok) throw new Error(priced.error);
@@ -340,11 +339,11 @@ describe('migration 008: one-step signing', () => {
       addon_prices: priced.addonPrices,
       default_addons: Object.keys(priced.addonPrices),
     };
-    // 1000 - 400 + 1350 + 410 + 450 + 650 = 3460; add-ons 950 + 950 + 150.
+    // 1000 - 400 + 1350 + 410 + 650 = 3010; add-ons 950 + 950 + 150.
     for (const [picks, total] of [
-      [option.default_addons, 5510],
-      [['kpi-pulse'], 4410],
-      [[], 3460],
+      [option.default_addons, 5060],
+      [['kpi-pulse'], 3960],
+      [[], 3010],
     ] as const) {
       // The path /api/proposals/sign takes, and the lines the PDF and emails show.
       const addons = normaliseChosenAddons(option, [...picks]);

@@ -13,7 +13,6 @@ export interface CalculatorState {
   transactionsOrdinal?: number;
   employeesOrdinal?: number;
   vat: boolean | null;
-  invoicing: boolean | null;
   payroll: boolean | null;
   review: ReviewFrequency;
   /** Weekly books are not offered here (Zjak, 2026-12-31). */
@@ -28,7 +27,6 @@ export interface CalculatorState {
 export const EMPTY_STATE: CalculatorState = {
   plan: null,
   vat: null,
-  invoicing: null,
   payroll: null,
   review: 'quarterly',
   processing: 'monthly',
@@ -39,7 +37,7 @@ export const EMPTY_STATE: CalculatorState = {
 };
 
 /** The questions about the business, in the order they are asked. */
-export type BusinessField = 'revenue' | 'transactions' | 'vat' | 'invoicing' | 'payroll' | 'employees';
+export type BusinessField = 'revenue' | 'transactions' | 'vat' | 'payroll' | 'employees';
 
 export const hasPayroll = (s: CalculatorState) => s.plan === 'payroll' || s.payroll === true;
 
@@ -61,7 +59,6 @@ export function missingAnswers(s: CalculatorState): BusinessField[] {
     if (s.revenueOrdinal === undefined) missing.push('revenue');
     if (s.transactionsOrdinal === undefined) missing.push('transactions');
     if (s.vat === null) missing.push('vat');
-    if (s.invoicing === null) missing.push('invoicing');
     if (s.payroll === null) missing.push('payroll');
   }
   if (hasPayroll(s) && s.employeesOrdinal === undefined) missing.push('employees');
@@ -80,7 +77,6 @@ export function buildPackage(s: CalculatorState): BuiltPackage | null {
           vatRegistered: s.vat!,
           processing: s.processing,
           review: s.review,
-          xeroInvoicing: s.invoicing!,
           supplierManagement: s.supplierBills,
         }
       : null,

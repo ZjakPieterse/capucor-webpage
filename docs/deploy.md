@@ -35,7 +35,8 @@ These are hard-won and load-bearing — ignoring them has taken production down:
   a runtime-broken worker (`ChunkLoadError` on every server route). If a bad deploy ships,
   recover with **`wrangler rollback`**. ⚠️ Not to a version from before the calculator
   on one page (`feat/calculator-one-page`, 2026-12-31): its payroll proposals store no pay cycle, which older code reads as
-  damaged and blocks signing. Fix forward.
+  damaged and blocks signing. Fix forward. ⚠️ The same holds for Xero included (`feat/xero-included`, January 2027) once it has
+  sent any proposal, payroll alone included: the check and the order are under ROLL BACK in `012_xero_included.sql`.
 - **The build is pinned to webpack** (`next build --webpack`), not Turbopack — OpenNext-for-
   Cloudflare cannot bundle a Turbopack build into a working worker.
 - **The coupled runtime is pinned exact:** Next.js / `eslint-config-next` **16.4.1**,

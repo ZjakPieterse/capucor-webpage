@@ -49,6 +49,8 @@ export interface ProposalForFulfilment {
   kind?: string | null;
   effective_from?: string | null;
   previous_monthly_zar?: number | string | null;
+  /** The frozen package: says if customer invoicing is still to be agreed. */
+  options?: unknown;
 }
 
 export interface FulfilmentResult {

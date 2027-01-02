@@ -12,16 +12,14 @@ import { ladder, NO_EXTRAS } from './helpers/built-package';
 const state = (over: Partial<CalculatorState> = {}): CalculatorState => ({
   ...EMPTY_STATE,
   plan: 'accounting',
-  revenueOrdinal: 2004,
-  transactionsOrdinal: 2008,
+  revenueOrdinal: 3004,
+  transactionsOrdinal: 3008,
   employeesOrdinal: 2013,
   vat: true,
-  invoicing: false,
   payroll: true,
   ...over,
 });
 const everything = state({
-  invoicing: true,
   processing: 'daily',
   kpiPulse: true,
   supplierBills: true,
@@ -39,7 +37,7 @@ const text = (s: CalculatorState) => JSON.stringify(checkGroups(s, '13 employees
 describe('the answers', () => {
   it('assumes nothing about the business: every question must be answered', () => {
     expect(missingAnswers({ ...EMPTY_STATE, plan: 'accounting' })).toEqual([
-      'revenue', 'transactions', 'vat', 'invoicing', 'payroll',
+      'revenue', 'transactions', 'vat', 'payroll',
     ]);
     expect(missingAnswers({ ...EMPTY_STATE, plan: 'payroll' })).toEqual(['employees']);
     expect(missingAnswers(state({ employeesOrdinal: undefined }))).toEqual(['employees']);
@@ -49,8 +47,8 @@ describe('the answers', () => {
   it('sends answers only, and never a pay cycle or weekly books', () => {
     expect(buildPackage(state())).toEqual({
       accounting: {
-        revenueOrdinal: 2004, transactionsOrdinal: 2008, vatRegistered: true, processing: 'monthly',
-        review: 'quarterly', xeroInvoicing: false, supplierManagement: false,
+        revenueOrdinal: 3004, transactionsOrdinal: 3008, vatRegistered: true, processing: 'monthly',
+        review: 'quarterly', supplierManagement: false,
       },
       payroll: { employeesOrdinal: 2013, frequencies: [] },
       prioritySupport: false, kpiPulse: false, personalTaxPeople: 0,
@@ -61,16 +59,14 @@ describe('the answers', () => {
   });
   it('drops what another answer rules out, for good', () => {
     expect(settle({ ...everything, processing: 'monthly' }).kpiPulse).toBe(false);
-    const small = state({ revenueOrdinal: 2001, vat: false, review: 'yearly' });
+    const small = state({ revenueOrdinal: 3001, vat: false, review: 'yearly' });
     expect(settle(small).review).toBe('yearly');
     expect(settle({ ...small, vat: true }).review).toBe('quarterly');
-    expect(settle({ ...small, revenueOrdinal: 2004 }).review).toBe('quarterly');
+    expect(settle({ ...small, revenueOrdinal: 3004 }).review).toBe('quarterly');
   });
   it('prices the example business of the approved mock-up', () => {
-    expect(total(state())).toBe(5610);
-    expect(total(state({ invoicing: true }))).toBe(6060);
-    expect(total(state({ supplierBills: true }))).toBe(6840);
-    expect(total(state({ supplierBills: true, invoicing: true }))).toBe(6840);
+    expect(total(state())).toBe(5830);
+    expect(total(state({ supplierBills: true }))).toBe(6630);
   });
 });
 
@@ -78,7 +74,7 @@ describe('what the package page and the check page say', () => {
   it('covers the same work as the signed schedule', () => {
     const p = buildPackage(everything)!;
     const built = buildOption(
-      { v: 1, accounting: p.accounting, payroll: p.payroll, party: { legalForm: 'not-asked', legalName: 'Example' } },
+      { v: 2, accounting: p.accounting && { ...p.accounting, xeroInvoicing: null }, payroll: p.payroll, party: { legalForm: 'not-asked', legalName: 'Example' } },
       { ...NO_EXTRAS, prioritySupport: true, kpiPulse: true, personalTaxPeople: 2 },
       ladder,
       null,
@@ -98,7 +94,6 @@ describe('what the package page and the check page say', () => {
       ['Books updated every working day', 'Every working day'],
       ['business review', 'written review of your business'],
       ['VAT201', 'VAT returns'],
-      ['Customer invoicing from Xero', 'Your invoices, from Xero'],
       ['Supplier bills', 'supplier bills'],
       ['payslips for every pay run', 'Payslips for every pay run'],
       ['EMP201', 'PAYE and UIF'],
@@ -129,7 +124,7 @@ describe('what the package page and the check page say', () => {
     const r = priceBuiltPackage(buildPackage(everything)!, ladder);
     if (!r.ok) throw new Error(r.error);
     expect(r.lines.map((l) => feeLineName(l.slug, everything, '13 employees'))).toEqual([
-      'Accounting and tax', 'Bookkeeping', 'VAT returns', 'Customer invoicing from Xero', 'Supplier bills',
+      'Accounting and tax', 'Bookkeeping', 'VAT returns', 'Supplier bills',
       'Payroll for 13 employees', 'Priority support', 'Weekly KPI pulse', 'Personal tax for 2 people',
     ]);
     expect(r.lines.reduce((t, l) => t + l.price, 0)).toBe(r.totalMonthlyZAR);

@@ -83,6 +83,21 @@ describe('signed renewal emails', () => {
   });
 });
 
+describe('owner email: customer invoicing still to agree', () => {
+  const signed = (v: number, xeroInvoicing: boolean | null, kind = 'new') =>
+    buildSignedOwnerMessage({ ...row, kind, options: [{ built: { v, accounting: { xeroInvoicing } } }] }, 'o@x').html;
+  const asks = 'send customer invoices from Xero';
+  it('asks for a new client and a renewal while it is open', () => {
+    expect(signed(2, null)).toContain(asks);
+    expect(signed(2, null, 'review')).toContain(asks);
+  });
+  it('asks nothing once answered, on the old packages (some paid R450) or on payroll alone', () => {
+    for (const html of [signed(2, true), signed(2, false), signed(1, true), signed(1, false)]) expect(html).not.toContain(asks);
+    expect(buildSignedOwnerMessage(row, 'o@x').html).not.toContain(asks);
+    expect(buildSignedOwnerMessage({ ...row, options: [{ built: { v: 2, accounting: null } }] }, 'o@x').html).not.toContain(asks);
+  });
+});
+
 // PR 6 N1/N2 and the verifier's note on signProposal's re-read (Zjak 2026-12-01).
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -109,7 +124,7 @@ describe('signed renewal: closing line, page title, signing wait', () => {
   it("signProposal's post-RPC re-read carries every field the signed emails read", () => {
     const m = srcFile('lib/portal/signProposal.ts').match(/\.select\('([^']+)'\)/);
     const cols = (m?.[1] ?? '').split(',').map((c) => c.trim());
-    for (const c of ['tier_slug', 'addons', 'total_charge_zar', 'signature_name', 'kind', 'effective_from', 'previous_monthly_zar']) {
+    for (const c of ['tier_slug', 'addons', 'total_charge_zar', 'signature_name', 'kind', 'effective_from', 'previous_monthly_zar', 'options']) {
       expect(cols).toContain(c);
     }
   });

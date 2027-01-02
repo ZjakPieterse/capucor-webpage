@@ -12,7 +12,6 @@ import {
   MessageCircleQuestion,
   Monitor,
   ReceiptText,
-  Send,
   Sun,
   TrendingUp,
   UserRound,
@@ -37,7 +36,6 @@ export const ICONS: Record<IconName, LucideIcon> = {
   person: UserRound,
   pulse: Activity,
   screen: Monitor,
-  send: Send,
   sun: Sun,
   trend: TrendingUp,
 };

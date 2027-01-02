@@ -749,7 +749,7 @@ function renewalOwnerSteps(d) {
   const when = d.effectiveFrom ? `, from ${longDay(String(d.effectiveFrom))}` : '';
   return `<ol style="margin:0 0 20px;padding-left:18px;font-size:14px;line-height:1.7;color:#1f2937;">
         <li>Update the recurring invoice in Xero ${escapeHtml(from)}to ${escapeHtml(to)}, less any discount you&rsquo;ve agreed in writing${escapeHtml(when)}.</li>
-        <li>If the client says they didn&rsquo;t sign, void it on internal.capucor.com.</li>
+        ${d.invoicingOpen ? INVOICING_STEP : ''}<li>If the client says they didn&rsquo;t sign, void it on internal.capucor.com.</li>
       </ol>`;
 }
 
@@ -772,7 +772,9 @@ export function renderSignedOwnerEmail(d) {
       <ol style="margin:0 0 20px;padding-left:18px;font-size:14px;line-height:1.7;color:#1f2937;">
         <li>Create the Xero contact for ${escapeHtml(d.businessName)} and set up the recurring invoice.</li>
         <li>Send the first invoice, payable by EFT.</li>
-        <li>After onboarding has checked CIPC and the signer&rsquo;s identity, mark the plan verified on internal.capucor.com. If the client says they didn&rsquo;t sign, void it there.</li>
+        ${
+          d.invoicingOpen ? INVOICING_STEP : ''
+        }<li>After onboarding has checked CIPC and the signer&rsquo;s identity, mark the plan verified on internal.capucor.com. If the client says they didn&rsquo;t sign, void it there.</li>
       </ol>
       ${ownerDetails(d)}
       ${
@@ -793,6 +795,16 @@ export function renderSignedOwnerEmail(d) {
 
 // The package line on both signed emails (proposal-journey PR 3, Zjak
 // 2026-12-01): name, monthly fee and paid extras, from the signed row.
+// True only for a package with Xero included (v 2) whose invoicing is still to
+// be agreed. Older packages settled it before signing, some at a fee.
+function invoicingOpen(options) {
+  const built = Array.isArray(options) ? options[0]?.built : undefined;
+  return built?.v === 2 && built.accounting?.xeroInvoicing === null;
+}
+
+const INVOICING_STEP =
+  '<li>Ask if they&rsquo;ll send customer invoices from Xero, and about how many a month. Agree whether we match the payments, confirm it by email and note it in the Client manual. Then choose the smallest Xero plan that does the work. It&rsquo;s in the fee.</li>\n        ';
+
 function signedPackage(p) {
   if (!p.tier_slug) return {};
   const addons = Array.isArray(p.addons) ? p.addons.filter((t) => typeof t === 'string') : [];
@@ -801,6 +813,7 @@ function signedPackage(p) {
     monthlyZAR:
       p.total_charge_zar === undefined || p.total_charge_zar === null ? null : Number(p.total_charge_zar),
     extras: addonSummary(addons, p.tier_slug),
+    invoicingOpen: invoicingOpen(p.options),
   };
 }
 

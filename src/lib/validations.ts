@@ -87,7 +87,8 @@ export const ProposalRequestSchema = z.object({
       vatRegistered: z.boolean(),
       processing: z.enum(PROCESSING),
       review: z.enum(REVIEW_FREQUENCIES),
-      xeroInvoicing: z.boolean(),
+      /** Only a page opened before 2027-01-02 sends it; its bands are then refused as retired. Never used. */
+      xeroInvoicing: z.boolean().optional(),
       supplierManagement: z.boolean(),
     })
     .strict()

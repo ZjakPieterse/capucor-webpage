@@ -25,7 +25,7 @@ export const ONBOARDING_CHECKLIST = [
   {
     item: "Xero access if you already use it",
     detail:
-      "Invite us as an adviser and we move your Xero file onto our subscription, so it’s included in your fee. No Xero yet? We set it up.",
+      "Invite us as an adviser and we move your Xero file onto our subscription, so it’s included in your fee. No Xero yet? We set it up. Tell us if you’d like to send your customer invoices from Xero, and about how many a month, so we choose the right plan.",
   },
   {
     item: "Your latest financials and trial balance",

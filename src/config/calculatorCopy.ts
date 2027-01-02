@@ -32,7 +32,6 @@ export const BUSINESS_FIELD_COPY = {
   revenue: 'Annual revenue',
   transactions: 'Monthly transactions to process',
   vat: 'Are you registered for VAT?',
-  invoicing: 'Will you send your invoices from Xero?',
   payroll: 'Should we do your payroll too?',
   employees: 'Active employees',
   placeholder: 'Choose an option',

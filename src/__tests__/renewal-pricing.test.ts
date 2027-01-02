@@ -2,8 +2,6 @@
 // lighter option, beside today's fee. The prices themselves are proven by
 // package-pricing.test.ts; this covers what the screen adds on top.
 
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { startMonths } from '@/components/internal/formParts';
 import type { PackageBracket } from '@/lib/packagePricing';
@@ -16,20 +14,15 @@ import {
   type RenewalBusiness,
   type RenewalChoices,
 } from '@/lib/internal/renewalPricing';
+import { ladder } from './helpers/built-package';
 
-const sql = readFileSync(join(process.cwd(), 'supabase/migrations/010_pricing_ladder_reset.sql'), 'utf8');
-const brackets: PackageBracket[] = [...sql.matchAll(/^\s+\('(\w+)', (\d+), (\d+), \d+, \d+\)/gm)].map((m) => ({
-  service_slug: m[1]!,
-  ordinal: 2000 + Number(m[2]),
-  basic_price: Number(m[3]),
-  active: true,
-}));
+const brackets: PackageBracket[] = ladder;
 
 /** R5m-10m, up to 225 transactions, VAT, 10 staff paid monthly. */
 const business = (over: Partial<RenewalBusiness> = {}): RenewalBusiness => ({
   service: 'accounting',
-  revenueOrdinal: 2004,
-  transactionsOrdinal: 2008,
+  revenueOrdinal: 3004,
+  transactionsOrdinal: 3008,
   vatRegistered: true,
   hasPayroll: true,
   employeesOrdinal: 2010,
@@ -44,15 +37,17 @@ const total = (b: RenewalBusiness, c: RenewalChoices) => {
 
 describe('the approved example', () => {
   it('prices the full and the lighter option', () => {
-    // 1 500 + 900 review, 2 150 + 650 weekly, 550 VAT, 450 Xero, 1 170 payroll, 950 priority
+    // 1 600 + 960 review, 2 250 + 680 weekly, 570 VAT, 1 170 payroll, 950 priority; invoicing adds nothing
     expect(
       total(business(), choices({ processing: 'weekly', review: 'monthly', xeroInvoicing: true, prioritySupport: true })),
-    ).toBe(8320);
-    expect(total(business(), choices({ xeroInvoicing: true }))).toBe(5820);
+    ).toBe(8180);
+    for (const xeroInvoicing of [true, false, null]) {
+      expect(total(business(), choices({ xeroInvoicing }))).toBe(5590);
+    }
   });
 
   it('starts at the Basic level, with nothing added', () => {
-    expect(total(business(), choices())).toBe(5370);
+    expect(total(business(), choices())).toBe(5590);
   });
 });
 
@@ -69,7 +64,7 @@ describe('no price until every question is answered', () => {
   });
 
   it('does not ask for staff when there is no payroll', () => {
-    expect(total(business({ hasPayroll: false, employeesOrdinal: undefined, frequencies: [] }), choices())).toBe(4200);
+    expect(total(business({ hasPayroll: false, employeesOrdinal: undefined, frequencies: [] }), choices())).toBe(4420);
   });
 
   it('payroll only needs just the staff answers, and ignores the accounting choices', () => {
@@ -86,17 +81,17 @@ describe('no price until every question is answered', () => {
   });
 
   it('refuses Dormant, which is parked', () => {
-    expect(priceRenewal(business({ revenueOrdinal: 2000 }), choices(), brackets)).toMatchObject({ ok: false });
+    expect(priceRenewal(business({ revenueOrdinal: 3000 }), choices(), brackets)).toMatchObject({ ok: false });
   });
 });
 
 describe('choices the business cannot have', () => {
   it('a yearly review falls back to quarterly once VAT registered or above R2.5m', () => {
     const yearly = choices({ review: 'yearly' });
-    const small = business({ revenueOrdinal: 2002, vatRegistered: false });
+    const small = business({ revenueOrdinal: 3002, vatRegistered: false });
     expect(settleChoices(yearly, small).review).toBe('yearly');
     expect(settleChoices(yearly, { ...small, vatRegistered: true }).review).toBe('quarterly');
-    expect(settleChoices(yearly, { ...small, revenueOrdinal: 2003 }).review).toBe('quarterly');
+    expect(settleChoices(yearly, { ...small, revenueOrdinal: 3003 }).review).toBe('quarterly');
     expect(settleChoices(yearly, { ...small, vatRegistered: undefined }).review).toBe('quarterly');
   });
 
@@ -106,7 +101,7 @@ describe('choices the business cannot have', () => {
   });
 
   it('is priced as settled, never refused', () => {
-    expect(total(business(), choices({ review: 'yearly', kpiPulse: true }))).toBe(5370);
+    expect(total(business(), choices({ review: 'yearly', kpiPulse: true }))).toBe(5590);
   });
 });
 

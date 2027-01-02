@@ -68,7 +68,7 @@ export function BusinessStep({
       </div>
     );
   };
-  const yesNo = (field: 'vat' | 'invoicing' | 'payroll') => (
+  const yesNo = (field: 'vat' | 'payroll') => (
     <YesNo
       id={field}
       question={BUSINESS_FIELD_COPY[field]}
@@ -92,7 +92,6 @@ export function BusinessStep({
             {band('revenue')}
             {band('transactions')}
             {yesNo('vat')}
-            {yesNo('invoicing')}
             {yesNo('payroll')}
           </>
         )}

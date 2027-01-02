@@ -33,6 +33,7 @@ import { getClientIp } from '@/lib/getClientIp';
 import { createSupabaseAdminClient } from '@/lib/supabase/admin';
 import { RETIRED_BAND_ERROR } from '@/lib/proposalPricing';
 import { buildOption } from '@/lib/builtOption';
+import { onSale } from '@/lib/packagePricing';
 import { LEGAL_FORM_NOT_ASKED } from '@/lib/builtPackageWording';
 import { createdEmailContent, optionMonthly } from '@/lib/proposalOptions';
 import { generateOpaqueToken } from '@/lib/token';
@@ -115,7 +116,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Could not price your proposal. Please try again.' }, { status: 500 });
   }
   const live = (slug: string, ordinal: number | undefined) =>
-    ordinal === undefined || rows.some((b) => b.service_slug === slug && b.ordinal === ordinal);
+    ordinal === undefined || (onSale(slug, ordinal) && rows.some((b) => b.service_slug === slug && b.ordinal === ordinal));
   if (
     !live('accounting', accounting?.revenueOrdinal) ||
     !live('bookkeeping', accounting?.transactionsOrdinal) ||
@@ -125,8 +126,9 @@ export async function POST(req: NextRequest) {
   }
   const built = buildOption(
     {
-      v: 1,
-      accounting,
+      v: 2,
+      // Not asked here: onboarding agrees it, and it never changes the fee.
+      accounting: accounting && { ...accounting, xeroInvoicing: null },
       payroll,
       // The business named in the proposal is the party bound (Zjak,
       // 2026-11-07); onboarding checks its registered details.

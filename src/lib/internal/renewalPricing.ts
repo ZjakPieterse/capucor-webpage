@@ -27,7 +27,8 @@ export interface RenewalBusiness {
 export interface RenewalChoices {
   processing: Processing;
   review: ReviewFrequency;
-  xeroInvoicing: boolean;
+  /** Recorded for the schedule, never priced. null = not agreed with the client yet. */
+  xeroInvoicing: boolean | null;
   supplierManagement: boolean;
   prioritySupport: boolean;
   kpiPulse: boolean;
@@ -38,7 +39,7 @@ export interface RenewalChoices {
 export const STARTING_CHOICES: RenewalChoices = {
   processing: 'monthly',
   review: 'quarterly',
-  xeroInvoicing: false,
+  xeroInvoicing: null,
   supplierManagement: false,
   prioritySupport: false,
   kpiPulse: false,
@@ -88,7 +89,6 @@ export function priceRenewal(
       vatRegistered,
       processing: settled.processing,
       review: settled.review,
-      xeroInvoicing: settled.xeroInvoicing,
       supplierManagement: settled.supplierManagement,
     };
   }

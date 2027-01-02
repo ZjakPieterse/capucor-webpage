@@ -31,7 +31,6 @@ const LINES: [PackageLineSlug, string][] = [
   ['accounting', 'Accounting and reviews'],
   ['bookkeeping', 'Bookkeeping'],
   ['vat', 'VAT returns'],
-  ['xero', 'Xero upgrade'],
   ['suppliers', 'Supplier bills'],
   ['payroll', 'Payroll'],
   ['priority-support', 'Priority support'],
@@ -77,12 +76,13 @@ const ROWS: Row[] = [
     pick: (v) => ({ review: v as RenewalChoices['review'] }),
   },
   {
-    key: 'xero',
-    label: 'Invoicing from Xero',
+    // Goes on the schedule at no charge: the Xero plan is in the accounting fee.
+    key: 'invoicing',
+    label: 'Match customer payments to Xero invoices',
     accountingOnly: true,
-    choices: () => YES_NO,
-    value: (c) => yes(c.xeroInvoicing),
-    pick: (v) => ({ xeroInvoicing: v === 'yes' }),
+    choices: () => [['ask', 'Still to agree'], ...YES_NO],
+    value: (c) => (c.xeroInvoicing === null ? 'ask' : yes(c.xeroInvoicing)),
+    pick: (v) => ({ xeroInvoicing: v === 'ask' ? null : v === 'yes' }),
   },
   {
     key: 'suppliers',

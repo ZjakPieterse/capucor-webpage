@@ -1,6 +1,7 @@
 // The wording of a package built from parts, word for word as Zjak approved it
 // on 29 December 2026 (new pricing model, Build 1), except the lines for pay
-// cycles that were not asked and the payroll allowance (Zjak's go, 2026-12-31).
+// cycles that were not asked and the payroll allowance (Zjak's go, 2026-12-31),
+// and the lines for Xero and customer invoicing (2027-01-02, Zjak to approve).
 // builtWording() is run once,
 // when the proposal is sent, and its result is frozen in proposals.options
 // beside the choices and prices: the page, emails, PDF and retry job then read
@@ -42,14 +43,24 @@ export const LEGAL_FORM_NOT_ASKED = 'not-asked';
 
 /** What the client chose, as stored beside the price. */
 export type BuiltChoices = {
-  v: 1;
+  /**
+   * 1: sent while a bigger Xero plan was a charge and a line of its own.
+   * 2: the Xero plan is part of the accounting fee (Zjak, 2027-01-02).
+   * Only 2 is sent; 1 must stay readable for as long as its proposals are.
+   */
+  v: 1 | 2;
   accounting: null | {
     revenueOrdinal: number;
     transactionsOrdinal: number;
     vatRegistered: boolean;
     processing: Processing;
     review: ReviewFrequency;
-    xeroInvoicing: boolean;
+    /**
+     * Whether the client sends customer invoices from Xero and we match the
+     * payments. Never changes the fee. null: not agreed yet (the website does
+     * not ask), so onboarding agrees it. Always answered in version 1.
+     */
+    xeroInvoicing: boolean | null;
     supplierManagement: boolean;
   };
   /** `frequencies` is empty when the client was not asked (the website, since 2026-12-31): onboarding asks the pay days. */
@@ -103,12 +114,12 @@ export function builtExtraTokens(built: Pick<BuiltChoices, 'accounting' | 'witho
 }
 
 /** The service lines a built package has, in the order shown. */
-export function builtLineSlugs(built: Pick<BuiltChoices, 'accounting' | 'payroll'>): string[] {
+export function builtLineSlugs(built: Pick<BuiltChoices, 'v' | 'accounting' | 'payroll'>): string[] {
   const a = built.accounting;
   return [
     ...(a ? ['accounting', 'bookkeeping'] : []),
     ...(a?.vatRegistered ? ['vat'] : []),
-    ...(a && (a.xeroInvoicing || a.supplierManagement) ? ['xero'] : []),
+    ...(built.v === 1 && a && (a.xeroInvoicing || a.supplierManagement) ? ['xero'] : []),
     ...(a?.supplierManagement ? ['suppliers'] : []),
     ...(built.payroll ? ['payroll'] : []),
   ];
@@ -152,8 +163,6 @@ export function builtFeeLine(slug: string, built: BuiltChoices, bands: BandLabel
       return BOOKS_FEE[a!.processing];
     case 'vat':
       return 'VAT returns';
-    case 'xero':
-      return a!.xeroInvoicing ? 'Customer invoicing from Xero' : 'Xero plan for supplier bills';
     case 'suppliers':
       return 'Supplier bills';
     case 'payroll':
@@ -163,7 +172,11 @@ export function builtFeeLine(slug: string, built: BuiltChoices, bands: BandLabel
   }
 }
 
-const coreSchedule = CORE_SERVICES.filter((item) => !item.vatOnly).map((item) => item.scheduleText ?? item.text);
+// Its own words here: CORE_SERVICES also writes the schedule of older proposals.
+const XERO_SCHEDULE = 'Xero accounting software: we choose and pay for the Xero plan that fits the work in this schedule, for as long as you\'re our client';
+const coreSchedule = CORE_SERVICES.filter((item) => !item.vatOnly).map((item) =>
+  item.text === 'Xero accounting software' ? XERO_SCHEDULE : (item.scheduleText ?? item.text),
+);
 
 function schedule(built: BuiltChoices): string[] {
   const a = built.accounting;
@@ -180,6 +193,11 @@ function schedule(built: BuiltChoices): string[] {
     ...(a?.xeroInvoicing
       ? [
           'Customer invoicing from Xero: you create and send your invoices in Xero, and we match the payments you receive to them, so you can see who still owes you',
+        ]
+      : []),
+    ...(a && a.xeroInvoicing === null
+      ? [
+          "Customer invoicing from Xero, if you want it: tell us, and we choose a plan that lets you create and send your own invoices. We match the payments you receive to them only once we've confirmed that with you by email",
         ]
       : []),
     ...(a?.supplierManagement
@@ -206,7 +224,9 @@ function exclusions(built: BuiltChoices): string[] {
     ...(a
       ? [
           ...(a.supplierManagement ? [] : ['Supplier bills (not part of this package)']),
-          ...(a.xeroInvoicing ? [] : ['Customer invoicing from Xero (not part of this package)']),
+          ...(a.xeroInvoicing === false ? ['Matching customer payments to your invoices (not part of this package)'] : []),
+          'Creating or sending invoices to your customers, and collecting what they owe you',
+          'Xero add-ons, and any other software you choose to use',
           ...(built.payroll ? [] : ['Payroll (not part of this package)']),
           ...(a.vatRegistered
             ? []
@@ -305,6 +325,7 @@ function duties(built: BuiltChoices): { ours: string[]; yours: string[] } {
           ]
         : []),
       ...(a?.xeroInvoicing ? ['Create and send your invoices in Xero.'] : []),
+      ...(a && a.xeroInvoicing === null ? ["Tell us if you'd like to send your customer invoices from Xero, and about how many a month."] : []),
       ...(monthlyPay ? [PAYROLL_ONLY_RESPONSIBILITIES_YOURS[0]!] : []),
       ...(wages ? ['Send us the hours for every pay run by the time we agreed with you.'] : []),
       ...(unasked
@@ -431,7 +452,7 @@ const ordinal = (v: unknown): v is number => Number.isInteger(v) && (v as number
 const oneOf = (list: readonly string[], v: unknown) => typeof v === 'string' && list.includes(v);
 
 export function isBuiltChoices(v: unknown): v is BuiltChoices {
-  if (!isRecord(v) || v.v !== 1 || v.accounting === undefined || v.payroll === undefined) return false;
+  if (!isRecord(v) || (v.v !== 1 && v.v !== 2) || v.accounting === undefined || v.payroll === undefined) return false;
   const { accounting: a, payroll: p, party } = v;
   if (a === null && p === null) return false;
   if (
@@ -441,7 +462,7 @@ export function isBuiltChoices(v: unknown): v is BuiltChoices {
       ordinal(a.revenueOrdinal) &&
       ordinal(a.transactionsOrdinal) &&
       bool(a.vatRegistered) &&
-      bool(a.xeroInvoicing) &&
+      (bool(a.xeroInvoicing) || (v.v === 2 && a.xeroInvoicing === null)) &&
       bool(a.supplierManagement) &&
       oneOf(PROCESSING, a.processing) &&
       oneOf(REVIEW_FREQUENCIES, a.review)

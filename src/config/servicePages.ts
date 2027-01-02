@@ -19,10 +19,6 @@ export interface ServiceItem {
   covered: string;
 }
 
-// One bigger Xero plan covers both, so it is said on both.
-const XERO_PLAN =
-  'Invoicing and supplier bills share one bigger Xero plan, which your fee includes when you choose either.';
-
 /** The one thing a visitor decides about this service on /pricing. */
 export interface ServiceChoice {
   title: string;
@@ -89,7 +85,7 @@ export const ACCOUNTING: ServicePage = {
     {
       title: 'Xero accounting software',
       description:
-        'Your Xero subscription is part of your fee, set up for your business with your bank feeds connected. Supplier bills and invoicing need a bigger Xero plan, and your price shows what it adds. Your records stay yours: if you ever leave, we hand over your Xero file.',
+        'We provide the right Xero subscription for your business, so there’s no separate software bill. Want to send your own customer invoices from Xero? Tell us, and we’ll choose a plan that does it. Your records stay yours: if you ever leave, we hand over your Xero file and you take over the subscription.',
       covered: 'One fee, software included.',
     },
   ],
@@ -103,10 +99,6 @@ export const ACCOUNTING: ServicePage = {
     })),
   },
   extras: [
-    {
-      title: 'Customer invoicing from Xero',
-      description: `You create and send your invoices in Xero, your accounting software, and see who still owes you. ${XERO_PLAN}`,
-    },
     {
       title: 'Personal tax returns',
       description: `For you, your partner or your co-directors. We prepare and submit one income tax return for each person, every year. ${SUPPORT_COPY.tax.own}`,
@@ -142,7 +134,8 @@ export const BOOKKEEPING: ServicePage = {
   extras: [
     {
       title: 'Supplier bills',
-      description: `Send us the bills. We record them, match them to your payments and check supplier statements. You make the payments. ${XERO_PLAN}`,
+      description:
+        'Send us the bills. We record them, match them to your payments and check supplier statements. You make the payments.',
     },
     {
       title: 'Weekly KPI pulse',

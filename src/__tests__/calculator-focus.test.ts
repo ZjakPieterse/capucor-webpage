@@ -27,7 +27,6 @@ const state: CalculatorState = {
   revenueOrdinal: 1,
   transactionsOrdinal: 0,
   vat: false,
-  invoicing: false,
   payroll: false,
 };
 const brackets = [

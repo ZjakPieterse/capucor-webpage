@@ -1,9 +1,8 @@
 // Packages built from parts (Zjak, 2026-12-28; decisions 1-7). Expected figures
 // are worked out by hand from the decisions, not from the code. The base fees
-// come from migration 010, the live ladder.
+// are the 2027-01-02 ladder (Xero included), which migration-012-xero-included.test.ts
+// proves the migration writes.
 
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   priceBuiltPackage,
@@ -11,23 +10,17 @@ import {
   type BuiltPackage,
   type PackageBracket,
 } from '@/lib/packagePricing';
+import { ladder } from './helpers/built-package';
 
-const sql = readFileSync(join(process.cwd(), 'supabase/migrations/010_pricing_ladder_reset.sql'), 'utf8');
-const brackets: PackageBracket[] = [...sql.matchAll(/^\s+\('(\w+)', (\d+), (\d+), \d+, \d+\)/gm)].map((m) => ({
-  service_slug: m[1]!,
-  ordinal: 2000 + Number(m[2]),
-  basic_price: Number(m[3]),
-  active: true,
-}));
+const brackets: PackageBracket[] = ladder;
 
 /** R1m-2.5m, up to 125 transactions, everything at the starting level. */
 const accounting = (over: Partial<NonNullable<BuiltPackage['accounting']>> = {}) => ({
-  revenueOrdinal: 2002,
-  transactionsOrdinal: 2004,
+  revenueOrdinal: 3002,
+  transactionsOrdinal: 3004,
   vatRegistered: false,
   processing: 'monthly' as const,
   review: 'quarterly' as const,
-  xeroInvoicing: false,
   supplierManagement: false,
   ...over,
 });
@@ -57,57 +50,64 @@ function price(p: BuiltPackage) {
 const total = (p: BuiltPackage) => price(p).totalMonthlyZAR;
 const refused = (p: BuiltPackage) => priceBuiltPackage(p, brackets).ok === false;
 
-describe('base ladder (decision 2: live bands and Basic fees stay)', () => {
+describe('base ladder (R850 + R250 a revenue band, R850 + R200 a transaction band)', () => {
   it('reads all 187 rows of the live list', () => expect(brackets).toHaveLength(187));
   it.each([
-    [2001, 2001, 1500],
-    [2002, 2004, 2350],
-    [2004, 2008, 3650],
-    [2025, 2059, 19100],
+    // The table of the decision (Zjak, 2027-01-02).
+    [3001, 3001, 1700],
+    [3001, 3002, 1900],
+    [3001, 3003, 2100],
+    [3002, 3001, 1950],
+    [3003, 3001, 2200],
+    [3004, 3001, 2450],
+    [3004, 3003, 2850],
+    [3005, 3003, 3100],
+    [3006, 3003, 3350],
+    [3025, 3059, 19300],
   ])('revenue %i with transactions %i is R%i', (revenueOrdinal, transactionsOrdinal, want) =>
     expect(total(pkg({ accounting: accounting({ revenueOrdinal, transactionsOrdinal }) }))).toBe(want));
 });
 
 describe('VAT (decision 3: R250 + 20% of the accounting fee)', () => {
   it.each([
-    [2001, 400],
-    [2002, 450],
-    [2004, 550],
-    [2009, 800],
+    [3001, 420],
+    [3002, 470],
+    [3004, 570],
+    [3009, 820],
   ])('revenue %i adds R%i', (revenueOrdinal, want) =>
     expect(
       total(pkg({ accounting: accounting({ revenueOrdinal, vatRegistered: true }) })) -
         total(pkg({ accounting: accounting({ revenueOrdinal }) })),
     ).toBe(want));
   it('does not move with the review frequency', () =>
-    expect(price(pkg({ accounting: accounting({ vatRegistered: true, review: 'monthly' }) })).parts.vat).toBe(450));
+    expect(price(pkg({ accounting: accounting({ vatRegistered: true, review: 'monthly' }) })).parts.vat).toBe(470));
 });
 
 describe('business reviews (decision 4)', () => {
   it.each([
-    [2001, 450],
-    [2002, 600],
-    [2004, 900],
+    [3001, 510],
+    [3002, 660],
+    [3004, 960],
   ])('monthly at revenue %i adds R%i', (revenueOrdinal, want) =>
     expect(price(pkg({ accounting: accounting({ revenueOrdinal, review: 'monthly' }) })).parts.review).toBe(want));
   it.each([
-    [2001, 1800],
-    [2002, 1950],
+    [3001, 1960],
+    [3002, 2110],
   ])('yearly at revenue %i takes 40%% off accounting only: R%i', (revenueOrdinal, want) =>
     expect(total(pkg({ accounting: accounting({ revenueOrdinal, review: 'yearly' }) }))).toBe(want));
   it('offers yearly up to R2.5m and only when not VAT registered', () => {
-    expect([2001, 2002, 2003].map((o) => yearlyReviewAllowed(o, false))).toEqual([true, true, false]);
-    expect([2001, 2002].map((o) => yearlyReviewAllowed(o, true))).toEqual([false, false]);
+    expect([3001, 3002, 3003].map((o) => yearlyReviewAllowed(o, false))).toEqual([true, true, false]);
+    expect([3001, 3002].map((o) => yearlyReviewAllowed(o, true))).toEqual([false, false]);
     expect(refused(pkg({ accounting: accounting({ review: 'yearly', vatRegistered: true }) }))).toBe(true);
-    expect(refused(pkg({ accounting: accounting({ review: 'yearly', revenueOrdinal: 2003 }) }))).toBe(true);
+    expect(refused(pkg({ accounting: accounting({ review: 'yearly', revenueOrdinal: 3003 }) }))).toBe(true);
   });
 });
 
-describe('processing, Xero and suppliers (decision 5, rounded up to the next R10)', () => {
+describe('processing and suppliers (decision 5, rounded up to the next R10)', () => {
   it.each([
-    [2001, 250, 1200],
-    [2004, 410, 1200],
-    [2008, 650, 1720],
+    [3001, 260, 1200],
+    [3004, 440, 1200],
+    [3008, 680, 1800],
   ])('transactions %i: weekly R%i, daily R%i', (transactionsOrdinal, weekly, daily) => {
     const at = (processing: 'monthly' | 'weekly' | 'daily') =>
       total(pkg({ accounting: accounting({ transactionsOrdinal, processing }) }));
@@ -115,15 +115,29 @@ describe('processing, Xero and suppliers (decision 5, rounded up to the next R10
     expect(at('daily') - at('monthly')).toBe(daily);
   });
   it.each([
-    [2001, 1100],
-    [2004, 1100],
-    [2008, 1230],
-  ])('transactions %i: suppliers add R%i, with or without invoicing', (transactionsOrdinal, want) => {
-    const at = (supplierManagement: boolean, xeroInvoicing: boolean) =>
-      total(pkg({ accounting: accounting({ transactionsOrdinal, supplierManagement, xeroInvoicing }) }));
-    expect(at(true, false) - at(false, false)).toBe(want);
-    expect(at(true, true) - at(false, false)).toBe(want);
-    expect(at(false, true) - at(false, false)).toBe(450);
+    [3001, 650],
+    [3004, 650],
+    [3005, 680],
+    [3008, 800],
+  ])('transactions %i: suppliers add R%i, and no Xero charge', (transactionsOrdinal, want) => {
+    const at = (supplierManagement: boolean) => price(pkg({ accounting: accounting({ transactionsOrdinal, supplierManagement }) }));
+    expect(at(true).totalMonthlyZAR - at(false).totalMonthlyZAR).toBe(want);
+    expect(at(true).lines.map((l) => l.slug)).toEqual(['accounting', 'bookkeeping', 'suppliers']);
+  });
+  it('the smallest packages of the decision: yearly review, VAT, supplier bills', () => {
+    const small = (over: Parameters<typeof accounting>[0]) =>
+      total(pkg({ accounting: accounting({ revenueOrdinal: 3001, transactionsOrdinal: 3001, ...over }) }));
+    expect(small({ review: 'yearly' })).toBe(1360);
+    expect(small({ vatRegistered: true })).toBe(2120);
+    expect(small({ supplierManagement: true })).toBe(2350);
+  });
+  it('an invoicing answer, from an older page or stored choices, never changes the fee', () => {
+    for (const xeroInvoicing of [true, false, null]) {
+      for (const supplierManagement of [true, false]) {
+        const a = accounting({ supplierManagement });
+        expect(total(pkg({ accounting: { ...a, xeroInvoicing } as typeof a }))).toBe(total(pkg({ accounting: a })));
+      }
+    }
   });
 });
 
@@ -143,7 +157,7 @@ describe('payroll (decision 6, no fee for pay cycles since 2026-12-31)', () => {
     [4, 'weekly', 750],
   ] as const)('on its own, %i employees paid %s is R%i', (n, f, want) =>
     expect(total(pkg({ accounting: null, payroll: staff(n, f) }))).toBe(want));
-  it('has no minimum alongside accounting', () => expect(total(pkg({ payroll: staff(1) }))).toBe(2350 + 450));
+  it('has no minimum alongside accounting', () => expect(total(pkg({ payroll: staff(1) }))).toBe(2550 + 450));
   it('keeps add-ons on top of the minimum', () =>
     expect(total(pkg({ accounting: null, payroll: staff(1), prioritySupport: true, personalTaxPeople: 2 }))).toBe(750 + 950 + 150));
 });
@@ -163,20 +177,20 @@ describe('add-ons (decision 7)', () => {
 });
 
 describe('worked examples from the decision page', () => {
-  const everyday = { processing: 'weekly', review: 'monthly', supplierManagement: true, xeroInvoicing: true } as const;
+  const everyday = { processing: 'weekly', review: 'monthly', supplierManagement: true } as const;
   it.each([
-    [pkg({ accounting: accounting({ revenueOrdinal: 2001, transactionsOrdinal: 2001, ...everyday }) }), 3300],
-    [pkg({ accounting: accounting({ vatRegistered: true }), payroll: staff(10) }), 3970],
-    [pkg({ accounting: accounting({ vatRegistered: true, ...everyday }), payroll: staff(10) }), 6080],
-    [pkg({ accounting: accounting({ revenueOrdinal: 2004, transactionsOrdinal: 2008, vatRegistered: true, ...everyday }), payroll: staff(10) }), 8150],
+    [pkg({ accounting: accounting({ revenueOrdinal: 3001, transactionsOrdinal: 3001, ...everyday }) }), 3120],
+    [pkg({ accounting: accounting({ vatRegistered: true }), payroll: staff(10) }), 4190],
+    [pkg({ accounting: accounting({ vatRegistered: true, ...everyday }), payroll: staff(10) }), 5940],
+    [pkg({ accounting: accounting({ revenueOrdinal: 3004, transactionsOrdinal: 3008, vatRegistered: true, ...everyday }), payroll: staff(10) }), 8030],
   ])('example %#', (p, want) => expect(total(p)).toBe(want));
 });
 
 describe('what it refuses, rather than guessing a price', () => {
   it.each([
     ['nothing chosen', pkg({ accounting: null })],
-    ['an unknown band', pkg({ accounting: accounting({ revenueOrdinal: 2999 }) })],
-    ['a dormant band (not decided yet)', pkg({ accounting: accounting({ revenueOrdinal: 2000 }) })],
+    ['an unknown band', pkg({ accounting: accounting({ revenueOrdinal: 3999 }) })],
+    ['a dormant band (not decided yet)', pkg({ accounting: accounting({ revenueOrdinal: 3000 }) })],
     ['eleven personal tax returns', pkg({ personalTaxPeople: 11 })],
     ['half a personal tax return', pkg({ personalTaxPeople: 1.5 })],
   ])('%s', (_, p) => expect(refused(p)).toBe(true));
@@ -197,12 +211,19 @@ describe('what it refuses, rather than guessing a price', () => {
     ['missing priority support answer', { prioritySupport: undefined }],
   ])('an unknown or missing answer: %s', (_, over) => expect(refused({ ...pkg(), ...over } as BuiltPackage)).toBe(true));
   it.each([[0], [-1], [NaN], ['1000']])('a base price of %s', (basic_price) => {
-    const bad = brackets.map((b) => (b.ordinal === 2002 ? { ...b, basic_price: basic_price as number } : b));
+    const bad = brackets.map((b) => (b.ordinal === 3002 ? { ...b, basic_price: basic_price as number } : b));
     expect(priceBuiltPackage(pkg(), bad).ok).toBe(false);
   });
   it('price rows loaded without saying whether they are current', () => {
     const unknown = brackets.map(({ active: _active, ...b }) => b) as PackageBracket[];
     expect(priceBuiltPackage(pkg(), unknown).ok).toBe(false);
+  });
+  it('a price list from before Xero was included, even while it is still active', () => {
+    const v2 = brackets.map((b) => ({ ...b, ordinal: 2000 + (b.ordinal % 1000) }));
+    const on = (slug: 'revenueOrdinal' | 'transactionsOrdinal') => pkg({ accounting: accounting({ [slug]: 2002 }) });
+    expect(priceBuiltPackage(on('revenueOrdinal'), [...brackets, ...v2]).ok).toBe(false);
+    expect(priceBuiltPackage(on('transactionsOrdinal'), [...brackets, ...v2]).ok).toBe(false);
+    expect(priceBuiltPackage(pkg({ accounting: null, payroll: staff(5) }), v2).ok).toBe(true);
   });
   it('a retired price list', () => {
     const old = brackets.map((b) => ({ ...b, active: false }));

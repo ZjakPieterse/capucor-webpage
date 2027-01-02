@@ -26,12 +26,11 @@ const inserts: Record<string, Row[]> = { leads: [], proposals: [] };
 
 const body = {
   accounting: {
-    revenueOrdinal: 2004,
-    transactionsOrdinal: 2005,
+    revenueOrdinal: 3004,
+    transactionsOrdinal: 3005,
     vatRegistered: true,
     processing: 'daily',
     review: 'monthly',
-    xeroInvoicing: true,
     supplierManagement: true,
   },
   payroll: { employeesOrdinal: 2010, frequencies: [] as string[] },
@@ -83,18 +82,18 @@ describe('POST /api/proposals', () => {
     const row = inserts.proposals[0]!;
     expect(row).toMatchObject({
       tier_slug: 'custom',
-      monthly_total_zar: 8170,
+      monthly_total_zar: 8100,
       vat_zar: 0,
-      total_charge_zar: 8170,
+      total_charge_zar: 8100,
       addons: ['personal-tax:2'],
       services: ['accounting', 'bookkeeping', 'payroll'],
-      brackets: { accounting: 2004, bookkeeping: 2005, payroll: 2010 },
+      brackets: { accounting: 3004, bookkeeping: 3005, payroll: 2010 },
       recommended_tier: null,
       status: 'sent',
     });
     const read = readOptions(row.options, 'custom', 'new');
     expect(read.kind).toBe('ok');
-    expect(read.kind === 'ok' && read.options[0]!.base_monthly_zar).toBe(8020);
+    expect(read.kind === 'ok' && read.options[0]!.base_monthly_zar).toBe(7950);
 
     expect(inserts.leads[0]).toMatchObject({
       source: 'proposal',
@@ -110,7 +109,7 @@ describe('POST /api/proposals', () => {
 
   it('ignores any price the browser sends', async () => {
     await post({ monthly_total_zar: 1, total: 1, options: [{ base_monthly_zar: 1 }] });
-    expect(inserts.proposals[0]!.monthly_total_zar).toBe(8170);
+    expect(inserts.proposals[0]!.monthly_total_zar).toBe(8100);
   });
 
   it('payroll on its own keeps its slug and its minimum', async () => {
@@ -132,7 +131,7 @@ describe('POST /api/proposals', () => {
       { accounting: undefined },
       { firstName: '' },
       { email: 'nope' },
-      { accounting: { ...a, revenueOrdinal: 2000 } }, // Dormant
+      { accounting: { ...a, revenueOrdinal: 3000 } }, // Dormant
     ]) {
       expect((await post(over)).status, JSON.stringify(over)).toBe(422);
     }
@@ -156,6 +155,13 @@ describe('POST /api/proposals', () => {
       expect(res.status).toBe(409);
       expect((await res.json()).error).toBe(RETIRED_BAND_ERROR);
     }
+    nothingHappened();
+  });
+
+  it('between the deploy and migration 012: accounting on the old list asks for a reload, never a price', async () => {
+    const res = await post({ accounting: { ...body.accounting, revenueOrdinal: 2001, transactionsOrdinal: 2001 } });
+    expect(res.status).toBe(409);
+    expect((await res.json()).error).toBe(RETIRED_BAND_ERROR);
     nothingHappened();
   });
 
